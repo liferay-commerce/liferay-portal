@@ -2460,4 +2460,4 @@ public abstract class BaseBulkActionResourceTestCase {
 		_bulkActionResource;
 
 }
-// LIFERAY-REST-BUILDER-HASH:-1276276104
+// LIFERAY-REST-BUILDER-HASH:4710242
