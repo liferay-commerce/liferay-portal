@@ -962,6 +962,12 @@ public class ProductResourceImpl
 
 		int productStatus = GetterUtil.getInteger(product.getProductStatus());
 
+		if ((cpDefinition != null) && cpDefinition.isDraft() &&
+			(product.getProductStatus() == null)) {
+
+			productStatus = WorkflowConstants.STATUS_DRAFT;
+		}
+
 		if ((productStatus != WorkflowConstants.STATUS_APPROVED) &&
 			(productStatus != WorkflowConstants.STATUS_PENDING)) {
 
@@ -1956,6 +1962,10 @@ public class ProductResourceImpl
 			cpDefinition.getGroupId());
 
 		int productStatus = GetterUtil.getInteger(product.getProductStatus());
+
+		if (cpDefinition.isDraft() && (product.getProductStatus() == null)) {
+			productStatus = WorkflowConstants.STATUS_DRAFT;
+		}
 
 		if (productStatus == WorkflowConstants.STATUS_DRAFT) {
 			serviceContext.setWorkflowAction(
