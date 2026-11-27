@@ -351,11 +351,6 @@
 	<td></td>
 </tr>
 <tr>
-	<td>PRODUCT_DETAILS_ADD_TO_WISH_LIST</td>
-	<td>//div[contains(@class,'product-detail')]//div[contains(@class,'add-to-wish-list')]//button</td>
-	<td></td>
-</tr>
-<tr>
 	<td>PRODUCT_DETAILS_SUBSCRIPTION_INFO</td>
 	<td>//div[contains(@class,'commerce-subscription-info')]/div/div[contains(.,'${key_subscriptionName} Subscription')]/..//span</td>
 	<td></td>
@@ -363,16 +358,6 @@
 <tr>
 	<td>PRODUCT_CARD_AVAILABILITY_LABEL</td>
 	<td>//a[contains(@href,'${key_productName}')]//span[contains(@class,'m-0') and not(contains(@class,'invisible'))]</td>
-	<td></td>
-</tr>
-<tr>
-	<td>PRODUCT_CARD_AVAILABLE_LABEL</td>
-	<td>//p[@title='${key_productName}']//..//..//..//span[contains(text(),'Available')]</td>
-	<td></td>
-</tr>
-<tr>
-	<td>PRODUCT_CARD_UNAVAILABLE_LABEL</td>
-	<td>//p[@title='${key_productName}']//..//..//..//span[contains(text(),'Unavailable')]</td>
 	<td></td>
 </tr>
 <tr>

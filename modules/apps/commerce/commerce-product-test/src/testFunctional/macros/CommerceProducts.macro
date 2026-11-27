@@ -680,57 +680,6 @@ definition {
 	}
 
 	@summary = "Default summary"
-	macro updateProductInventoryConfiguration(displayStockQuantity = null, allowBackOrders = null, displayAvailability = null, minOrderQuantity = null) {
-		if (isSet(displayAvailability)) {
-			if (${displayAvailability} == "true") {
-				Check.checkToggleSwitch(
-					key_toggleSwitchLabel = "Display Availability",
-					locator1 = "ToggleSwitch#ANY_TOGGLE_SWITCH");
-			}
-			else {
-				Uncheck.uncheckToggleSwitch(
-					key_toggleSwitchLabel = "Display Availability",
-					locator1 = "ToggleSwitch#ANY_TOGGLE_SWITCH");
-			}
-		}
-
-		if (isSet(allowBackOrders)) {
-			if (${allowBackOrders} == "true") {
-				Check.checkToggleSwitch(
-					key_toggleSwitchLabel = "Allow Back Order",
-					locator1 = "ToggleSwitch#ANY_TOGGLE_SWITCH");
-			}
-			else {
-				Uncheck.uncheckToggleSwitch(
-					key_toggleSwitchLabel = "Allow Back Orders",
-					locator1 = "ToggleSwitch#ANY_TOGGLE_SWITCH");
-			}
-		}
-
-		if (isSet(displayStockQuantity)) {
-			if (${displayStockQuantity} == "true") {
-				Check.checkToggleSwitch(
-					key_toggleSwitchLabel = "Display Stock Quantity",
-					locator1 = "ToggleSwitch#ANY_TOGGLE_SWITCH");
-			}
-			else {
-				Uncheck.uncheckToggleSwitch(
-					key_toggleSwitchLabel = "Display Stock Quantity",
-					locator1 = "ToggleSwitch#ANY_TOGGLE_SWITCH");
-			}
-		}
-
-		if (isSet(minOrderQuantity)) {
-			Type(
-				key_fieldLabel = "Minimum Order Quantity",
-				locator1 = "TextInput#GENERIC_NUMBER_INPUT",
-				value1 = ${minOrderQuantity});
-		}
-
-		Button.clickPublish();
-	}
-
-	@summary = "Default summary"
 	macro updateProductVirtualActivationStatus(activationStatus = null, key_contentType = null, key_fieldLabel = null) {
 		SelectFrameTop();
 
