@@ -33,7 +33,6 @@ import com.liferay.commerce.product.constants.CPAttachmentFileEntryConstants;
 import com.liferay.commerce.product.constants.CPPortletKeys;
 import com.liferay.commerce.product.exception.CPDefinitionGroupIdException;
 import com.liferay.commerce.product.exception.CPDefinitionProductTypeNameException;
-import com.liferay.commerce.product.exception.CPDefinitionVisibilityRelClassPKException;
 import com.liferay.commerce.product.exception.DuplicateCProductExternalReferenceCodeException;
 import com.liferay.commerce.product.exception.NoSuchCPDefinitionException;
 import com.liferay.commerce.product.exception.NoSuchCatalogException;
@@ -128,6 +127,7 @@ import com.liferay.headless.commerce.admin.catalog.internal.util.v1_0.ProductSub
 import com.liferay.headless.commerce.admin.catalog.internal.util.v1_0.ProductTaxConfigurationUtil;
 import com.liferay.headless.commerce.admin.catalog.internal.util.v1_0.ProductUtil;
 import com.liferay.headless.commerce.admin.catalog.internal.util.v1_0.ProductVirtualSettingsUtil;
+import com.liferay.headless.commerce.admin.catalog.internal.util.v1_0.ProductVisibilityUtil;
 import com.liferay.headless.commerce.admin.catalog.internal.util.v1_0.RelatedProductUtil;
 import com.liferay.headless.commerce.admin.catalog.internal.util.v1_0.SkuUnitOfMeasureUtil;
 import com.liferay.headless.commerce.admin.catalog.internal.util.v1_0.SkuUtil;
@@ -200,7 +200,6 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
-import java.util.Objects;
 
 import org.osgi.service.component.annotations.Component;
 import org.osgi.service.component.annotations.Reference;
@@ -1115,53 +1114,6 @@ public class ProductResourceImpl
 			catalogExternalReferenceCode, null, commerceCurrency.getCode());
 	}
 
-	private long _getAccountEntryId(ProductAccount productAccount)
-		throws Exception {
-
-		String externalReferenceCode =
-			productAccount.getExternalReferenceCode();
-
-		if (Validator.isNull(externalReferenceCode)) {
-			long accountEntryId = GetterUtil.getLong(
-				productAccount.getAccountId());
-
-			if (_accountEntryLocalService.fetchAccountEntry(accountEntryId) ==
-					null) {
-
-				throw new CPDefinitionVisibilityRelClassPKException(
-					"Unable to find account with ID " + accountEntryId);
-			}
-
-			AccountEntry accountEntry = _accountEntryService.getAccountEntry(
-				accountEntryId);
-
-			return accountEntry.getAccountEntryId();
-		}
-
-		AccountEntry accountEntry = null;
-		ProductAccount.AccountType accountType =
-			productAccount.getAccountType();
-
-		if (LazyReferencingThreadLocal.isEnabled() && (accountType != null)) {
-			accountEntry = _accountEntryService.getOrAddEmptyAccountEntry(
-				externalReferenceCode, externalReferenceCode,
-				accountType.getValue());
-		}
-		else {
-			accountEntry =
-				_accountEntryService.fetchAccountEntryByExternalReferenceCode(
-					externalReferenceCode, contextCompany.getCompanyId());
-		}
-
-		if (accountEntry == null) {
-			throw new CPDefinitionVisibilityRelClassPKException(
-				"Unable to find account with external reference code " +
-					externalReferenceCode);
-		}
-
-		return accountEntry.getAccountEntryId();
-	}
-
 	private Map<String, Map<String, String>> _getActions(
 		CPDefinition cpDefinition) {
 
@@ -1395,45 +1347,6 @@ public class ProductResourceImpl
 				}
 			},
 			sorts, transformUnsafeFunction);
-	}
-
-	private long _getRoleId(ProductRole productRole) throws Exception {
-		String externalReferenceCode = productRole.getExternalReferenceCode();
-
-		Role role = null;
-
-		if (Validator.isNull(externalReferenceCode)) {
-			role = _roleService.fetchRole(
-				GetterUtil.getLong(productRole.getRoleId()));
-
-			if (role == null) {
-				throw new CPDefinitionVisibilityRelClassPKException(
-					"Unable to find role with ID " + productRole.getRoleId());
-			}
-		}
-		else {
-			role = _roleService.fetchRoleByExternalReferenceCode(
-				externalReferenceCode, contextCompany.getCompanyId());
-
-			if (role == null) {
-				throw new CPDefinitionVisibilityRelClassPKException(
-					"Unable to find role with external reference code " +
-						externalReferenceCode);
-			}
-		}
-
-		ProductRole.RoleType roleType = productRole.getRoleType();
-
-		if ((roleType != null) &&
-			!Objects.equals(roleType.getValue(), role.getTypeLabel())) {
-
-			throw new CPDefinitionVisibilityRelClassPKException(
-				StringBundler.concat(
-					"Role ", role.getRoleId(), " is not of type ",
-					roleType.getValue()));
-		}
-
-		return role.getRoleId();
 	}
 
 	private boolean _isPublishedCPDefinitionVersionable(
@@ -1893,28 +1806,10 @@ public class ProductResourceImpl
 				CPDefinition.class.getName(), cpDefinition.getCPDefinitionId());
 
 			for (ProductChannel productChannel : productChannels) {
-				CommerceChannel commerceChannel = null;
-
-				String externalReferenceCode = GetterUtil.getString(
-					productChannel.getExternalReferenceCode());
-
-				if (Validator.isNull(externalReferenceCode)) {
-					commerceChannel =
-						_commerceChannelService.fetchCommerceChannel(
-							GetterUtil.getLong(productChannel.getChannelId()));
-				}
-				else if (LazyReferencingThreadLocal.isEnabled()) {
-					commerceChannel =
-						_commerceChannelService.getOrAddEmptyCommerceChannel(
-							externalReferenceCode);
-				}
-				else {
-					commerceChannel =
-						_commerceChannelService.
-							fetchCommerceChannelByExternalReferenceCode(
-								externalReferenceCode,
-								contextCompany.getCompanyId());
-				}
+				CommerceChannel commerceChannel =
+					ProductVisibilityUtil.fetchCommerceChannel(
+						_commerceChannelService, contextCompany.getCompanyId(),
+						productChannel);
 
 				if (commerceChannel == null) {
 					continue;
@@ -1940,31 +1835,10 @@ public class ProductResourceImpl
 			for (ProductAccountGroup productAccountGroup :
 					productAccountGroups) {
 
-				AccountGroup accountGroup = null;
-
-				String externalReferenceCode = GetterUtil.getString(
-					productAccountGroup.getExternalReferenceCode());
-
-				if (Validator.isNull(externalReferenceCode)) {
-					accountGroup = _accountGroupService.fetchAccountGroup(
-						GetterUtil.getLong(
-							productAccountGroup.getAccountGroupId()));
-				}
-				else if (LazyReferencingThreadLocal.isEnabled()) {
-					accountGroup =
-						_accountGroupService.getOrAddEmptyAccountGroup(
-							externalReferenceCode,
-							GetterUtil.getString(
-								productAccountGroup.getName(),
-								externalReferenceCode));
-				}
-				else {
-					accountGroup =
-						_accountGroupService.
-							fetchAccountGroupByExternalReferenceCode(
-								externalReferenceCode,
-								contextCompany.getCompanyId());
-				}
+				AccountGroup accountGroup =
+					ProductVisibilityUtil.fetchAccountGroup(
+						_accountGroupService, contextCompany.getCompanyId(),
+						productAccountGroup);
 
 				if (accountGroup == null) {
 					continue;
@@ -1988,7 +1862,11 @@ public class ProductResourceImpl
 				_updateCPDefinitionVisibilityRels(
 					AccountEntry.class.getName(),
 					unsafeTransformToLongArray(
-						productAccounts, this::_getAccountEntryId),
+						productAccounts,
+						productAccount ->
+							ProductVisibilityUtil.getAccountEntryId(
+								_accountEntryLocalService, _accountEntryService,
+								contextCompany.getCompanyId(), productAccount)),
 					cpDefinition.getCPDefinitionId());
 			}
 
@@ -1997,7 +1875,11 @@ public class ProductResourceImpl
 			if (productRoles != null) {
 				_updateCPDefinitionVisibilityRels(
 					Role.class.getName(),
-					unsafeTransformToLongArray(productRoles, this::_getRoleId),
+					unsafeTransformToLongArray(
+						productRoles,
+						productRole -> ProductVisibilityUtil.getRoleId(
+							_roleService, contextCompany.getCompanyId(),
+							productRole)),
 					cpDefinition.getCPDefinitionId());
 			}
 
