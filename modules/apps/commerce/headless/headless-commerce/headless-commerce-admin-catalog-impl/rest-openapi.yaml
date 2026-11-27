@@ -2175,6 +2175,18 @@ components:
                     example: Alessio Antonio Rendina
                     readOnly: true
                     type: string
+                productExternalReferenceCode:
+                    description:
+                        External reference code of the product; when set, it is resolved first and `productId` is ignored. The batch endpoints use it to find the product of each item; the endpoints with the product in the path ignore it.
+                    example: PROD0111
+                    type: string
+                productId:
+                    description:
+                        Identifier of the product; used when `productExternalReferenceCode` is not set. The batch endpoints use it to find the product of each item; the endpoints with the product in the path ignore it.
+                    example: 30129
+                    format: int64
+                    minimum: 0
+                    type: integer
             type: object
         ProductAccountGroup:
             description:
@@ -2204,6 +2216,18 @@ components:
                         Display name of the associated account group; read-only.
                     example: Alessio Antonio Rendina
                     type: string
+                productExternalReferenceCode:
+                    description:
+                        External reference code of the product; when set, it is resolved first and `productId` is ignored. The batch endpoints use it to find the product of each item; the endpoints with the product in the path ignore it.
+                    example: PROD0111
+                    type: string
+                productId:
+                    description:
+                        Identifier of the product; used when `productExternalReferenceCode` is not set. The batch endpoints use it to find the product of each item; the endpoints with the product in the path ignore it.
+                    example: 30129
+                    format: int64
+                    minimum: 0
+                    type: integer
             type: object
         ProductChannel:
             description:
@@ -2238,6 +2262,18 @@ components:
                         Display name of the associated channel; read-only.
                     example: Alessio Antonio Rendina
                     type: string
+                productExternalReferenceCode:
+                    description:
+                        External reference code of the product; when set, it is resolved first and `productId` is ignored. The batch endpoints use it to find the product of each item; the endpoints with the product in the path ignore it.
+                    example: PROD0111
+                    type: string
+                productId:
+                    description:
+                        Identifier of the product; used when `productExternalReferenceCode` is not set. The batch endpoints use it to find the product of each item; the endpoints with the product in the path ignore it.
+                    example: 30129
+                    format: int64
+                    minimum: 0
+                    type: integer
                 type:
                     description:
                         Type identifier of the associated channel; read-only and configured on the channel itself.
@@ -3107,6 +3143,18 @@ components:
                     example: Clothing Buyer
                     readOnly: true
                     type: string
+                productExternalReferenceCode:
+                    description:
+                        External reference code of the product; when set, it is resolved first and `productId` is ignored. The batch endpoints use it to find the product of each item; the endpoints with the product in the path ignore it.
+                    example: PROD0111
+                    type: string
+                productId:
+                    description:
+                        Identifier of the product; used when `productExternalReferenceCode` is not set. The batch endpoints use it to find the product of each item; the endpoints with the product in the path ignore it.
+                    example: 30129
+                    format: int64
+                    minimum: 0
+                    type: integer
                 roleId:
                     description:
                         Identifier of the role; used when `externalReferenceCode` is not set.
@@ -15777,6 +15825,86 @@ paths:
             summary: Gets a list of channel related to a product.
             tags:
                 -   ProductAccountGroup
+        post:
+            description:
+                Adds the account group to the product identified by external reference code. The account group is resolved by `externalReferenceCode`, or by `accountGroupId` when the code is not set. When the product already has the account group, returns the existing association and changes nothing. Does not change the product's account group filter. Returns 400 when the account group does not exist, 403 without permission to update the product, and 404 when the product does not exist. The matching batch endpoint takes the product of each item from `productExternalReferenceCode` or `productId`, and a failing item does not stop the run.
+            operationId: postProductByExternalReferenceCodeProductAccountGroup
+            parameters:
+                -   $ref: "#/components/parameters/externalReferenceCodePathParam"
+            requestBody:
+                content:
+                    application/json:
+                        schema:
+                            $ref: "#/components/schemas/ProductAccountGroup"
+                    application/xml:
+                        schema:
+                            $ref: "#/components/schemas/ProductAccountGroup"
+                required: true
+            responses:
+                200:
+                    content:
+                        application/json:
+                            schema:
+                                $ref: "#/components/schemas/ProductAccountGroup"
+                        application/xml:
+                            schema:
+                                $ref: "#/components/schemas/ProductAccountGroup"
+                    description:
+                        Successful operation
+                400:
+                    content:
+                        application/json:
+                            schema:
+                                $ref: "#/components/schemas/Error"
+                        application/xml:
+                            schema:
+                                $ref: "#/components/schemas/Error"
+                    description:
+                        Invalid input
+                401:
+                    content:
+                        application/json:
+                            schema:
+                                $ref: "#/components/schemas/Error"
+                        application/xml:
+                            schema:
+                                $ref: "#/components/schemas/Error"
+                    description:
+                        Authentication information is missing or invalid
+                403:
+                    content:
+                        application/json:
+                            schema:
+                                $ref: "#/components/schemas/Error"
+                        application/xml:
+                            schema:
+                                $ref: "#/components/schemas/Error"
+                    description:
+                        The authenticated user lacks permission for the requested action on this product.
+                404:
+                    content:
+                        application/json:
+                            schema:
+                                $ref: "#/components/schemas/Error"
+                        application/xml:
+                            schema:
+                                $ref: "#/components/schemas/Error"
+                    description:
+                        The specified resource was not found
+                500:
+                    content:
+                        application/json:
+                            schema:
+                                $ref: "#/components/schemas/Error"
+                        application/xml:
+                            schema:
+                                $ref: "#/components/schemas/Error"
+                    description:
+                        Unexpected error
+            summary: Adds the account group to a product.
+            tags:
+                -   ProductAccountGroup
+            x-feature-flag: LPD-112683
     /products/by-externalReferenceCode/{externalReferenceCode}/product-accounts:
         get:
             description:
@@ -15832,6 +15960,86 @@ paths:
                     description:
                         Unexpected error
             summary: Gets the accounts of a product by external reference code.
+            tags:
+                -   ProductAccount
+            x-feature-flag: LPD-112683
+        post:
+            description:
+                Adds the account to the product identified by external reference code. The account is resolved by `externalReferenceCode`, or by `accountId` when the code is not set. When the product already has the account, returns the existing association and changes nothing. Does not change the product's account group filter. Returns 400 when the account does not exist, 403 without permission to update the product, and 404 when the product does not exist. The matching batch endpoint takes the product of each item from `productExternalReferenceCode` or `productId`, and a failing item does not stop the run.
+            operationId: postProductByExternalReferenceCodeProductAccount
+            parameters:
+                -   $ref: "#/components/parameters/externalReferenceCodePathParam"
+            requestBody:
+                content:
+                    application/json:
+                        schema:
+                            $ref: "#/components/schemas/ProductAccount"
+                    application/xml:
+                        schema:
+                            $ref: "#/components/schemas/ProductAccount"
+                required: true
+            responses:
+                200:
+                    content:
+                        application/json:
+                            schema:
+                                $ref: "#/components/schemas/ProductAccount"
+                        application/xml:
+                            schema:
+                                $ref: "#/components/schemas/ProductAccount"
+                    description:
+                        Successful operation
+                400:
+                    content:
+                        application/json:
+                            schema:
+                                $ref: "#/components/schemas/Error"
+                        application/xml:
+                            schema:
+                                $ref: "#/components/schemas/Error"
+                    description:
+                        Invalid input
+                401:
+                    content:
+                        application/json:
+                            schema:
+                                $ref: "#/components/schemas/Error"
+                        application/xml:
+                            schema:
+                                $ref: "#/components/schemas/Error"
+                    description:
+                        Authentication information is missing or invalid
+                403:
+                    content:
+                        application/json:
+                            schema:
+                                $ref: "#/components/schemas/Error"
+                        application/xml:
+                            schema:
+                                $ref: "#/components/schemas/Error"
+                    description:
+                        The authenticated user lacks permission for the requested action on this product.
+                404:
+                    content:
+                        application/json:
+                            schema:
+                                $ref: "#/components/schemas/Error"
+                        application/xml:
+                            schema:
+                                $ref: "#/components/schemas/Error"
+                    description:
+                        The specified resource was not found
+                500:
+                    content:
+                        application/json:
+                            schema:
+                                $ref: "#/components/schemas/Error"
+                        application/xml:
+                            schema:
+                                $ref: "#/components/schemas/Error"
+                    description:
+                        Unexpected error
+            summary: Adds the account to a product.
             tags:
                 -   ProductAccount
             x-feature-flag: LPD-112683
@@ -15892,6 +16100,86 @@ paths:
             summary: Gets a list of channel related to a product.
             tags:
                 -   ProductChannel
+        post:
+            description:
+                Adds the channel to the product identified by external reference code. The channel is resolved by `externalReferenceCode`, or by `channelId` when the code is not set. When the product already has the channel, returns the existing association and changes nothing. Does not change the product's channel filter. Returns 400 when the channel does not exist, 403 without permission to update the product, and 404 when the product does not exist. The matching batch endpoint takes the product of each item from `productExternalReferenceCode` or `productId`, and a failing item does not stop the run.
+            operationId: postProductByExternalReferenceCodeProductChannel
+            parameters:
+                -   $ref: "#/components/parameters/externalReferenceCodePathParam"
+            requestBody:
+                content:
+                    application/json:
+                        schema:
+                            $ref: "#/components/schemas/ProductChannel"
+                    application/xml:
+                        schema:
+                            $ref: "#/components/schemas/ProductChannel"
+                required: true
+            responses:
+                200:
+                    content:
+                        application/json:
+                            schema:
+                                $ref: "#/components/schemas/ProductChannel"
+                        application/xml:
+                            schema:
+                                $ref: "#/components/schemas/ProductChannel"
+                    description:
+                        Successful operation
+                400:
+                    content:
+                        application/json:
+                            schema:
+                                $ref: "#/components/schemas/Error"
+                        application/xml:
+                            schema:
+                                $ref: "#/components/schemas/Error"
+                    description:
+                        Invalid input
+                401:
+                    content:
+                        application/json:
+                            schema:
+                                $ref: "#/components/schemas/Error"
+                        application/xml:
+                            schema:
+                                $ref: "#/components/schemas/Error"
+                    description:
+                        Authentication information is missing or invalid
+                403:
+                    content:
+                        application/json:
+                            schema:
+                                $ref: "#/components/schemas/Error"
+                        application/xml:
+                            schema:
+                                $ref: "#/components/schemas/Error"
+                    description:
+                        The authenticated user lacks permission for the requested action on this product.
+                404:
+                    content:
+                        application/json:
+                            schema:
+                                $ref: "#/components/schemas/Error"
+                        application/xml:
+                            schema:
+                                $ref: "#/components/schemas/Error"
+                    description:
+                        The specified resource was not found
+                500:
+                    content:
+                        application/json:
+                            schema:
+                                $ref: "#/components/schemas/Error"
+                        application/xml:
+                            schema:
+                                $ref: "#/components/schemas/Error"
+                    description:
+                        Unexpected error
+            summary: Adds the channel to a product.
+            tags:
+                -   ProductChannel
+            x-feature-flag: LPD-112683
     /products/by-externalReferenceCode/{externalReferenceCode}/product-roles:
         get:
             description:
@@ -15947,6 +16235,86 @@ paths:
                     description:
                         Unexpected error
             summary: Gets the roles of a product by external reference code.
+            tags:
+                -   ProductRole
+            x-feature-flag: LPD-112683
+        post:
+            description:
+                Adds the role to the product identified by external reference code. The role is resolved by `externalReferenceCode`, or by `roleId` when the code is not set. When the product already has the role, returns the existing association and changes nothing. Does not change the product's role filter. Returns 400 when the role does not exist, 403 without permission to update the product, and 404 when the product does not exist. The matching batch endpoint takes the product of each item from `productExternalReferenceCode` or `productId`, and a failing item does not stop the run.
+            operationId: postProductByExternalReferenceCodeProductRole
+            parameters:
+                -   $ref: "#/components/parameters/externalReferenceCodePathParam"
+            requestBody:
+                content:
+                    application/json:
+                        schema:
+                            $ref: "#/components/schemas/ProductRole"
+                    application/xml:
+                        schema:
+                            $ref: "#/components/schemas/ProductRole"
+                required: true
+            responses:
+                200:
+                    content:
+                        application/json:
+                            schema:
+                                $ref: "#/components/schemas/ProductRole"
+                        application/xml:
+                            schema:
+                                $ref: "#/components/schemas/ProductRole"
+                    description:
+                        Successful operation
+                400:
+                    content:
+                        application/json:
+                            schema:
+                                $ref: "#/components/schemas/Error"
+                        application/xml:
+                            schema:
+                                $ref: "#/components/schemas/Error"
+                    description:
+                        Invalid input
+                401:
+                    content:
+                        application/json:
+                            schema:
+                                $ref: "#/components/schemas/Error"
+                        application/xml:
+                            schema:
+                                $ref: "#/components/schemas/Error"
+                    description:
+                        Authentication information is missing or invalid
+                403:
+                    content:
+                        application/json:
+                            schema:
+                                $ref: "#/components/schemas/Error"
+                        application/xml:
+                            schema:
+                                $ref: "#/components/schemas/Error"
+                    description:
+                        The authenticated user lacks permission for the requested action on this product.
+                404:
+                    content:
+                        application/json:
+                            schema:
+                                $ref: "#/components/schemas/Error"
+                        application/xml:
+                            schema:
+                                $ref: "#/components/schemas/Error"
+                    description:
+                        The specified resource was not found
+                500:
+                    content:
+                        application/json:
+                            schema:
+                                $ref: "#/components/schemas/Error"
+                        application/xml:
+                            schema:
+                                $ref: "#/components/schemas/Error"
+                    description:
+                        Unexpected error
+            summary: Adds the role to a product.
             tags:
                 -   ProductRole
             x-feature-flag: LPD-112683
@@ -19226,6 +19594,86 @@ paths:
             summary: Gets a list of channel related to a product.
             tags:
                 -   ProductAccountGroup
+        post:
+            description:
+                Adds the account group to the product identified by product ID. The account group is resolved by `externalReferenceCode`, or by `accountGroupId` when the code is not set. When the product already has the account group, returns the existing association and changes nothing. Does not change the product's account group filter. Returns 400 when the account group does not exist, 403 without permission to update the product, and 404 when the product does not exist. The matching batch endpoint takes the product of each item from `productExternalReferenceCode` or `productId`, and a failing item does not stop the run.
+            operationId: postProductIdProductAccountGroup
+            parameters:
+                -   $ref: "#/components/parameters/idPathParam"
+            requestBody:
+                content:
+                    application/json:
+                        schema:
+                            $ref: "#/components/schemas/ProductAccountGroup"
+                    application/xml:
+                        schema:
+                            $ref: "#/components/schemas/ProductAccountGroup"
+                required: true
+            responses:
+                200:
+                    content:
+                        application/json:
+                            schema:
+                                $ref: "#/components/schemas/ProductAccountGroup"
+                        application/xml:
+                            schema:
+                                $ref: "#/components/schemas/ProductAccountGroup"
+                    description:
+                        Successful operation
+                400:
+                    content:
+                        application/json:
+                            schema:
+                                $ref: "#/components/schemas/Error"
+                        application/xml:
+                            schema:
+                                $ref: "#/components/schemas/Error"
+                    description:
+                        Invalid input
+                401:
+                    content:
+                        application/json:
+                            schema:
+                                $ref: "#/components/schemas/Error"
+                        application/xml:
+                            schema:
+                                $ref: "#/components/schemas/Error"
+                    description:
+                        Authentication information is missing or invalid
+                403:
+                    content:
+                        application/json:
+                            schema:
+                                $ref: "#/components/schemas/Error"
+                        application/xml:
+                            schema:
+                                $ref: "#/components/schemas/Error"
+                    description:
+                        The authenticated user lacks permission for the requested action on this product.
+                404:
+                    content:
+                        application/json:
+                            schema:
+                                $ref: "#/components/schemas/Error"
+                        application/xml:
+                            schema:
+                                $ref: "#/components/schemas/Error"
+                    description:
+                        The specified resource was not found
+                500:
+                    content:
+                        application/json:
+                            schema:
+                                $ref: "#/components/schemas/Error"
+                        application/xml:
+                            schema:
+                                $ref: "#/components/schemas/Error"
+                    description:
+                        Unexpected error
+            summary: Adds the account group to a product.
+            tags:
+                -   ProductAccountGroup
+            x-feature-flag: LPD-112683
     /products/{id}/product-accounts:
         get:
             description:
@@ -19281,6 +19729,86 @@ paths:
                     description:
                         Unexpected error
             summary: Gets the accounts of a product by ID.
+            tags:
+                -   ProductAccount
+            x-feature-flag: LPD-112683
+        post:
+            description:
+                Adds the account to the product identified by product ID. The account is resolved by `externalReferenceCode`, or by `accountId` when the code is not set. When the product already has the account, returns the existing association and changes nothing. Does not change the product's account group filter. Returns 400 when the account does not exist, 403 without permission to update the product, and 404 when the product does not exist. The matching batch endpoint takes the product of each item from `productExternalReferenceCode` or `productId`, and a failing item does not stop the run.
+            operationId: postProductIdProductAccount
+            parameters:
+                -   $ref: "#/components/parameters/idPathParam"
+            requestBody:
+                content:
+                    application/json:
+                        schema:
+                            $ref: "#/components/schemas/ProductAccount"
+                    application/xml:
+                        schema:
+                            $ref: "#/components/schemas/ProductAccount"
+                required: true
+            responses:
+                200:
+                    content:
+                        application/json:
+                            schema:
+                                $ref: "#/components/schemas/ProductAccount"
+                        application/xml:
+                            schema:
+                                $ref: "#/components/schemas/ProductAccount"
+                    description:
+                        Successful operation
+                400:
+                    content:
+                        application/json:
+                            schema:
+                                $ref: "#/components/schemas/Error"
+                        application/xml:
+                            schema:
+                                $ref: "#/components/schemas/Error"
+                    description:
+                        Invalid input
+                401:
+                    content:
+                        application/json:
+                            schema:
+                                $ref: "#/components/schemas/Error"
+                        application/xml:
+                            schema:
+                                $ref: "#/components/schemas/Error"
+                    description:
+                        Authentication information is missing or invalid
+                403:
+                    content:
+                        application/json:
+                            schema:
+                                $ref: "#/components/schemas/Error"
+                        application/xml:
+                            schema:
+                                $ref: "#/components/schemas/Error"
+                    description:
+                        The authenticated user lacks permission for the requested action on this product.
+                404:
+                    content:
+                        application/json:
+                            schema:
+                                $ref: "#/components/schemas/Error"
+                        application/xml:
+                            schema:
+                                $ref: "#/components/schemas/Error"
+                    description:
+                        The specified resource was not found
+                500:
+                    content:
+                        application/json:
+                            schema:
+                                $ref: "#/components/schemas/Error"
+                        application/xml:
+                            schema:
+                                $ref: "#/components/schemas/Error"
+                    description:
+                        Unexpected error
+            summary: Adds the account to a product.
             tags:
                 -   ProductAccount
             x-feature-flag: LPD-112683
@@ -19341,6 +19869,86 @@ paths:
             summary: Gets a list of channel related to a product.
             tags:
                 -   ProductChannel
+        post:
+            description:
+                Adds the channel to the product identified by product ID. The channel is resolved by `externalReferenceCode`, or by `channelId` when the code is not set. When the product already has the channel, returns the existing association and changes nothing. Does not change the product's channel filter. Returns 400 when the channel does not exist, 403 without permission to update the product, and 404 when the product does not exist. The matching batch endpoint takes the product of each item from `productExternalReferenceCode` or `productId`, and a failing item does not stop the run.
+            operationId: postProductIdProductChannel
+            parameters:
+                -   $ref: "#/components/parameters/idPathParam"
+            requestBody:
+                content:
+                    application/json:
+                        schema:
+                            $ref: "#/components/schemas/ProductChannel"
+                    application/xml:
+                        schema:
+                            $ref: "#/components/schemas/ProductChannel"
+                required: true
+            responses:
+                200:
+                    content:
+                        application/json:
+                            schema:
+                                $ref: "#/components/schemas/ProductChannel"
+                        application/xml:
+                            schema:
+                                $ref: "#/components/schemas/ProductChannel"
+                    description:
+                        Successful operation
+                400:
+                    content:
+                        application/json:
+                            schema:
+                                $ref: "#/components/schemas/Error"
+                        application/xml:
+                            schema:
+                                $ref: "#/components/schemas/Error"
+                    description:
+                        Invalid input
+                401:
+                    content:
+                        application/json:
+                            schema:
+                                $ref: "#/components/schemas/Error"
+                        application/xml:
+                            schema:
+                                $ref: "#/components/schemas/Error"
+                    description:
+                        Authentication information is missing or invalid
+                403:
+                    content:
+                        application/json:
+                            schema:
+                                $ref: "#/components/schemas/Error"
+                        application/xml:
+                            schema:
+                                $ref: "#/components/schemas/Error"
+                    description:
+                        The authenticated user lacks permission for the requested action on this product.
+                404:
+                    content:
+                        application/json:
+                            schema:
+                                $ref: "#/components/schemas/Error"
+                        application/xml:
+                            schema:
+                                $ref: "#/components/schemas/Error"
+                    description:
+                        The specified resource was not found
+                500:
+                    content:
+                        application/json:
+                            schema:
+                                $ref: "#/components/schemas/Error"
+                        application/xml:
+                            schema:
+                                $ref: "#/components/schemas/Error"
+                    description:
+                        Unexpected error
+            summary: Adds the channel to a product.
+            tags:
+                -   ProductChannel
+            x-feature-flag: LPD-112683
     /products/{id}/product-groups:
         get:
             description:
@@ -19453,6 +20061,86 @@ paths:
                     description:
                         Unexpected error
             summary: Gets the roles of a product by ID.
+            tags:
+                -   ProductRole
+            x-feature-flag: LPD-112683
+        post:
+            description:
+                Adds the role to the product identified by product ID. The role is resolved by `externalReferenceCode`, or by `roleId` when the code is not set. When the product already has the role, returns the existing association and changes nothing. Does not change the product's role filter. Returns 400 when the role does not exist, 403 without permission to update the product, and 404 when the product does not exist. The matching batch endpoint takes the product of each item from `productExternalReferenceCode` or `productId`, and a failing item does not stop the run.
+            operationId: postProductIdProductRole
+            parameters:
+                -   $ref: "#/components/parameters/idPathParam"
+            requestBody:
+                content:
+                    application/json:
+                        schema:
+                            $ref: "#/components/schemas/ProductRole"
+                    application/xml:
+                        schema:
+                            $ref: "#/components/schemas/ProductRole"
+                required: true
+            responses:
+                200:
+                    content:
+                        application/json:
+                            schema:
+                                $ref: "#/components/schemas/ProductRole"
+                        application/xml:
+                            schema:
+                                $ref: "#/components/schemas/ProductRole"
+                    description:
+                        Successful operation
+                400:
+                    content:
+                        application/json:
+                            schema:
+                                $ref: "#/components/schemas/Error"
+                        application/xml:
+                            schema:
+                                $ref: "#/components/schemas/Error"
+                    description:
+                        Invalid input
+                401:
+                    content:
+                        application/json:
+                            schema:
+                                $ref: "#/components/schemas/Error"
+                        application/xml:
+                            schema:
+                                $ref: "#/components/schemas/Error"
+                    description:
+                        Authentication information is missing or invalid
+                403:
+                    content:
+                        application/json:
+                            schema:
+                                $ref: "#/components/schemas/Error"
+                        application/xml:
+                            schema:
+                                $ref: "#/components/schemas/Error"
+                    description:
+                        The authenticated user lacks permission for the requested action on this product.
+                404:
+                    content:
+                        application/json:
+                            schema:
+                                $ref: "#/components/schemas/Error"
+                        application/xml:
+                            schema:
+                                $ref: "#/components/schemas/Error"
+                    description:
+                        The specified resource was not found
+                500:
+                    content:
+                        application/json:
+                            schema:
+                                $ref: "#/components/schemas/Error"
+                        application/xml:
+                            schema:
+                                $ref: "#/components/schemas/Error"
+                    description:
+                        Unexpected error
+            summary: Adds the role to a product.
             tags:
                 -   ProductRole
             x-feature-flag: LPD-112683
