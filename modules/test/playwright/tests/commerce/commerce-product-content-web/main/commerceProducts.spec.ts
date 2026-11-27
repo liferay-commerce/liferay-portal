@@ -16,6 +16,7 @@ import {isolatedSiteTest} from '../../../../fixtures/isolatedSiteTest';
 import {loginTest} from '../../../../fixtures/loginTest';
 import {pageEditorPagesTest} from '../../../../fixtures/pageEditorPagesTest';
 import {pageViewModePagesTest} from '../../../../fixtures/pageViewModePagesTest';
+import {systemSettingsPageTest} from '../../../../fixtures/systemSettingsPageTest';
 import {liferayConfig} from '../../../../liferay.config';
 import {clickAndExpectToBeHidden} from '../../../../utils/clickAndExpectToBeHidden';
 import {getRandomInt} from '../../../../utils/getRandomInt';
@@ -47,7 +48,8 @@ export const test = mergeTests(
 	isolatedSiteTest,
 	loginTest(),
 	pageEditorPagesTest,
-	pageViewModePagesTest
+	pageViewModePagesTest,
+	systemSettingsPageTest
 );
 
 const UNBUYABLE_REQUIRED_SKU_CASES: Array<{
@@ -748,58 +750,90 @@ test('LPD-33075 Verify buyers can view the SKU of a product on the product card 
 	).toBeVisible();
 });
 
-test('LPD-37780 Friendly URLs history for products', async ({
-	apiHelpers,
-	commerceAdminProductDetailsPage,
-	commerceAdminProductPage,
-	page,
-	site,
-	widgetPagePage,
-}) => {
-	const layout = await apiHelpers.jsonWebServicesLayout.addLayout({
-		groupId: site.id,
-		title: getRandomString(),
-	});
+test(
+	'LPD-37780 Friendly URLs history for products',
+	{
+		tag: ['@COMMERCE-6766', '@LPD-108799'],
+	},
+	async ({
+		apiHelpers,
+		commerceAdminProductDetailsPage,
+		commerceAdminProductPage,
+		page,
+		site,
+		systemSettingsPage,
+		widgetPagePage,
+	}) => {
+		const layout = await apiHelpers.jsonWebServicesLayout.addLayout({
+			groupId: site.id,
+			title: getRandomString(),
+		});
 
-	await apiHelpers.headlessAdminUser.postAccount({
-		name: getRandomString(),
-		type: 'person',
-	});
+		await apiHelpers.headlessAdminUser.postAccount({
+			name: getRandomString(),
+			type: 'person',
+		});
 
-	await apiHelpers.headlessCommerceAdminChannel.postChannel({
-		siteGroupId: site.id,
-	});
+		await apiHelpers.headlessCommerceAdminChannel.postChannel({
+			siteGroupId: site.id,
+		});
 
-	const catalog = await apiHelpers.headlessCommerceAdminCatalog.postCatalog();
+		const catalog =
+			await apiHelpers.headlessCommerceAdminCatalog.postCatalog();
 
-	const product = await apiHelpers.headlessCommerceAdminCatalog.postProduct({
-		catalogId: catalog.id,
-		name: {en_US: getRandomString()},
-	});
+		const product =
+			await apiHelpers.headlessCommerceAdminCatalog.postProduct({
+				catalogId: catalog.id,
+				name: {en_US: getRandomString()},
+			});
 
-	await commerceAdminProductPage.gotoProduct(product.name['en_US']);
+		await test.step('Change the friendly URL of the product', async () => {
+			await commerceAdminProductPage.gotoProduct(product.name['en_US']);
 
-	await (
-		await commerceAdminProductDetailsPage.productDetailsInput(
-			'Friendly URL'
-		)
-	).fill('product2');
-	await commerceAdminProductDetailsPage.publishLink.click();
+			await (
+				await commerceAdminProductDetailsPage.productDetailsInput(
+					'Friendly URL'
+				)
+			).fill('product2');
+			await commerceAdminProductDetailsPage.publishLink.click();
 
-	await waitForAlert(page);
+			await waitForAlert(page);
+		});
 
-	await page.goto(`/web${site.friendlyUrlPath}${layout.friendlyURL}`);
+		await test.step('Add the Product Details widget to a page', async () => {
+			await page.goto(`/web${site.friendlyUrlPath}${layout.friendlyURL}`);
 
-	await widgetPagePage.addPortlet('Product Details');
+			await widgetPagePage.addPortlet('Product Details');
+		});
 
-	await page.goto(`/web/${site.name}/p/${product.name['en_US']}`);
+		await test.step('The product is reachable from both its previous and its current friendly URL', async () => {
+			await page.goto(`/web/${site.name}/p/${product.name['en_US']}`);
 
-	await expect(page.getByText(product.name['en_US'])).toBeVisible();
+			await expect(page.getByText(product.name['en_US'])).toBeVisible();
 
-	await page.goto(`/web/${site.name}/p/product2`);
+			await page.goto(`/web/${site.name}/p/product2`);
 
-	await expect(page.getByText(product.name['en_US'])).toBeVisible();
-});
+			await expect(page.getByText(product.name['en_US'])).toBeVisible();
+		});
+
+		await test.step('The product URL separator cannot be set to a special character', async () => {
+			await systemSettingsPage.goToSystemSetting(
+				'Catalog',
+				'Friendly URL'
+			);
+
+			await page
+				.getByLabel('Product URL Separator', {exact: true})
+				.fill('À');
+
+			await systemSettingsPage.saveButton.click();
+
+			await expect(
+				page.getByText('This field is invalid.')
+			).toBeVisible();
+		});
+	}
+);
 
 function verifyDateFormat(date: string) {
 	const dateFormatPattern =
