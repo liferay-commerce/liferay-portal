@@ -31,6 +31,7 @@ import com.liferay.commerce.inventory.service.persistence.CommerceInventoryAudit
 import com.liferay.commerce.inventory.type.CommerceInventoryAuditType;
 import com.liferay.commerce.inventory.type.CommerceInventoryAuditTypeRegistry;
 import com.liferay.commerce.inventory.type.constants.CommerceInventoryAuditTypeConstants;
+import com.liferay.commerce.model.CPDefinitionInventory;
 import com.liferay.commerce.model.CommerceOrder;
 import com.liferay.commerce.model.CommerceOrderItem;
 import com.liferay.commerce.product.constants.CommerceChannelConstants;
@@ -41,6 +42,7 @@ import com.liferay.commerce.product.service.CPInstanceLocalService;
 import com.liferay.commerce.product.service.CommerceChannelLocalService;
 import com.liferay.commerce.product.service.CommerceChannelRelLocalServiceUtil;
 import com.liferay.commerce.product.test.util.CPTestUtil;
+import com.liferay.commerce.service.CPDefinitionInventoryLocalService;
 import com.liferay.commerce.service.CommerceOrderItemLocalService;
 import com.liferay.commerce.service.CommerceOrderLocalService;
 import com.liferay.commerce.test.util.CommerceInventoryTestUtil;
@@ -1191,6 +1193,66 @@ public class CommerceInventoryEngineTest {
 	}
 
 	@Test
+	public void testGetStockQuantityUsingChannel() throws Exception {
+		frutillaRule.scenario(
+			"The quantity booked by an order of a channel is subtracted only " +
+				"from the stock of that channel"
+		).given(
+			"Two channels, each with its own warehouse stocking the same sku"
+		).when(
+			"An order of the first channel books more than its stock"
+		).then(
+			"The stock of the first channel becomes negative and the stock " +
+				"of the second channel is unchanged"
+		);
+
+		CommerceInventoryTestUtil.addCommerceInventoryWarehouseItem(
+			_commerceChannel.getCommerceChannelId(), BigDecimal.valueOf(4),
+			_cpInstance1.getSku(), StringPool.BLANK, _serviceContext);
+
+		Group group = GroupTestUtil.addGroup();
+
+		CommerceChannel commerceChannel =
+			_commerceChannelLocalService.addCommerceChannel(
+				StringPool.BLANK, AccountConstants.ACCOUNT_ENTRY_ID_DEFAULT,
+				group.getGroupId(), RandomTestUtil.randomString(),
+				CommerceChannelConstants.CHANNEL_TYPE_SITE, null,
+				StringPool.BLANK, _serviceContext);
+
+		CommerceInventoryTestUtil.addCommerceInventoryWarehouseItem(
+			commerceChannel.getCommerceChannelId(), BigDecimal.valueOf(6),
+			_cpInstance1.getSku(), StringPool.BLANK, _serviceContext);
+
+		CPDefinitionInventory cpDefinitionInventory =
+			_cpDefinitionInventoryLocalService.
+				fetchCPDefinitionInventoryByCPDefinitionId(
+					_cpInstance1.getCPDefinitionId());
+
+		cpDefinitionInventory.setBackOrders(true);
+
+		_cpDefinitionInventoryLocalService.updateCPDefinitionInventory(
+			cpDefinitionInventory);
+
+		_addCommerceOrderWithBookedQuantity(
+			BigDecimal.valueOf(11), StringPool.BLANK);
+
+		Assert.assertTrue(
+			BigDecimalUtil.eq(
+				BigDecimal.valueOf(-7),
+				_commerceInventoryEngine.getStockQuantity(
+					_group.getCompanyId(), _accountEntry.getAccountEntryId(),
+					_cpInstance1.getGroupId(), _commerceChannel.getGroupId(),
+					_cpInstance1.getSku(), StringPool.BLANK)));
+		Assert.assertTrue(
+			BigDecimalUtil.eq(
+				BigDecimal.valueOf(6),
+				_commerceInventoryEngine.getStockQuantity(
+					_group.getCompanyId(), _accountEntry.getAccountEntryId(),
+					_cpInstance1.getGroupId(), commerceChannel.getGroupId(),
+					_cpInstance1.getSku(), StringPool.BLANK)));
+	}
+
+	@Test
 	public void testGetWarehouse() throws Exception {
 		frutillaRule.scenario(
 			"It should be possible to filter warehouses based on their status"
@@ -1474,6 +1536,10 @@ public class CommerceInventoryEngineTest {
 
 	@DeleteAfterTestRun
 	private List<CommerceOrder> _commerceOrders = new ArrayList<>();
+
+	@Inject
+	private CPDefinitionInventoryLocalService
+		_cpDefinitionInventoryLocalService;
 
 	private CPInstance _cpInstance1;
 	private CPInstance _cpInstance2;
