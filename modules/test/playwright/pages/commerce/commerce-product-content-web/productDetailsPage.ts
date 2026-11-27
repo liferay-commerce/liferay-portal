@@ -33,8 +33,11 @@ export class ProductDetailsPage {
 		fullDescription: string
 	) => Promise<Locator>;
 	readonly groupedProductsContainer: Locator;
+	readonly galleryMainImage: Locator;
+	readonly galleryThumbnails: Locator;
 	readonly gtinField: (gtin: string) => Promise<Locator>;
 	readonly inStockQuantity: Locator;
+	readonly incomingQuantityLabel: Locator;
 	readonly layoutsPage: CommerceLayoutsPage;
 	readonly mappedProductAddToCartButton: Locator;
 	readonly mappedProductCheckbox: Locator;
@@ -187,9 +190,16 @@ export class ProductDetailsPage {
 		this.groupedProductsContainer = page.locator(
 			'.grouped-products-container'
 		);
+		this.galleryMainImage = page.locator('.product-gallery .main-image');
+		this.galleryThumbnails = page.locator(
+			'.product-gallery .gallery-thumbnails'
+		);
 		this.gtinField = async (gtin: string) => {
 			return page.getByText(gtin);
 		};
+		this.incomingQuantityLabel = page.locator(
+			'[data-text-cp-instance-incoming-quantity-label]'
+		);
 		this.inStockQuantity = page.locator(
 			'span[data-text-cp-instance-stock-quantity]'
 		);

@@ -87,6 +87,10 @@ export type TProduct = {
 	id?: number;
 	images?: Array<{
 		attachment?: string;
+		galleryEnabled?: boolean;
+		options?: {
+			[key: string]: string;
+		};
 		title?: {
 			[key: string]: string;
 		};
@@ -233,6 +237,14 @@ type TSku = {
 	purchasable: boolean;
 	replacementSkuId?: number;
 	sku: string;
+	skuOptions?: {key: string; value: string}[];
+	skuVirtualSettings?: TSkuVirtualSettings;
+};
+
+type TSkuVirtualSettings = {
+	override?: boolean;
+	sampleURL?: string;
+	useSample?: boolean;
 };
 
 type TSkuUnitOfMeasure = {

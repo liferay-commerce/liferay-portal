@@ -33,6 +33,7 @@ export class CommerceThemeClassicCatalogPage {
 	readonly productCardAddToCartButton: (productName: string) => Locator;
 	readonly productCardAddToWishListButton: (productName: string) => Locator;
 	readonly productCardLink: (productName: string) => Locator;
+	readonly productCardWishListFullIcon: (productName: string) => Locator;
 
 	constructor(page: Page) {
 		this.changeCurrencyModal = page.locator('.modal-content');
@@ -93,6 +94,10 @@ export class CommerceThemeClassicCatalogPage {
 			this.productCard(productName).getByRole('link', {
 				name: productName,
 			});
+		this.productCardWishListFullIcon = (productName: string) =>
+			this.productCardAddToWishListButton(productName).locator(
+				'.lexicon-icon-heart-full'
+			);
 	}
 
 	async selectSorting(orderByText: string) {
