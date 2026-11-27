@@ -62,6 +62,18 @@ public interface ProductChannelResource {
 			Long id, Pagination pagination)
 		throws Exception;
 
+	public ProductChannel postProductByExternalReferenceCodeProductChannel(
+			String externalReferenceCode, ProductChannel productChannel)
+		throws Exception;
+
+	public ProductChannel postProductIdProductChannel(
+			Long id, ProductChannel productChannel)
+		throws Exception;
+
+	public Response postProductIdProductChannelBatch(
+			String callbackURL, Object object)
+		throws Exception;
+
 	public default void setContextAcceptLanguage(
 		AcceptLanguage contextAcceptLanguage) {
 	}
@@ -158,4 +170,4 @@ public interface ProductChannelResource {
 	}
 
 }
-// LIFERAY-REST-BUILDER-HASH:-980075927
+// LIFERAY-REST-BUILDER-HASH:-1228809558

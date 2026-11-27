@@ -61,6 +61,18 @@ public interface ProductRoleResource {
 
 	public ProductRole getProductRole(Long id) throws Exception;
 
+	public ProductRole postProductByExternalReferenceCodeProductRole(
+			String externalReferenceCode, ProductRole productRole)
+		throws Exception;
+
+	public ProductRole postProductIdProductRole(
+			Long id, ProductRole productRole)
+		throws Exception;
+
+	public Response postProductIdProductRoleBatch(
+			String callbackURL, Object object)
+		throws Exception;
+
 	public default void setContextAcceptLanguage(
 		AcceptLanguage contextAcceptLanguage) {
 	}
@@ -157,4 +169,4 @@ public interface ProductRoleResource {
 	}
 
 }
-// LIFERAY-REST-BUILDER-HASH:-543815778
+// LIFERAY-REST-BUILDER-HASH:-367119418

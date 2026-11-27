@@ -20,6 +20,9 @@ import com.liferay.headless.commerce.admin.catalog.dto.v1_0.OptionCategory;
 import com.liferay.headless.commerce.admin.catalog.dto.v1_0.OptionValue;
 import com.liferay.headless.commerce.admin.catalog.dto.v1_0.Pin;
 import com.liferay.headless.commerce.admin.catalog.dto.v1_0.Product;
+import com.liferay.headless.commerce.admin.catalog.dto.v1_0.ProductAccount;
+import com.liferay.headless.commerce.admin.catalog.dto.v1_0.ProductAccountGroup;
+import com.liferay.headless.commerce.admin.catalog.dto.v1_0.ProductChannel;
 import com.liferay.headless.commerce.admin.catalog.dto.v1_0.ProductConfiguration;
 import com.liferay.headless.commerce.admin.catalog.dto.v1_0.ProductConfigurationList;
 import com.liferay.headless.commerce.admin.catalog.dto.v1_0.ProductConfigurationListAccount;
@@ -30,6 +33,7 @@ import com.liferay.headless.commerce.admin.catalog.dto.v1_0.ProductGroup;
 import com.liferay.headless.commerce.admin.catalog.dto.v1_0.ProductGroupProduct;
 import com.liferay.headless.commerce.admin.catalog.dto.v1_0.ProductOption;
 import com.liferay.headless.commerce.admin.catalog.dto.v1_0.ProductOptionValue;
+import com.liferay.headless.commerce.admin.catalog.dto.v1_0.ProductRole;
 import com.liferay.headless.commerce.admin.catalog.dto.v1_0.ProductShippingConfiguration;
 import com.liferay.headless.commerce.admin.catalog.dto.v1_0.ProductSpecification;
 import com.liferay.headless.commerce.admin.catalog.dto.v1_0.ProductSubscriptionConfiguration;
@@ -2051,6 +2055,56 @@ public class Mutation {
 					callbackURL, object));
 	}
 
+	@com.liferay.portal.vulcan.feature.flag.FeatureFlag("LPD-112683")
+	@GraphQLField(
+		description = "Adds the account to the product identified by external reference code. The account is resolved by `externalReferenceCode`, or by `accountId` when the code is not set. When the product already has the account, returns the existing association and changes nothing. Does not change the product's account group filter. Returns 400 when the account does not exist, 403 without permission to update the product, and 404 when the product does not exist. The matching batch endpoint takes the product of each item from `productExternalReferenceCode` or `productId`, and a failing item does not stop the run."
+	)
+	public ProductAccount createProductByExternalReferenceCodeProductAccount(
+			@GraphQLName("externalReferenceCode") String externalReferenceCode,
+			@GraphQLName("productAccount") ProductAccount productAccount)
+		throws Exception {
+
+		return _applyComponentServiceObjects(
+			_productAccountResourceComponentServiceObjects,
+			this::_populateResourceContext,
+			productAccountResource ->
+				productAccountResource.
+					postProductByExternalReferenceCodeProductAccount(
+						externalReferenceCode, productAccount));
+	}
+
+	@com.liferay.portal.vulcan.feature.flag.FeatureFlag("LPD-112683")
+	@GraphQLField(
+		description = "Adds the account to the product identified by product ID. The account is resolved by `externalReferenceCode`, or by `accountId` when the code is not set. When the product already has the account, returns the existing association and changes nothing. Does not change the product's account group filter. Returns 400 when the account does not exist, 403 without permission to update the product, and 404 when the product does not exist. The matching batch endpoint takes the product of each item from `productExternalReferenceCode` or `productId`, and a failing item does not stop the run."
+	)
+	public ProductAccount createProductIdProductAccount(
+			@GraphQLName("id") Long id,
+			@GraphQLName("productAccount") ProductAccount productAccount)
+		throws Exception {
+
+		return _applyComponentServiceObjects(
+			_productAccountResourceComponentServiceObjects,
+			this::_populateResourceContext,
+			productAccountResource ->
+				productAccountResource.postProductIdProductAccount(
+					id, productAccount));
+	}
+
+	@com.liferay.portal.vulcan.feature.flag.FeatureFlag("LPD-112683")
+	@GraphQLField
+	public Response createProductIdProductAccountBatch(
+			@GraphQLName("callbackURL") String callbackURL,
+			@GraphQLName("object") Object object)
+		throws Exception {
+
+		return _applyComponentServiceObjects(
+			_productAccountResourceComponentServiceObjects,
+			this::_populateResourceContext,
+			productAccountResource ->
+				productAccountResource.postProductIdProductAccountBatch(
+					callbackURL, object));
+	}
+
 	@GraphQLField(
 		description = "Removes the account group assignment identified by ID from its product. Returns 404 when the record is not found. Side effects -- Removes the account group <-> product association."
 	)
@@ -2080,6 +2134,60 @@ public class Mutation {
 					callbackURL, object));
 	}
 
+	@com.liferay.portal.vulcan.feature.flag.FeatureFlag("LPD-112683")
+	@GraphQLField(
+		description = "Adds the account group to the product identified by external reference code. The account group is resolved by `externalReferenceCode`, or by `accountGroupId` when the code is not set. When the product already has the account group, returns the existing association and changes nothing. Does not change the product's account group filter. Returns 400 when the account group does not exist, 403 without permission to update the product, and 404 when the product does not exist. The matching batch endpoint takes the product of each item from `productExternalReferenceCode` or `productId`, and a failing item does not stop the run."
+	)
+	public ProductAccountGroup
+			createProductByExternalReferenceCodeProductAccountGroup(
+				@GraphQLName("externalReferenceCode") String
+					externalReferenceCode,
+				@GraphQLName("productAccountGroup") ProductAccountGroup
+					productAccountGroup)
+		throws Exception {
+
+		return _applyComponentServiceObjects(
+			_productAccountGroupResourceComponentServiceObjects,
+			this::_populateResourceContext,
+			productAccountGroupResource ->
+				productAccountGroupResource.
+					postProductByExternalReferenceCodeProductAccountGroup(
+						externalReferenceCode, productAccountGroup));
+	}
+
+	@com.liferay.portal.vulcan.feature.flag.FeatureFlag("LPD-112683")
+	@GraphQLField(
+		description = "Adds the account group to the product identified by product ID. The account group is resolved by `externalReferenceCode`, or by `accountGroupId` when the code is not set. When the product already has the account group, returns the existing association and changes nothing. Does not change the product's account group filter. Returns 400 when the account group does not exist, 403 without permission to update the product, and 404 when the product does not exist. The matching batch endpoint takes the product of each item from `productExternalReferenceCode` or `productId`, and a failing item does not stop the run."
+	)
+	public ProductAccountGroup createProductIdProductAccountGroup(
+			@GraphQLName("id") Long id,
+			@GraphQLName("productAccountGroup") ProductAccountGroup
+				productAccountGroup)
+		throws Exception {
+
+		return _applyComponentServiceObjects(
+			_productAccountGroupResourceComponentServiceObjects,
+			this::_populateResourceContext,
+			productAccountGroupResource ->
+				productAccountGroupResource.postProductIdProductAccountGroup(
+					id, productAccountGroup));
+	}
+
+	@com.liferay.portal.vulcan.feature.flag.FeatureFlag("LPD-112683")
+	@GraphQLField
+	public Response createProductIdProductAccountGroupBatch(
+			@GraphQLName("callbackURL") String callbackURL,
+			@GraphQLName("object") Object object)
+		throws Exception {
+
+		return _applyComponentServiceObjects(
+			_productAccountGroupResourceComponentServiceObjects,
+			this::_populateResourceContext,
+			productAccountGroupResource ->
+				productAccountGroupResource.
+					postProductIdProductAccountGroupBatch(callbackURL, object));
+	}
+
 	@GraphQLField(
 		description = "Removes the channel assignment identified by ID from its product. Returns 404 when the record is not found. Side effects -- Removes the channel <-> product association."
 	)
@@ -2106,6 +2214,56 @@ public class Mutation {
 			this::_populateResourceContext,
 			productChannelResource ->
 				productChannelResource.deleteProductChannelBatch(
+					callbackURL, object));
+	}
+
+	@com.liferay.portal.vulcan.feature.flag.FeatureFlag("LPD-112683")
+	@GraphQLField(
+		description = "Adds the channel to the product identified by external reference code. The channel is resolved by `externalReferenceCode`, or by `channelId` when the code is not set. When the product already has the channel, returns the existing association and changes nothing. Does not change the product's channel filter. Returns 400 when the channel does not exist, 403 without permission to update the product, and 404 when the product does not exist. The matching batch endpoint takes the product of each item from `productExternalReferenceCode` or `productId`, and a failing item does not stop the run."
+	)
+	public ProductChannel createProductByExternalReferenceCodeProductChannel(
+			@GraphQLName("externalReferenceCode") String externalReferenceCode,
+			@GraphQLName("productChannel") ProductChannel productChannel)
+		throws Exception {
+
+		return _applyComponentServiceObjects(
+			_productChannelResourceComponentServiceObjects,
+			this::_populateResourceContext,
+			productChannelResource ->
+				productChannelResource.
+					postProductByExternalReferenceCodeProductChannel(
+						externalReferenceCode, productChannel));
+	}
+
+	@com.liferay.portal.vulcan.feature.flag.FeatureFlag("LPD-112683")
+	@GraphQLField(
+		description = "Adds the channel to the product identified by product ID. The channel is resolved by `externalReferenceCode`, or by `channelId` when the code is not set. When the product already has the channel, returns the existing association and changes nothing. Does not change the product's channel filter. Returns 400 when the channel does not exist, 403 without permission to update the product, and 404 when the product does not exist. The matching batch endpoint takes the product of each item from `productExternalReferenceCode` or `productId`, and a failing item does not stop the run."
+	)
+	public ProductChannel createProductIdProductChannel(
+			@GraphQLName("id") Long id,
+			@GraphQLName("productChannel") ProductChannel productChannel)
+		throws Exception {
+
+		return _applyComponentServiceObjects(
+			_productChannelResourceComponentServiceObjects,
+			this::_populateResourceContext,
+			productChannelResource ->
+				productChannelResource.postProductIdProductChannel(
+					id, productChannel));
+	}
+
+	@com.liferay.portal.vulcan.feature.flag.FeatureFlag("LPD-112683")
+	@GraphQLField
+	public Response createProductIdProductChannelBatch(
+			@GraphQLName("callbackURL") String callbackURL,
+			@GraphQLName("object") Object object)
+		throws Exception {
+
+		return _applyComponentServiceObjects(
+			_productChannelResourceComponentServiceObjects,
+			this::_populateResourceContext,
+			productChannelResource ->
+				productChannelResource.postProductIdProductChannelBatch(
 					callbackURL, object));
 	}
 
@@ -3225,6 +3383,55 @@ public class Mutation {
 			this::_populateResourceContext,
 			productRoleResource -> productRoleResource.deleteProductRoleBatch(
 				callbackURL, object));
+	}
+
+	@com.liferay.portal.vulcan.feature.flag.FeatureFlag("LPD-112683")
+	@GraphQLField(
+		description = "Adds the role to the product identified by external reference code. The role is resolved by `externalReferenceCode`, or by `roleId` when the code is not set. When the product already has the role, returns the existing association and changes nothing. Does not change the product's role filter. Returns 400 when the role does not exist, 403 without permission to update the product, and 404 when the product does not exist. The matching batch endpoint takes the product of each item from `productExternalReferenceCode` or `productId`, and a failing item does not stop the run."
+	)
+	public ProductRole createProductByExternalReferenceCodeProductRole(
+			@GraphQLName("externalReferenceCode") String externalReferenceCode,
+			@GraphQLName("productRole") ProductRole productRole)
+		throws Exception {
+
+		return _applyComponentServiceObjects(
+			_productRoleResourceComponentServiceObjects,
+			this::_populateResourceContext,
+			productRoleResource ->
+				productRoleResource.
+					postProductByExternalReferenceCodeProductRole(
+						externalReferenceCode, productRole));
+	}
+
+	@com.liferay.portal.vulcan.feature.flag.FeatureFlag("LPD-112683")
+	@GraphQLField(
+		description = "Adds the role to the product identified by product ID. The role is resolved by `externalReferenceCode`, or by `roleId` when the code is not set. When the product already has the role, returns the existing association and changes nothing. Does not change the product's role filter. Returns 400 when the role does not exist, 403 without permission to update the product, and 404 when the product does not exist. The matching batch endpoint takes the product of each item from `productExternalReferenceCode` or `productId`, and a failing item does not stop the run."
+	)
+	public ProductRole createProductIdProductRole(
+			@GraphQLName("id") Long id,
+			@GraphQLName("productRole") ProductRole productRole)
+		throws Exception {
+
+		return _applyComponentServiceObjects(
+			_productRoleResourceComponentServiceObjects,
+			this::_populateResourceContext,
+			productRoleResource -> productRoleResource.postProductIdProductRole(
+				id, productRole));
+	}
+
+	@com.liferay.portal.vulcan.feature.flag.FeatureFlag("LPD-112683")
+	@GraphQLField
+	public Response createProductIdProductRoleBatch(
+			@GraphQLName("callbackURL") String callbackURL,
+			@GraphQLName("object") Object object)
+		throws Exception {
+
+		return _applyComponentServiceObjects(
+			_productRoleResourceComponentServiceObjects,
+			this::_populateResourceContext,
+			productRoleResource ->
+				productRoleResource.postProductIdProductRoleBatch(
+					callbackURL, object));
 	}
 
 	@GraphQLField(
@@ -5033,4 +5240,4 @@ public class Mutation {
 		_vulcanBatchEngineImportTaskResource;
 
 }
-// LIFERAY-REST-BUILDER-HASH:-270142425
+// LIFERAY-REST-BUILDER-HASH:-325458489

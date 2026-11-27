@@ -215,6 +215,7 @@ public abstract class BaseProductChannelResourceTestCase {
 		productChannel.setCurrencyCode(regex);
 		productChannel.setExternalReferenceCode(regex);
 		productChannel.setName(regex);
+		productChannel.setProductExternalReferenceCode(regex);
 		productChannel.setType(regex);
 
 		String json = ProductChannelSerDes.toJSON(productChannel);
@@ -226,6 +227,8 @@ public abstract class BaseProductChannelResourceTestCase {
 		Assert.assertEquals(regex, productChannel.getCurrencyCode());
 		Assert.assertEquals(regex, productChannel.getExternalReferenceCode());
 		Assert.assertEquals(regex, productChannel.getName());
+		Assert.assertEquals(
+			regex, productChannel.getProductExternalReferenceCode());
 		Assert.assertEquals(regex, productChannel.getType());
 	}
 
@@ -1083,6 +1086,49 @@ public abstract class BaseProductChannelResourceTestCase {
 	}
 
 	@Test
+	public void testPostProductByExternalReferenceCodeProductChannel()
+		throws Exception {
+
+		ProductChannel randomProductChannel = randomProductChannel();
+
+		ProductChannel postProductChannel =
+			testPostProductByExternalReferenceCodeProductChannel_addProductChannel(
+				randomProductChannel);
+
+		assertEquals(randomProductChannel, postProductChannel);
+		assertValid(postProductChannel);
+	}
+
+	protected ProductChannel
+			testPostProductByExternalReferenceCodeProductChannel_addProductChannel(
+				ProductChannel productChannel)
+		throws Exception {
+
+		throw new UnsupportedOperationException(
+			"This method needs to be implemented");
+	}
+
+	@Test
+	public void testPostProductIdProductChannel() throws Exception {
+		ProductChannel randomProductChannel = randomProductChannel();
+
+		ProductChannel postProductChannel =
+			testPostProductIdProductChannel_addProductChannel(
+				randomProductChannel);
+
+		assertEquals(randomProductChannel, postProductChannel);
+		assertValid(postProductChannel);
+	}
+
+	protected ProductChannel testPostProductIdProductChannel_addProductChannel(
+			ProductChannel productChannel)
+		throws Exception {
+
+		throw new UnsupportedOperationException(
+			"This method needs to be implemented");
+	}
+
+	@Test
 	public void testBatchEngineDeleteImportTask() throws Exception {
 		ProductChannel productChannel1 =
 			testBatchEngineDeleteImportTask_addProductChannel();
@@ -1253,6 +1299,25 @@ public abstract class BaseProductChannelResourceTestCase {
 
 			if (Objects.equals("name", additionalAssertFieldName)) {
 				if (productChannel.getName() == null) {
+					valid = false;
+				}
+
+				continue;
+			}
+
+			if (Objects.equals(
+					"productExternalReferenceCode",
+					additionalAssertFieldName)) {
+
+				if (productChannel.getProductExternalReferenceCode() == null) {
+					valid = false;
+				}
+
+				continue;
+			}
+
+			if (Objects.equals("productId", additionalAssertFieldName)) {
+				if (productChannel.getProductId() == null) {
 					valid = false;
 				}
 
@@ -1438,6 +1503,31 @@ public abstract class BaseProductChannelResourceTestCase {
 			if (Objects.equals("name", additionalAssertFieldName)) {
 				if (!Objects.deepEquals(
 						productChannel1.getName(), productChannel2.getName())) {
+
+					return false;
+				}
+
+				continue;
+			}
+
+			if (Objects.equals(
+					"productExternalReferenceCode",
+					additionalAssertFieldName)) {
+
+				if (!Objects.deepEquals(
+						productChannel1.getProductExternalReferenceCode(),
+						productChannel2.getProductExternalReferenceCode())) {
+
+					return false;
+				}
+
+				continue;
+			}
+
+			if (Objects.equals("productId", additionalAssertFieldName)) {
+				if (!Objects.deepEquals(
+						productChannel1.getProductId(),
+						productChannel2.getProductId())) {
 
 					return false;
 				}
@@ -1711,6 +1801,57 @@ public abstract class BaseProductChannelResourceTestCase {
 			return sb.toString();
 		}
 
+		if (entityFieldName.equals("productExternalReferenceCode")) {
+			Object object = productChannel.getProductExternalReferenceCode();
+
+			String value = String.valueOf(object);
+
+			if (operator.equals("contains")) {
+				sb = new StringBundler();
+
+				sb.append("contains(");
+				sb.append(entityFieldName);
+				sb.append(",'");
+
+				if ((object != null) && (value.length() > 2)) {
+					sb.append(value.substring(1, value.length() - 1));
+				}
+				else {
+					sb.append(value);
+				}
+
+				sb.append("')");
+			}
+			else if (operator.equals("startswith")) {
+				sb = new StringBundler();
+
+				sb.append("startswith(");
+				sb.append(entityFieldName);
+				sb.append(",'");
+
+				if ((object != null) && (value.length() > 1)) {
+					sb.append(value.substring(0, value.length() - 1));
+				}
+				else {
+					sb.append(value);
+				}
+
+				sb.append("')");
+			}
+			else {
+				sb.append("'");
+				sb.append(value);
+				sb.append("'");
+			}
+
+			return sb.toString();
+		}
+
+		if (entityFieldName.equals("productId")) {
+			throw new IllegalArgumentException(
+				"Invalid entity field " + entityFieldName);
+		}
+
 		if (entityFieldName.equals("type")) {
 			Object object = productChannel.getType();
 
@@ -1811,6 +1952,9 @@ public abstract class BaseProductChannelResourceTestCase {
 					RandomTestUtil.randomString());
 				id = RandomTestUtil.randomLong();
 				name = StringUtil.toLowerCase(RandomTestUtil.randomString());
+				productExternalReferenceCode = StringUtil.toLowerCase(
+					RandomTestUtil.randomString());
+				productId = RandomTestUtil.randomLong();
 				type = StringUtil.toLowerCase(RandomTestUtil.randomString());
 			}
 		};
@@ -2081,4 +2225,4 @@ public abstract class BaseProductChannelResourceTestCase {
 		_vulcanCRUDItemDelegateBuilderRegistry;
 
 }
-// LIFERAY-REST-BUILDER-HASH:1943052233
+// LIFERAY-REST-BUILDER-HASH:-1218042869

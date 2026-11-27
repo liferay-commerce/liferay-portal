@@ -85,6 +85,30 @@ public class ProductRoleSerDes {
 			sb.append("\"");
 		}
 
+		if (productRole.getProductExternalReferenceCode() != null) {
+			if (sb.length() > 1) {
+				sb.append(", ");
+			}
+
+			sb.append("\"productExternalReferenceCode\": ");
+
+			sb.append("\"");
+
+			sb.append(_escape(productRole.getProductExternalReferenceCode()));
+
+			sb.append("\"");
+		}
+
+		if (productRole.getProductId() != null) {
+			if (sb.length() > 1) {
+				sb.append(", ");
+			}
+
+			sb.append("\"productId\": ");
+
+			sb.append(productRole.getProductId());
+		}
+
 		if (productRole.getRoleId() != null) {
 			if (sb.length() > 1) {
 				sb.append(", ");
@@ -149,6 +173,22 @@ public class ProductRoleSerDes {
 			map.put("name", String.valueOf(productRole.getName()));
 		}
 
+		if (productRole.getProductExternalReferenceCode() == null) {
+			map.put("productExternalReferenceCode", null);
+		}
+		else {
+			map.put(
+				"productExternalReferenceCode",
+				String.valueOf(productRole.getProductExternalReferenceCode()));
+		}
+
+		if (productRole.getProductId() == null) {
+			map.put("productId", null);
+		}
+		else {
+			map.put("productId", String.valueOf(productRole.getProductId()));
+		}
+
 		if (productRole.getRoleId() == null) {
 			map.put("roleId", null);
 		}
@@ -190,6 +230,14 @@ public class ProductRoleSerDes {
 			else if (Objects.equals(jsonParserFieldName, "name")) {
 				return false;
 			}
+			else if (Objects.equals(
+						jsonParserFieldName, "productExternalReferenceCode")) {
+
+				return false;
+			}
+			else if (Objects.equals(jsonParserFieldName, "productId")) {
+				return false;
+			}
 			else if (Objects.equals(jsonParserFieldName, "roleId")) {
 				return false;
 			}
@@ -220,6 +268,20 @@ public class ProductRoleSerDes {
 			else if (Objects.equals(jsonParserFieldName, "name")) {
 				if (jsonParserFieldValue != null) {
 					productRole.setName((String)jsonParserFieldValue);
+				}
+			}
+			else if (Objects.equals(
+						jsonParserFieldName, "productExternalReferenceCode")) {
+
+				if (jsonParserFieldValue != null) {
+					productRole.setProductExternalReferenceCode(
+						(String)jsonParserFieldValue);
+				}
+			}
+			else if (Objects.equals(jsonParserFieldName, "productId")) {
+				if (jsonParserFieldValue != null) {
+					productRole.setProductId(
+						Long.valueOf((String)jsonParserFieldValue));
 				}
 			}
 			else if (Objects.equals(jsonParserFieldName, "roleId")) {
@@ -322,4 +384,4 @@ public class ProductRoleSerDes {
 	}
 
 }
-// LIFERAY-REST-BUILDER-HASH:1085187809
+// LIFERAY-REST-BUILDER-HASH:1703420490

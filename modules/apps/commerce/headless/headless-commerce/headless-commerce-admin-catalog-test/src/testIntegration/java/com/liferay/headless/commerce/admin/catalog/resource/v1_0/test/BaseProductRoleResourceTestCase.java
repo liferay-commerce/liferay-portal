@@ -214,6 +214,7 @@ public abstract class BaseProductRoleResourceTestCase {
 
 		productRole.setExternalReferenceCode(regex);
 		productRole.setName(regex);
+		productRole.setProductExternalReferenceCode(regex);
 
 		String json = ProductRoleSerDes.toJSON(productRole);
 
@@ -223,6 +224,8 @@ public abstract class BaseProductRoleResourceTestCase {
 
 		Assert.assertEquals(regex, productRole.getExternalReferenceCode());
 		Assert.assertEquals(regex, productRole.getName());
+		Assert.assertEquals(
+			regex, productRole.getProductExternalReferenceCode());
 	}
 
 	@Test
@@ -1048,6 +1051,48 @@ public abstract class BaseProductRoleResourceTestCase {
 	}
 
 	@Test
+	public void testPostProductByExternalReferenceCodeProductRole()
+		throws Exception {
+
+		ProductRole randomProductRole = randomProductRole();
+
+		ProductRole postProductRole =
+			testPostProductByExternalReferenceCodeProductRole_addProductRole(
+				randomProductRole);
+
+		assertEquals(randomProductRole, postProductRole);
+		assertValid(postProductRole);
+	}
+
+	protected ProductRole
+			testPostProductByExternalReferenceCodeProductRole_addProductRole(
+				ProductRole productRole)
+		throws Exception {
+
+		throw new UnsupportedOperationException(
+			"This method needs to be implemented");
+	}
+
+	@Test
+	public void testPostProductIdProductRole() throws Exception {
+		ProductRole randomProductRole = randomProductRole();
+
+		ProductRole postProductRole =
+			testPostProductIdProductRole_addProductRole(randomProductRole);
+
+		assertEquals(randomProductRole, postProductRole);
+		assertValid(postProductRole);
+	}
+
+	protected ProductRole testPostProductIdProductRole_addProductRole(
+			ProductRole productRole)
+		throws Exception {
+
+		throw new UnsupportedOperationException(
+			"This method needs to be implemented");
+	}
+
+	@Test
 	public void testBatchEngineDeleteImportTask() throws Exception {
 		ProductRole productRole1 =
 			testBatchEngineDeleteImportTask_addProductRole();
@@ -1199,6 +1244,25 @@ public abstract class BaseProductRoleResourceTestCase {
 
 			if (Objects.equals("name", additionalAssertFieldName)) {
 				if (productRole.getName() == null) {
+					valid = false;
+				}
+
+				continue;
+			}
+
+			if (Objects.equals(
+					"productExternalReferenceCode",
+					additionalAssertFieldName)) {
+
+				if (productRole.getProductExternalReferenceCode() == null) {
+					valid = false;
+				}
+
+				continue;
+			}
+
+			if (Objects.equals("productId", additionalAssertFieldName)) {
+				if (productRole.getProductId() == null) {
 					valid = false;
 				}
 
@@ -1370,6 +1434,31 @@ public abstract class BaseProductRoleResourceTestCase {
 			if (Objects.equals("name", additionalAssertFieldName)) {
 				if (!Objects.deepEquals(
 						productRole1.getName(), productRole2.getName())) {
+
+					return false;
+				}
+
+				continue;
+			}
+
+			if (Objects.equals(
+					"productExternalReferenceCode",
+					additionalAssertFieldName)) {
+
+				if (!Objects.deepEquals(
+						productRole1.getProductExternalReferenceCode(),
+						productRole2.getProductExternalReferenceCode())) {
+
+					return false;
+				}
+
+				continue;
+			}
+
+			if (Objects.equals("productId", additionalAssertFieldName)) {
+				if (!Objects.deepEquals(
+						productRole1.getProductId(),
+						productRole2.getProductId())) {
 
 					return false;
 				}
@@ -1602,6 +1691,57 @@ public abstract class BaseProductRoleResourceTestCase {
 			return sb.toString();
 		}
 
+		if (entityFieldName.equals("productExternalReferenceCode")) {
+			Object object = productRole.getProductExternalReferenceCode();
+
+			String value = String.valueOf(object);
+
+			if (operator.equals("contains")) {
+				sb = new StringBundler();
+
+				sb.append("contains(");
+				sb.append(entityFieldName);
+				sb.append(",'");
+
+				if ((object != null) && (value.length() > 2)) {
+					sb.append(value.substring(1, value.length() - 1));
+				}
+				else {
+					sb.append(value);
+				}
+
+				sb.append("')");
+			}
+			else if (operator.equals("startswith")) {
+				sb = new StringBundler();
+
+				sb.append("startswith(");
+				sb.append(entityFieldName);
+				sb.append(",'");
+
+				if ((object != null) && (value.length() > 1)) {
+					sb.append(value.substring(0, value.length() - 1));
+				}
+				else {
+					sb.append(value);
+				}
+
+				sb.append("')");
+			}
+			else {
+				sb.append("'");
+				sb.append(value);
+				sb.append("'");
+			}
+
+			return sb.toString();
+		}
+
+		if (entityFieldName.equals("productId")) {
+			throw new IllegalArgumentException(
+				"Invalid entity field " + entityFieldName);
+		}
+
 		if (entityFieldName.equals("roleId")) {
 			throw new IllegalArgumentException(
 				"Invalid entity field " + entityFieldName);
@@ -1663,6 +1803,9 @@ public abstract class BaseProductRoleResourceTestCase {
 					RandomTestUtil.randomString());
 				id = RandomTestUtil.randomLong();
 				name = StringUtil.toLowerCase(RandomTestUtil.randomString());
+				productExternalReferenceCode = StringUtil.toLowerCase(
+					RandomTestUtil.randomString());
+				productId = RandomTestUtil.randomLong();
 				roleId = RandomTestUtil.randomLong();
 			}
 		};
@@ -1933,4 +2076,4 @@ public abstract class BaseProductRoleResourceTestCase {
 		_vulcanCRUDItemDelegateBuilderRegistry;
 
 }
-// LIFERAY-REST-BUILDER-HASH:1458959891
+// LIFERAY-REST-BUILDER-HASH:87112102

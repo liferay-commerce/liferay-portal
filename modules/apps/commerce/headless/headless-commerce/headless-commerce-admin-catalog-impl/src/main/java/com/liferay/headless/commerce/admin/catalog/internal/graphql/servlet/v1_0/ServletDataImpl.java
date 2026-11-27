@@ -837,6 +837,21 @@ public class ServletDataImpl implements ServletData {
 							ProductAccountResourceImpl.class,
 							"deleteProductAccountBatch"));
 					put(
+						"mutation#createProductByExternalReferenceCodeProductAccount",
+						new ObjectValuePair<>(
+							ProductAccountResourceImpl.class,
+							"postProductByExternalReferenceCodeProductAccount"));
+					put(
+						"mutation#createProductIdProductAccount",
+						new ObjectValuePair<>(
+							ProductAccountResourceImpl.class,
+							"postProductIdProductAccount"));
+					put(
+						"mutation#createProductIdProductAccountBatch",
+						new ObjectValuePair<>(
+							ProductAccountResourceImpl.class,
+							"postProductIdProductAccountBatch"));
+					put(
 						"mutation#deleteProductAccountGroup",
 						new ObjectValuePair<>(
 							ProductAccountGroupResourceImpl.class,
@@ -847,6 +862,21 @@ public class ServletDataImpl implements ServletData {
 							ProductAccountGroupResourceImpl.class,
 							"deleteProductAccountGroupBatch"));
 					put(
+						"mutation#createProductByExternalReferenceCodeProductAccountGroup",
+						new ObjectValuePair<>(
+							ProductAccountGroupResourceImpl.class,
+							"postProductByExternalReferenceCodeProductAccountGroup"));
+					put(
+						"mutation#createProductIdProductAccountGroup",
+						new ObjectValuePair<>(
+							ProductAccountGroupResourceImpl.class,
+							"postProductIdProductAccountGroup"));
+					put(
+						"mutation#createProductIdProductAccountGroupBatch",
+						new ObjectValuePair<>(
+							ProductAccountGroupResourceImpl.class,
+							"postProductIdProductAccountGroupBatch"));
+					put(
 						"mutation#deleteProductChannel",
 						new ObjectValuePair<>(
 							ProductChannelResourceImpl.class,
@@ -856,6 +886,21 @@ public class ServletDataImpl implements ServletData {
 						new ObjectValuePair<>(
 							ProductChannelResourceImpl.class,
 							"deleteProductChannelBatch"));
+					put(
+						"mutation#createProductByExternalReferenceCodeProductChannel",
+						new ObjectValuePair<>(
+							ProductChannelResourceImpl.class,
+							"postProductByExternalReferenceCodeProductChannel"));
+					put(
+						"mutation#createProductIdProductChannel",
+						new ObjectValuePair<>(
+							ProductChannelResourceImpl.class,
+							"postProductIdProductChannel"));
+					put(
+						"mutation#createProductIdProductChannelBatch",
+						new ObjectValuePair<>(
+							ProductChannelResourceImpl.class,
+							"postProductIdProductChannelBatch"));
 					put(
 						"mutation#deleteProductConfiguration",
 						new ObjectValuePair<>(
@@ -1186,6 +1231,21 @@ public class ServletDataImpl implements ServletData {
 						new ObjectValuePair<>(
 							ProductRoleResourceImpl.class,
 							"deleteProductRoleBatch"));
+					put(
+						"mutation#createProductByExternalReferenceCodeProductRole",
+						new ObjectValuePair<>(
+							ProductRoleResourceImpl.class,
+							"postProductByExternalReferenceCodeProductRole"));
+					put(
+						"mutation#createProductIdProductRole",
+						new ObjectValuePair<>(
+							ProductRoleResourceImpl.class,
+							"postProductIdProductRole"));
+					put(
+						"mutation#createProductIdProductRoleBatch",
+						new ObjectValuePair<>(
+							ProductRoleResourceImpl.class,
+							"postProductIdProductRoleBatch"));
 					put(
 						"mutation#patchProductByExternalReferenceCodeShippingConfiguration",
 						new ObjectValuePair<>(
@@ -2452,4 +2512,4 @@ public class ServletDataImpl implements ServletData {
 		_skuVirtualSettingsResourceComponentServiceObjects;
 
 }
-// LIFERAY-REST-BUILDER-HASH:-798077363
+// LIFERAY-REST-BUILDER-HASH:1299451877

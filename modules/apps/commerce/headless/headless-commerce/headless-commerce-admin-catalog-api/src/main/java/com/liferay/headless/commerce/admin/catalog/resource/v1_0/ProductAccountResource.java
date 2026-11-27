@@ -62,6 +62,18 @@ public interface ProductAccountResource {
 			Long id, Pagination pagination)
 		throws Exception;
 
+	public ProductAccount postProductByExternalReferenceCodeProductAccount(
+			String externalReferenceCode, ProductAccount productAccount)
+		throws Exception;
+
+	public ProductAccount postProductIdProductAccount(
+			Long id, ProductAccount productAccount)
+		throws Exception;
+
+	public Response postProductIdProductAccountBatch(
+			String callbackURL, Object object)
+		throws Exception;
+
 	public default void setContextAcceptLanguage(
 		AcceptLanguage contextAcceptLanguage) {
 	}
@@ -158,4 +170,4 @@ public interface ProductAccountResource {
 	}
 
 }
-// LIFERAY-REST-BUILDER-HASH:985545433
+// LIFERAY-REST-BUILDER-HASH:433735652
