@@ -13,6 +13,7 @@ import com.liferay.commerce.product.model.CPDefinition;
 import com.liferay.commerce.product.model.CPDefinitionTable;
 import com.liferay.commerce.product.model.CommerceCatalog;
 import com.liferay.commerce.product.service.CPDefinitionLocalService;
+import com.liferay.commerce.product.service.CPDefinitionLocalServiceUtil;
 import com.liferay.commerce.product.service.CommerceCatalogLocalService;
 import com.liferay.commerce.product.service.CommerceCatalogLocalServiceUtil;
 import com.liferay.object.constants.ObjectDefinitionConstants;
@@ -132,6 +133,11 @@ public class ObjectDefinitionUpgradeProcessTest {
 							).build());
 
 						return objectFields;
+					}
+
+					if (Objects.equals(method.getName(), "getPersistedModel")) {
+						return CPDefinitionLocalServiceUtil.getCPDefinition(
+							(long)args[0]);
 					}
 
 					return method.invoke(
