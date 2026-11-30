@@ -7,10 +7,16 @@ import {Locator, Page} from '@playwright/test';
 
 export class CommerceAdminProductDetailsVisibilityPage {
 	readonly addChannelButton: Locator;
+	readonly addRolesButton: (tabName: string) => Locator;
+	readonly addSpecificAccountsButton: Locator;
+	readonly addSpecificAccountsModal: Locator;
 	readonly channelsEmptyStateMessage: Locator;
+	readonly deleteEntityButton: (entityName: string) => Locator;
 	readonly deleteEntityLink: (entityName: string) => Locator;
 	readonly modalSelectButton: Locator;
 	readonly page: Page;
+	readonly rolesModal: (tabName: string) => Locator;
+	readonly sectionHelpMessage: (sectionName: string) => Locator;
 	readonly selectAccountGroupsButton: Locator;
 	readonly selectAccountGroupsCheckbox: (accountGroupName: string) => Locator;
 	readonly selectAccountGroupsModal: Locator;
@@ -23,15 +29,30 @@ export class CommerceAdminProductDetailsVisibilityPage {
 	readonly selectChannelTitle: Locator;
 	readonly sectionToggle: (sectionName: string) => Locator;
 	readonly sectionToggleInput: (sectionName: string) => Locator;
+	readonly tab: (tabName: string) => Locator;
+	readonly tabPanel: (tabName: string) => Locator;
 	readonly visibilityEntityRow: (entityName: string) => Locator;
 
 	constructor(page: Page) {
 		this.addChannelButton = page.getByLabel('Add Channel Relation to');
+		this.addRolesButton = (tabName: string) =>
+			this.tabPanel(tabName).getByLabel('Add Roles');
+		this.addSpecificAccountsButton = page.getByLabel(
+			'Add Specific Accounts'
+		);
+		this.addSpecificAccountsModal = page.getByRole('dialog', {
+			name: 'Add Specific Accounts',
+		});
 		this.channelsEmptyStateMessage = page
 			.locator('.card', {
 				has: page.locator('.card-header.h4', {hasText: 'Channels'}),
 			})
 			.getByText('No Results Found');
+		this.deleteEntityButton = (entityName: string) =>
+			page
+				.getByRole('row')
+				.filter({hasText: entityName})
+				.getByRole('button', {exact: true, name: 'Delete'});
 		this.deleteEntityLink = (entityName: string) =>
 			page
 				.getByRole('row')
@@ -41,6 +62,14 @@ export class CommerceAdminProductDetailsVisibilityPage {
 			.getByRole('dialog')
 			.getByRole('button', {exact: true, name: 'Select'});
 		this.page = page;
+		this.rolesModal = (tabName: string) =>
+			page.getByRole('dialog', {name: tabName});
+
+		this.sectionHelpMessage = (sectionName: string) =>
+			page
+				.locator('.card-header.h4')
+				.filter({hasText: sectionName})
+				.locator('+ p');
 
 		this.sectionToggle = (sectionName: string) =>
 			page
@@ -86,6 +115,9 @@ export class CommerceAdminProductDetailsVisibilityPage {
 			exact: true,
 			name: 'Select Channel',
 		});
+		this.tab = (tabName: string) => page.getByRole('tab', {name: tabName});
+		this.tabPanel = (tabName: string) =>
+			page.getByRole('tabpanel', {name: tabName});
 		this.visibilityEntityRow = (entityName: string) =>
 			page.getByRole('row').filter({hasText: entityName});
 	}

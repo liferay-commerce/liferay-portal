@@ -95,11 +95,19 @@ export type TProduct = {
 		accountGroupId: number;
 		id: number;
 	}[];
+	productAccounts?: {
+		accountId: number;
+	}[];
 	productChannelFilter?: boolean;
 	productChannels?: TChannel[];
 	productConfiguration?: TProductConfiguration;
 	productId?: number;
 	productOptions?: any[];
+	productRoleFilter?: boolean;
+	productRoles?: {
+		externalReferenceCode?: string;
+		roleId?: number;
+	}[];
 	productSpecifications?: TProductSpecifications[];
 	productStatus?: number;
 	productType?: string;
@@ -399,9 +407,21 @@ export class HeadlessCommerceAdminCatalogApiHelper {
 		);
 	}
 
+	async getProductAccounts(productId: number) {
+		return this.apiHelpers.get(
+			`${this.apiHelpers.baseUrl}${this.basePath}/products/${productId}/product-accounts`
+		);
+	}
+
 	async getProductByVersion(productId: number, version: number) {
 		return this.apiHelpers.get(
 			`${this.apiHelpers.baseUrl}${this.basePath}/products/${productId}/by-version/${version}`
+		);
+	}
+
+	async getProductRoles(productId: number) {
+		return this.apiHelpers.get(
+			`${this.apiHelpers.baseUrl}${this.basePath}/products/${productId}/product-roles`
 		);
 	}
 
