@@ -69,10 +69,10 @@ public class ObjectDefinitionUpgradeProcess extends UpgradeProcess {
 						objectDefinition.getObjectDefinitionId(), "productId"));
 
 				_updateDynamicObjectDefinitionTable(
-					objectDefinition.getExtensionDBTableName(),
+					objectDefinition.getExtensionDBTableName(), true,
 					objectDefinition, _OLD_PK_OBJECT_FIELD_NAME);
 				_updateDynamicObjectDefinitionTable(
-					objectDefinition.getLocalizationDBTableName(),
+					objectDefinition.getLocalizationDBTableName(), true,
 					objectDefinition, _OLD_PK_OBJECT_FIELD_NAME);
 
 				List<ObjectRelationship> objectRelationships =
@@ -83,6 +83,7 @@ public class ObjectDefinitionUpgradeProcess extends UpgradeProcess {
 						objectRelationships) {
 
 					String dbTableName = null;
+					boolean deleteOrphanRows = false;
 					String oldDBColumnName = null;
 
 					if (Objects.equals(
@@ -113,11 +114,13 @@ public class ObjectDefinitionUpgradeProcess extends UpgradeProcess {
 							 !objectRelationship.isReverse()) {
 
 						dbTableName = objectRelationship.getDBTableName();
+						deleteOrphanRows = true;
 						oldDBColumnName = _OLD_PK_OBJECT_FIELD_NAME;
 					}
 
 					_updateDynamicObjectDefinitionTable(
-						dbTableName, objectDefinition, oldDBColumnName);
+						dbTableName, deleteOrphanRows, objectDefinition,
+						oldDBColumnName);
 				}
 			});
 	}
@@ -128,14 +131,23 @@ public class ObjectDefinitionUpgradeProcess extends UpgradeProcess {
 	}
 
 	private void _updateDynamicObjectDefinitionTable(
-			String dbTableName, ObjectDefinition objectDefinition,
-			String oldDBColumnName)
+			String dbTableName, boolean deleteOrphanRows,
+			ObjectDefinition objectDefinition, String oldDBColumnName)
 		throws Exception {
 
 		if ((dbTableName == null) || !hasTable(dbTableName) ||
 			!hasColumn(dbTableName, oldDBColumnName)) {
 
 			return;
+		}
+
+		if (deleteOrphanRows) {
+			runSQL(
+				StringBundler.concat(
+					"delete from ", dbTableName, " where not exists (select 1 ",
+					"from ", objectDefinition.getDBTableName(), " where ",
+					_OLD_PK_OBJECT_FIELD_NAME, " = ", dbTableName, ".",
+					oldDBColumnName, ")"));
 		}
 
 		runSQL(
