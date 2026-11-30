@@ -14,7 +14,23 @@ String collapseSwitchId = Validator.isNotNull(collapseSwitchName) ? collapseSwit
 <div class="card d-flex flex-column<%= Validator.isNotNull(elementClasses) ? StringPool.SPACE + elementClasses : StringPool.BLANK %>">
 	<c:if test="<%= Validator.isNotNull(actionLabel) || Validator.isNotNull(actionIcon) || Validator.isNotNull(title) %>">
 		<div class="align-items-center card-header d-flex h4 justify-content-between py-3">
-			<%= HtmlUtil.escape(title) %>
+			<c:choose>
+				<c:when test="<%= Validator.isNotNull(titleLabel) %>">
+					<span>
+						<%= HtmlUtil.escape(title) %>
+
+						<clay:label
+							cssClass="ml-2"
+							displayType="secondary"
+							label="<%= titleLabel %>"
+						/>
+					</span>
+				</c:when>
+				<c:otherwise>
+					<%= HtmlUtil.escape(title) %>
+				</c:otherwise>
+			</c:choose>
+
 			<c:if test="<%= Validator.isNotNull(secondaryActionIcon) || Validator.isNotNull(secondaryActionLabel) %>">
 			<span>
 			</c:if>
@@ -154,6 +170,12 @@ String collapseSwitchId = Validator.isNotNull(collapseSwitchName) ? collapseSwit
 			</span>
 			</c:if>
 		</div>
+	</c:if>
+
+	<c:if test="<%= Validator.isNotNull(helpMessage) %>">
+		<p class="mb-0 ml-1 pb-3 pt-3 px-3 text-secondary">
+			<%= HtmlUtil.escape(helpMessage) %>
+		</p>
 	</c:if>
 
 	<div class="collapse<%= collapsed ? StringPool.BLANK : " show" %>" id="<%= randomNamespace %>collapse">

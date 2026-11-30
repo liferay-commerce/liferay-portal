@@ -34,6 +34,7 @@ String collapseLabel = (String)request.getAttribute("liferay-commerce:panel:coll
 String collapseSwitchName = (String)request.getAttribute("liferay-commerce:panel:collapseSwitchName");
 boolean collapsible = (boolean)request.getAttribute("liferay-commerce:panel:collapsible");
 String elementClasses = (String)request.getAttribute("liferay-commerce:panel:elementClasses");
+String helpMessage = (String)request.getAttribute("liferay-commerce:panel:helpMessage");
 String randomNamespace = (String)request.getAttribute("liferay-commerce:panel:randomNamespace");
 String secondaryActionIcon = (String)request.getAttribute("liferay-commerce:panel:secondaryActionIcon");
 String secondaryActionLabel = (String)request.getAttribute("liferay-commerce:panel:secondaryActionLabel");
@@ -42,6 +43,7 @@ String secondaryActionURL = (String)request.getAttribute("liferay-commerce:panel
 String showMoreId = (String)request.getAttribute("liferay-commerce:panel:showMoreId");
 String showMoreURL = (String)request.getAttribute("liferay-commerce:panel:showMoreURL");
 String title = (String)request.getAttribute("liferay-commerce:panel:title");
+String titleLabel = (String)request.getAttribute("liferay-commerce:panel:titleLabel");
 
 String linkId = Validator.isNotNull(actionTargetId) ? actionTargetId : (randomNamespace + "header-link");
 String secondaryLinkId = Validator.isNotNull(secondaryActionTargetId) ? secondaryActionTargetId : (randomNamespace + "header-link");
