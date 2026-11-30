@@ -1770,6 +1770,14 @@ public abstract class BaseOrderResourceTestCase {
 	protected void assertValid(Order order) throws Exception {
 		boolean valid = true;
 
+		if (order.getDateCreated() == null) {
+			valid = false;
+		}
+
+		if (order.getDateModified() == null) {
+			valid = false;
+		}
+
 		if (order.getId() == null) {
 			valid = false;
 		}
@@ -1892,6 +1900,14 @@ public abstract class BaseOrderResourceTestCase {
 
 			if (Objects.equals("createDate", additionalAssertFieldName)) {
 				if (order.getCreateDate() == null) {
+					valid = false;
+				}
+
+				continue;
+			}
+
+			if (Objects.equals("creator", additionalAssertFieldName)) {
+				if (order.getCreator() == null) {
 					valid = false;
 				}
 
@@ -3146,6 +3162,16 @@ public abstract class BaseOrderResourceTestCase {
 				continue;
 			}
 
+			if (Objects.equals("creator", additionalAssertFieldName)) {
+				if (!Objects.deepEquals(
+						order1.getCreator(), order2.getCreator())) {
+
+					return false;
+				}
+
+				continue;
+			}
+
 			if (Objects.equals(
 					"creatorEmailAddress", additionalAssertFieldName)) {
 
@@ -3197,6 +3223,26 @@ public abstract class BaseOrderResourceTestCase {
 				if (!equals(
 						(Map)order1.getCustomFields(),
 						(Map)order2.getCustomFields())) {
+
+					return false;
+				}
+
+				continue;
+			}
+
+			if (Objects.equals("dateCreated", additionalAssertFieldName)) {
+				if (!Objects.deepEquals(
+						order1.getDateCreated(), order2.getDateCreated())) {
+
+					return false;
+				}
+
+				continue;
+			}
+
+			if (Objects.equals("dateModified", additionalAssertFieldName)) {
+				if (!Objects.deepEquals(
+						order1.getDateModified(), order2.getDateModified())) {
 
 					return false;
 				}
@@ -4840,6 +4886,11 @@ public abstract class BaseOrderResourceTestCase {
 			return sb.toString();
 		}
 
+		if (entityFieldName.equals("creator")) {
+			throw new IllegalArgumentException(
+				"Invalid entity field " + entityFieldName);
+		}
+
 		if (entityFieldName.equals("creatorEmailAddress")) {
 			Object object = order.getCreatorEmailAddress();
 
@@ -4986,6 +5037,64 @@ public abstract class BaseOrderResourceTestCase {
 		if (entityFieldName.equals("customFields")) {
 			throw new IllegalArgumentException(
 				"Invalid entity field " + entityFieldName);
+		}
+
+		if (entityFieldName.equals("dateCreated")) {
+			if (operator.equals("between")) {
+				Date date = order.getDateCreated();
+
+				sb = new StringBundler();
+
+				sb.append("(");
+				sb.append(entityFieldName);
+				sb.append(" gt ");
+				sb.append(_format.format(date.getTime() - (2 * Time.SECOND)));
+				sb.append(" and ");
+				sb.append(entityFieldName);
+				sb.append(" lt ");
+				sb.append(_format.format(date.getTime() + (2 * Time.SECOND)));
+				sb.append(")");
+			}
+			else {
+				sb.append(entityFieldName);
+
+				sb.append(" ");
+				sb.append(operator);
+				sb.append(" ");
+
+				sb.append(_format.format(order.getDateCreated()));
+			}
+
+			return sb.toString();
+		}
+
+		if (entityFieldName.equals("dateModified")) {
+			if (operator.equals("between")) {
+				Date date = order.getDateModified();
+
+				sb = new StringBundler();
+
+				sb.append("(");
+				sb.append(entityFieldName);
+				sb.append(" gt ");
+				sb.append(_format.format(date.getTime() - (2 * Time.SECOND)));
+				sb.append(" and ");
+				sb.append(entityFieldName);
+				sb.append(" lt ");
+				sb.append(_format.format(date.getTime() + (2 * Time.SECOND)));
+				sb.append(")");
+			}
+			else {
+				sb.append(entityFieldName);
+
+				sb.append(" ");
+				sb.append(operator);
+				sb.append(" ");
+
+				sb.append(_format.format(order.getDateModified()));
+			}
+
+			return sb.toString();
 		}
 
 		if (entityFieldName.equals("deliveryTermDescription")) {
@@ -6844,6 +6953,8 @@ public abstract class BaseOrderResourceTestCase {
 				currencyExternalReferenceCode = StringUtil.toLowerCase(
 					RandomTestUtil.randomString());
 				currencyId = RandomTestUtil.randomLong();
+				dateCreated = RandomTestUtil.nextDate();
+				dateModified = RandomTestUtil.nextDate();
 				deliveryTermDescription = StringUtil.toLowerCase(
 					RandomTestUtil.randomString());
 				deliveryTermExternalReferenceCode = StringUtil.toLowerCase(
@@ -7193,4 +7304,4 @@ public abstract class BaseOrderResourceTestCase {
 		_vulcanCRUDItemDelegateBuilderRegistry;
 
 }
-// LIFERAY-REST-BUILDER-HASH:1590110119
+// LIFERAY-REST-BUILDER-HASH:1271043713
