@@ -43,6 +43,7 @@ import com.liferay.expando.kernel.model.ExpandoTable;
 import com.liferay.expando.kernel.service.ExpandoColumnLocalService;
 import com.liferay.expando.kernel.service.ExpandoTableLocalService;
 import com.liferay.headless.commerce.admin.order.client.dto.v1_0.BillingAddress;
+import com.liferay.headless.commerce.admin.order.client.dto.v1_0.Creator;
 import com.liferay.headless.commerce.admin.order.client.dto.v1_0.Order;
 import com.liferay.headless.commerce.admin.order.client.dto.v1_0.OrderItem;
 import com.liferay.headless.commerce.admin.order.client.dto.v1_0.ShippingAddress;
@@ -376,6 +377,7 @@ public class OrderResourceTest extends BaseOrderResourceTestCase {
 		super.testPostOrder();
 
 		_testPostOrderWithBillingAddressAndShippingAddress();
+		_testPostOrderWithCreator();
 		_testPostOrderWithDateCustomField();
 		_testPostOrderWithInvalidCommerceAddressIds();
 		_testPostOrderWithMoreExternalReferenceCodes();
@@ -519,6 +521,29 @@ public class OrderResourceTest extends BaseOrderResourceTestCase {
 		return _addCommerceAddress(accountEntry.getAccountEntryId());
 	}
 
+	private User _addOrderAdministratorUser() throws Exception {
+		User user = UserTestUtil.addUser(testCompany, _PASSWORD);
+
+		_accountEntryUserRelLocalService.addAccountEntryUserRel(
+			_accountEntry.getAccountEntryId(), user.getUserId());
+
+		_userGroupRoleLocalService.addUserGroupRole(
+			user.getUserId(), _accountEntry.getAccountEntryGroupId(),
+			_roleLocalService.getRole(
+				testCompany.getCompanyId(),
+				AccountRoleConstants.REQUIRED_ROLE_NAME_ACCOUNT_ADMINISTRATOR
+			).getRoleId());
+
+		_roleLocalService.addUserRole(
+			user.getUserId(),
+			_roleLocalService.getRole(
+				testCompany.getCompanyId(),
+				AccountRoleConstants.ROLE_NAME_ORDER_ADMINISTRATOR
+			).getRoleId());
+
+		return user;
+	}
+
 	private void _assertEquals(int expected, User user) throws Exception {
 		try (ContextUserReplace contextUserReplace = new ContextUserReplace(
 				user, PermissionCheckerFactoryUtil.create(user))) {
@@ -569,25 +594,8 @@ public class OrderResourceTest extends BaseOrderResourceTestCase {
 		Assert.assertEquals(expectedStatus, problem.getStatus());
 	}
 
-	private OrderResource _getOrderResource() throws Exception {
-		User user = UserTestUtil.addUser(testCompany, _PASSWORD);
-
-		_accountEntryUserRelLocalService.addAccountEntryUserRel(
-			_accountEntry.getAccountEntryId(), user.getUserId());
-
-		_userGroupRoleLocalService.addUserGroupRole(
-			user.getUserId(), _accountEntry.getAccountEntryGroupId(),
-			_roleLocalService.getRole(
-				testCompany.getCompanyId(),
-				AccountRoleConstants.REQUIRED_ROLE_NAME_ACCOUNT_ADMINISTRATOR
-			).getRoleId());
-
-		_roleLocalService.addUserRole(
-			user.getUserId(),
-			_roleLocalService.getRole(
-				testCompany.getCompanyId(),
-				AccountRoleConstants.ROLE_NAME_ORDER_ADMINISTRATOR
-			).getRoleId());
+	private OrderResource _getOrderResource(User user, String... parameters)
+		throws Exception {
 
 		return OrderResource.builder(
 		).authentication(
@@ -597,6 +605,8 @@ public class OrderResourceTest extends BaseOrderResourceTestCase {
 			PortalUtil.getPortalServerPort(false), "http"
 		).locale(
 			LocaleUtil.getDefault()
+		).parameters(
+			parameters
 		).build();
 	}
 
@@ -904,7 +914,8 @@ public class OrderResourceTest extends BaseOrderResourceTestCase {
 
 		CommerceAddress commerceAddress1 = _addInvalidCommerceAddress();
 
-		OrderResource orderResource = _getOrderResource();
+		OrderResource orderResource = _getOrderResource(
+			_addOrderAdministratorUser());
 
 		Order postOrder = orderResource.postOrder(randomOrder());
 
@@ -1035,7 +1046,8 @@ public class OrderResourceTest extends BaseOrderResourceTestCase {
 		_commerceOrderLocalService.updateCommercePaymentMethodKey(
 			postOrder.getId(), StringPool.BLANK);
 
-		OrderResource orderResource = _getOrderResource();
+		OrderResource orderResource = _getOrderResource(
+			_addOrderAdministratorUser());
 
 		Role role = _roleLocalService.getRole(
 			testCompany.getCompanyId(),
@@ -1236,6 +1248,21 @@ public class OrderResourceTest extends BaseOrderResourceTestCase {
 				CommerceOrder.class.getName(), postOrder.getId()));
 	}
 
+	private void _testPostOrderWithCreator() throws Exception {
+		User user = _addOrderAdministratorUser();
+
+		OrderResource orderResource = _getOrderResource(
+			user, "nestedFields", "creator");
+
+		Order postOrder = orderResource.postOrder(randomOrder());
+
+		Creator creator = postOrder.getCreator();
+
+		Assert.assertEquals(
+			user.getExternalReferenceCode(),
+			creator.getExternalReferenceCode());
+	}
+
 	private void _testPostOrderWithDateCustomField() throws Exception {
 		User adminUser = UserTestUtil.getAdminUser(testGroup.getCompanyId());
 
@@ -1281,7 +1308,8 @@ public class OrderResourceTest extends BaseOrderResourceTestCase {
 		throws Exception {
 
 		CommerceAddress commerceAddress1 = _addInvalidCommerceAddress();
-		OrderResource orderResource = _getOrderResource();
+		OrderResource orderResource = _getOrderResource(
+			_addOrderAdministratorUser());
 		Order order = randomOrder();
 
 		order.setBillingAddressId(commerceAddress1.getCommerceAddressId());
