@@ -75,8 +75,9 @@ public class PinResourceImpl extends BasePinResourceImpl {
 			_csDiagramEntryService.deleteCSDiagramEntry(
 				csDiagramEntry.getCSDiagramEntryId());
 		}
-
-		_csDiagramPinService.deleteCSDiagramPin(pinId);
+		else {
+			_csDiagramPinService.deleteCSDiagramPin(pinId);
+		}
 	}
 
 	@Override
