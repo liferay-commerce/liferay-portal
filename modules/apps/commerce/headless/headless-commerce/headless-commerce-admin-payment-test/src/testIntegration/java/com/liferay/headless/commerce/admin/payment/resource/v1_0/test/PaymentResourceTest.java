@@ -668,9 +668,7 @@ public class PaymentResourceTest extends BasePaymentResourceTestCase {
 		}
 	}
 
-	private void _testPostPaymentWithExternalReferenceCodes()
-		throws Exception {
-
+	private void _testPostPaymentWithExternalReferenceCodes() throws Exception {
 		Payment randomPayment = randomPayment();
 
 		randomPayment.setChannelExternalReferenceCode(

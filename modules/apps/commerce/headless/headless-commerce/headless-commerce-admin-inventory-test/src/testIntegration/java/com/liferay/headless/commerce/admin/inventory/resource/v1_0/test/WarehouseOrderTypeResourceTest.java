@@ -291,9 +291,11 @@ public class WarehouseOrderTypeResourceTest
 
 		assertHttpResponseStatusCode(
 			404,
-			warehouseOrderTypeResource.postWarehouseIdWarehouseOrderTypeHttpResponse(
-				_commerceInventoryWarehouse.getCommerceInventoryWarehouseId(),
-				randomWarehouseOrderType));
+			warehouseOrderTypeResource.
+				postWarehouseIdWarehouseOrderTypeHttpResponse(
+					_commerceInventoryWarehouse.
+						getCommerceInventoryWarehouseId(),
+					randomWarehouseOrderType));
 
 		randomWarehouseOrderType.setOrderTypeExternalReferenceCode(
 			_commerceOrderType.getExternalReferenceCode());
