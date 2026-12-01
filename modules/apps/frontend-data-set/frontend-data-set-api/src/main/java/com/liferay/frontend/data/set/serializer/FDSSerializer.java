@@ -21,17 +21,6 @@ import java.util.List;
  */
 public interface FDSSerializer {
 
-	public static final String[] FDS_TYPES = {
-		FDSSerializer.TYPE_CUSTOM, FDSSerializer.TYPE_SYSTEM
-	};
-
-	public static final String TYPE_CUSTOM = "custom";
-
-	public static final String TYPE_SYSTEM = "system";
-
-	public boolean isAvailable(
-		String fdsName, HttpServletRequest httpServletRequest);
-
 	public default String serializeAPIURL(
 		String fdsName, HttpServletRequest httpServletRequest) {
 

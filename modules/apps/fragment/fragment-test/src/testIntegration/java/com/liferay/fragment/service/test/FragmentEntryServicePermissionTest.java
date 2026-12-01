@@ -21,6 +21,7 @@ import com.liferay.portal.kernel.model.ResourceConstants;
 import com.liferay.portal.kernel.model.Role;
 import com.liferay.portal.kernel.model.User;
 import com.liferay.portal.kernel.model.role.RoleConstants;
+import com.liferay.portal.kernel.repository.model.FileEntry;
 import com.liferay.portal.kernel.security.auth.PrincipalException;
 import com.liferay.portal.kernel.service.ServiceContext;
 import com.liferay.portal.kernel.service.UserGroupRoleLocalServiceUtil;
@@ -514,9 +515,10 @@ public class FragmentEntryServicePermissionTest {
 			_fragmentEntryService.getFragmentEntries(
 				_fragmentCollection.getFragmentCollectionId());
 
+		Assert.assertEquals(fragmentEntry, fragmentEntries.get(0));
+
 		Assert.assertEquals(
 			fragmentEntries.toString(), 1, fragmentEntries.size());
-		Assert.assertEquals(fragmentEntry, fragmentEntries.get(0));
 	}
 
 	@Test(expected = PrincipalException.MustHavePermission.class)
@@ -589,14 +591,16 @@ public class FragmentEntryServicePermissionTest {
 		FragmentEntry fragmentEntry = FragmentEntryTestUtil.addFragmentEntry(
 			_fragmentCollection.getFragmentCollectionId());
 
-		long previewFileEntryId = fragmentEntry.getPreviewFileEntryId();
-
 		_setRolePermissions(FragmentActionKeys.MANAGE_FRAGMENT_ENTRIES);
 
 		UserTestUtil.setUser(_user);
 
+		FileEntry previewFileEntry = FragmentTestUtil.addPreviewFileEntry(
+			_group1.getGroupId());
+
 		_fragmentEntryService.updateFragmentEntry(
-			fragmentEntry.getFragmentEntryId(), previewFileEntryId + 1);
+			fragmentEntry.getFragmentEntryId(),
+			previewFileEntry.getFileEntryId());
 	}
 
 	@Test(expected = PrincipalException.MustHavePermission.class)
@@ -1089,14 +1093,17 @@ public class FragmentEntryServicePermissionTest {
 
 		UserTestUtil.setUser(_user);
 
+		FileEntry previewFileEntry = FragmentTestUtil.addPreviewFileEntry(
+			_group1.getGroupId());
+
 		_fragmentEntryService.updateFragmentEntry(
 			fragmentEntry.getFragmentEntryId(),
 			fragmentEntry.getFragmentCollectionId(),
 			RandomTestUtil.randomString(), StringPool.BLANK,
 			RandomTestUtil.randomString(), StringPool.BLANK,
 			fragmentEntry.isCacheable(), "{\n\t\"fieldSets\": [\n\t]\n}",
-			fragmentEntry.getIcon(), 1, false, fragmentEntry.getTypeOptions(),
-			WorkflowConstants.STATUS_APPROVED);
+			fragmentEntry.getIcon(), previewFileEntry.getFileEntryId(), false,
+			fragmentEntry.getTypeOptions(), WorkflowConstants.STATUS_APPROVED);
 	}
 
 	private void _testUpdateFragmentEntryValuesAndPreviewFileEntryIdWithoutPermissions()

@@ -95,6 +95,31 @@ public class ProductAccountGroupSerDes {
 			sb.append("\"");
 		}
 
+		if (productAccountGroup.getProductExternalReferenceCode() != null) {
+			if (sb.length() > 1) {
+				sb.append(", ");
+			}
+
+			sb.append("\"productExternalReferenceCode\": ");
+
+			sb.append("\"");
+
+			sb.append(
+				_escape(productAccountGroup.getProductExternalReferenceCode()));
+
+			sb.append("\"");
+		}
+
+		if (productAccountGroup.getProductId() != null) {
+			if (sb.length() > 1) {
+				sb.append(", ");
+			}
+
+			sb.append("\"productId\": ");
+
+			sb.append(productAccountGroup.getProductId());
+		}
+
 		sb.append("}");
 
 		return sb.toString();
@@ -148,6 +173,25 @@ public class ProductAccountGroupSerDes {
 			map.put("name", String.valueOf(productAccountGroup.getName()));
 		}
 
+		if (productAccountGroup.getProductExternalReferenceCode() == null) {
+			map.put("productExternalReferenceCode", null);
+		}
+		else {
+			map.put(
+				"productExternalReferenceCode",
+				String.valueOf(
+					productAccountGroup.getProductExternalReferenceCode()));
+		}
+
+		if (productAccountGroup.getProductId() == null) {
+			map.put("productId", null);
+		}
+		else {
+			map.put(
+				"productId",
+				String.valueOf(productAccountGroup.getProductId()));
+		}
+
 		return map;
 	}
 
@@ -178,6 +222,14 @@ public class ProductAccountGroupSerDes {
 				return false;
 			}
 			else if (Objects.equals(jsonParserFieldName, "name")) {
+				return false;
+			}
+			else if (Objects.equals(
+						jsonParserFieldName, "productExternalReferenceCode")) {
+
+				return false;
+			}
+			else if (Objects.equals(jsonParserFieldName, "productId")) {
 				return false;
 			}
 
@@ -212,6 +264,20 @@ public class ProductAccountGroupSerDes {
 			else if (Objects.equals(jsonParserFieldName, "name")) {
 				if (jsonParserFieldValue != null) {
 					productAccountGroup.setName((String)jsonParserFieldValue);
+				}
+			}
+			else if (Objects.equals(
+						jsonParserFieldName, "productExternalReferenceCode")) {
+
+				if (jsonParserFieldValue != null) {
+					productAccountGroup.setProductExternalReferenceCode(
+						(String)jsonParserFieldValue);
+				}
+			}
+			else if (Objects.equals(jsonParserFieldName, "productId")) {
+				if (jsonParserFieldValue != null) {
+					productAccountGroup.setProductId(
+						Long.valueOf((String)jsonParserFieldValue));
 				}
 			}
 		}
@@ -301,4 +367,4 @@ public class ProductAccountGroupSerDes {
 	}
 
 }
-// LIFERAY-REST-BUILDER-HASH:-529163822
+// LIFERAY-REST-BUILDER-HASH:1731138989

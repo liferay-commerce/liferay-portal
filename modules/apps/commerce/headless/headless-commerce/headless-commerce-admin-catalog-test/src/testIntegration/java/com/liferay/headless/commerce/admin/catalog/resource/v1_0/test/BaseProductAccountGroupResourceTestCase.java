@@ -215,6 +215,7 @@ public abstract class BaseProductAccountGroupResourceTestCase {
 
 		productAccountGroup.setExternalReferenceCode(regex);
 		productAccountGroup.setName(regex);
+		productAccountGroup.setProductExternalReferenceCode(regex);
 
 		String json = ProductAccountGroupSerDes.toJSON(productAccountGroup);
 
@@ -225,6 +226,8 @@ public abstract class BaseProductAccountGroupResourceTestCase {
 		Assert.assertEquals(
 			regex, productAccountGroup.getExternalReferenceCode());
 		Assert.assertEquals(regex, productAccountGroup.getName());
+		Assert.assertEquals(
+			regex, productAccountGroup.getProductExternalReferenceCode());
 	}
 
 	@Test
@@ -1124,6 +1127,52 @@ public abstract class BaseProductAccountGroupResourceTestCase {
 	}
 
 	@Test
+	public void testPostProductByExternalReferenceCodeProductAccountGroup()
+		throws Exception {
+
+		ProductAccountGroup randomProductAccountGroup =
+			randomProductAccountGroup();
+
+		ProductAccountGroup postProductAccountGroup =
+			testPostProductByExternalReferenceCodeProductAccountGroup_addProductAccountGroup(
+				randomProductAccountGroup);
+
+		assertEquals(randomProductAccountGroup, postProductAccountGroup);
+		assertValid(postProductAccountGroup);
+	}
+
+	protected ProductAccountGroup
+			testPostProductByExternalReferenceCodeProductAccountGroup_addProductAccountGroup(
+				ProductAccountGroup productAccountGroup)
+		throws Exception {
+
+		throw new UnsupportedOperationException(
+			"This method needs to be implemented");
+	}
+
+	@Test
+	public void testPostProductIdProductAccountGroup() throws Exception {
+		ProductAccountGroup randomProductAccountGroup =
+			randomProductAccountGroup();
+
+		ProductAccountGroup postProductAccountGroup =
+			testPostProductIdProductAccountGroup_addProductAccountGroup(
+				randomProductAccountGroup);
+
+		assertEquals(randomProductAccountGroup, postProductAccountGroup);
+		assertValid(postProductAccountGroup);
+	}
+
+	protected ProductAccountGroup
+			testPostProductIdProductAccountGroup_addProductAccountGroup(
+				ProductAccountGroup productAccountGroup)
+		throws Exception {
+
+		throw new UnsupportedOperationException(
+			"This method needs to be implemented");
+	}
+
+	@Test
 	public void testBatchEngineDeleteImportTask() throws Exception {
 		ProductAccountGroup productAccountGroup1 =
 			testBatchEngineDeleteImportTask_addProductAccountGroup();
@@ -1306,6 +1355,27 @@ public abstract class BaseProductAccountGroupResourceTestCase {
 				continue;
 			}
 
+			if (Objects.equals(
+					"productExternalReferenceCode",
+					additionalAssertFieldName)) {
+
+				if (productAccountGroup.getProductExternalReferenceCode() ==
+						null) {
+
+					valid = false;
+				}
+
+				continue;
+			}
+
+			if (Objects.equals("productId", additionalAssertFieldName)) {
+				if (productAccountGroup.getProductId() == null) {
+					valid = false;
+				}
+
+				continue;
+			}
+
 			throw new IllegalArgumentException(
 				"Invalid additional assert field name " +
 					additionalAssertFieldName);
@@ -1470,6 +1540,32 @@ public abstract class BaseProductAccountGroupResourceTestCase {
 				if (!Objects.deepEquals(
 						productAccountGroup1.getName(),
 						productAccountGroup2.getName())) {
+
+					return false;
+				}
+
+				continue;
+			}
+
+			if (Objects.equals(
+					"productExternalReferenceCode",
+					additionalAssertFieldName)) {
+
+				if (!Objects.deepEquals(
+						productAccountGroup1.getProductExternalReferenceCode(),
+						productAccountGroup2.
+							getProductExternalReferenceCode())) {
+
+					return false;
+				}
+
+				continue;
+			}
+
+			if (Objects.equals("productId", additionalAssertFieldName)) {
+				if (!Objects.deepEquals(
+						productAccountGroup1.getProductId(),
+						productAccountGroup2.getProductId())) {
 
 					return false;
 				}
@@ -1687,6 +1783,58 @@ public abstract class BaseProductAccountGroupResourceTestCase {
 			return sb.toString();
 		}
 
+		if (entityFieldName.equals("productExternalReferenceCode")) {
+			Object object =
+				productAccountGroup.getProductExternalReferenceCode();
+
+			String value = String.valueOf(object);
+
+			if (operator.equals("contains")) {
+				sb = new StringBundler();
+
+				sb.append("contains(");
+				sb.append(entityFieldName);
+				sb.append(",'");
+
+				if ((object != null) && (value.length() > 2)) {
+					sb.append(value.substring(1, value.length() - 1));
+				}
+				else {
+					sb.append(value);
+				}
+
+				sb.append("')");
+			}
+			else if (operator.equals("startswith")) {
+				sb = new StringBundler();
+
+				sb.append("startswith(");
+				sb.append(entityFieldName);
+				sb.append(",'");
+
+				if ((object != null) && (value.length() > 1)) {
+					sb.append(value.substring(0, value.length() - 1));
+				}
+				else {
+					sb.append(value);
+				}
+
+				sb.append("')");
+			}
+			else {
+				sb.append("'");
+				sb.append(value);
+				sb.append("'");
+			}
+
+			return sb.toString();
+		}
+
+		if (entityFieldName.equals("productId")) {
+			throw new IllegalArgumentException(
+				"Invalid entity field " + entityFieldName);
+		}
+
 		throw new IllegalArgumentException(
 			"Invalid entity field " + entityFieldName);
 	}
@@ -1739,6 +1887,9 @@ public abstract class BaseProductAccountGroupResourceTestCase {
 					RandomTestUtil.randomString());
 				id = RandomTestUtil.randomLong();
 				name = StringUtil.toLowerCase(RandomTestUtil.randomString());
+				productExternalReferenceCode = StringUtil.toLowerCase(
+					RandomTestUtil.randomString());
+				productId = RandomTestUtil.randomLong();
 			}
 		};
 	}
@@ -2013,4 +2164,4 @@ public abstract class BaseProductAccountGroupResourceTestCase {
 		_vulcanCRUDItemDelegateBuilderRegistry;
 
 }
-// LIFERAY-REST-BUILDER-HASH:1059371086
+// LIFERAY-REST-BUILDER-HASH:-16908449

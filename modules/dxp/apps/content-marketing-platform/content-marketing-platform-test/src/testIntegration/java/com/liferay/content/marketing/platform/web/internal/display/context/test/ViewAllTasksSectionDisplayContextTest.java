@@ -55,6 +55,9 @@ public class ViewAllTasksSectionDisplayContextTest
 				"/o/search/v1.0/search?emptySearch=true&entryClassNames=",
 				HtmlUtil.escapeURL(objectDefinition.getClassName()), ",",
 				CLASS_NAME_KALEO_TASK_INSTANCE_TOKEN,
+				"&filter=(cmpProjectTask eq true or cmsTask eq true or ",
+				"objectDefinitionId eq ",
+				objectDefinition.getObjectDefinitionId(), ")",
 				"&nestedFields=embedded,embedded.cmpProjectToCMPTasks",
 				"&nestedFieldsDepth=2"),
 			getAPIURL(null));
@@ -65,23 +68,19 @@ public class ViewAllTasksSectionDisplayContextTest
 		List<FDSActionDropdownItem> groupFDSActionDropdownItems =
 			getFDSActionDropdownItems(assetEntry);
 
-		Assert.assertEquals(
-			groupFDSActionDropdownItems.toString(), 2,
-			groupFDSActionDropdownItems.size());
-
 		FDSActionDropdownItem fdsActionDropdownItem =
 			groupFDSActionDropdownItems.get(0);
 
 		List<FDSActionDropdownItem> fdsActionDropdownItems =
 			(List<FDSActionDropdownItem>)fdsActionDropdownItem.get("items");
 
-		Assert.assertEquals(
-			fdsActionDropdownItems.toString(), 1,
-			fdsActionDropdownItems.size());
-
 		FrontendDataSetTestUtil.assertFDSActionDropdownItem(
 			null, "workflow-transition", null, null,
 			fdsActionDropdownItems.get(0));
+
+		Assert.assertEquals(
+			fdsActionDropdownItems.toString(), 1,
+			fdsActionDropdownItems.size());
 
 		fdsActionDropdownItem = groupFDSActionDropdownItems.get(1);
 
@@ -153,6 +152,10 @@ public class ViewAllTasksSectionDisplayContextTest
 		Assert.assertEquals(
 			fdsActionDropdownItems.toString(), 11,
 			fdsActionDropdownItems.size());
+
+		Assert.assertEquals(
+			groupFDSActionDropdownItems.toString(), 2,
+			groupFDSActionDropdownItems.size());
 	}
 
 	@Override

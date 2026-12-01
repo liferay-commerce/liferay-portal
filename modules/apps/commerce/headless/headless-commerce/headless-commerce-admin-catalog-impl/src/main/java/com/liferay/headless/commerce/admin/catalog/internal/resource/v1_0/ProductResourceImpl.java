@@ -5,7 +5,10 @@
 
 package com.liferay.headless.commerce.admin.catalog.internal.resource.v1_0;
 
+import com.liferay.account.model.AccountEntry;
 import com.liferay.account.model.AccountGroup;
+import com.liferay.account.service.AccountEntryLocalService;
+import com.liferay.account.service.AccountEntryService;
 import com.liferay.account.service.AccountGroupRelLocalService;
 import com.liferay.account.service.AccountGroupRelService;
 import com.liferay.account.service.AccountGroupService;
@@ -30,12 +33,14 @@ import com.liferay.commerce.product.constants.CPAttachmentFileEntryConstants;
 import com.liferay.commerce.product.constants.CPPortletKeys;
 import com.liferay.commerce.product.exception.CPDefinitionGroupIdException;
 import com.liferay.commerce.product.exception.CPDefinitionProductTypeNameException;
+import com.liferay.commerce.product.exception.DuplicateCProductExternalReferenceCodeException;
 import com.liferay.commerce.product.exception.NoSuchCPDefinitionException;
 import com.liferay.commerce.product.exception.NoSuchCatalogException;
 import com.liferay.commerce.product.model.CPAttachmentFileEntry;
 import com.liferay.commerce.product.model.CPConfigurationEntry;
 import com.liferay.commerce.product.model.CPDefinition;
 import com.liferay.commerce.product.model.CPDefinitionOptionRel;
+import com.liferay.commerce.product.model.CPDefinitionVisibilityRel;
 import com.liferay.commerce.product.model.CPInstance;
 import com.liferay.commerce.product.model.CProduct;
 import com.liferay.commerce.product.model.CommerceCatalog;
@@ -47,6 +52,7 @@ import com.liferay.commerce.product.service.CPDefinitionOptionRelService;
 import com.liferay.commerce.product.service.CPDefinitionOptionValueRelService;
 import com.liferay.commerce.product.service.CPDefinitionService;
 import com.liferay.commerce.product.service.CPDefinitionSpecificationOptionValueService;
+import com.liferay.commerce.product.service.CPDefinitionVisibilityRelService;
 import com.liferay.commerce.product.service.CPInstanceService;
 import com.liferay.commerce.product.service.CPInstanceUnitOfMeasureService;
 import com.liferay.commerce.product.service.CPOptionCategoryService;
@@ -89,12 +95,14 @@ import com.liferay.headless.commerce.admin.catalog.dto.v1_0.GroupedProduct;
 import com.liferay.headless.commerce.admin.catalog.dto.v1_0.MappedProduct;
 import com.liferay.headless.commerce.admin.catalog.dto.v1_0.Pin;
 import com.liferay.headless.commerce.admin.catalog.dto.v1_0.Product;
+import com.liferay.headless.commerce.admin.catalog.dto.v1_0.ProductAccount;
 import com.liferay.headless.commerce.admin.catalog.dto.v1_0.ProductAccountGroup;
 import com.liferay.headless.commerce.admin.catalog.dto.v1_0.ProductChannel;
 import com.liferay.headless.commerce.admin.catalog.dto.v1_0.ProductConfiguration;
 import com.liferay.headless.commerce.admin.catalog.dto.v1_0.ProductOption;
 import com.liferay.headless.commerce.admin.catalog.dto.v1_0.ProductOptionValue;
 import com.liferay.headless.commerce.admin.catalog.dto.v1_0.ProductProductGroup;
+import com.liferay.headless.commerce.admin.catalog.dto.v1_0.ProductRole;
 import com.liferay.headless.commerce.admin.catalog.dto.v1_0.ProductShippingConfiguration;
 import com.liferay.headless.commerce.admin.catalog.dto.v1_0.ProductSpecification;
 import com.liferay.headless.commerce.admin.catalog.dto.v1_0.ProductSubscriptionConfiguration;
@@ -119,6 +127,7 @@ import com.liferay.headless.commerce.admin.catalog.internal.util.v1_0.ProductSub
 import com.liferay.headless.commerce.admin.catalog.internal.util.v1_0.ProductTaxConfigurationUtil;
 import com.liferay.headless.commerce.admin.catalog.internal.util.v1_0.ProductUtil;
 import com.liferay.headless.commerce.admin.catalog.internal.util.v1_0.ProductVirtualSettingsUtil;
+import com.liferay.headless.commerce.admin.catalog.internal.util.v1_0.ProductVisibilityUtil;
 import com.liferay.headless.commerce.admin.catalog.internal.util.v1_0.RelatedProductUtil;
 import com.liferay.headless.commerce.admin.catalog.internal.util.v1_0.SkuUnitOfMeasureUtil;
 import com.liferay.headless.commerce.admin.catalog.internal.util.v1_0.SkuUtil;
@@ -136,10 +145,13 @@ import com.liferay.petra.string.StringBundler;
 import com.liferay.petra.string.StringPool;
 import com.liferay.portal.configuration.module.configuration.ConfigurationProvider;
 import com.liferay.portal.kernel.change.tracking.CTAware;
+import com.liferay.portal.kernel.dao.orm.QueryUtil;
 import com.liferay.portal.kernel.exception.NoSuchModelException;
+import com.liferay.portal.kernel.feature.flag.FeatureFlagManagerUtil;
 import com.liferay.portal.kernel.lazy.referencing.LazyReferencingThreadLocal;
 import com.liferay.portal.kernel.log.Log;
 import com.liferay.portal.kernel.log.LogFactoryUtil;
+import com.liferay.portal.kernel.model.Role;
 import com.liferay.portal.kernel.search.Document;
 import com.liferay.portal.kernel.search.Field;
 import com.liferay.portal.kernel.search.Sort;
@@ -149,7 +161,9 @@ import com.liferay.portal.kernel.service.ClassNameLocalService;
 import com.liferay.portal.kernel.service.GroupLocalService;
 import com.liferay.portal.kernel.service.GroupService;
 import com.liferay.portal.kernel.service.RepositoryLocalService;
+import com.liferay.portal.kernel.service.RoleService;
 import com.liferay.portal.kernel.service.ServiceContext;
+import com.liferay.portal.kernel.service.ServiceContextThreadLocal;
 import com.liferay.portal.kernel.util.ArrayUtil;
 import com.liferay.portal.kernel.util.BigDecimalUtil;
 import com.liferay.portal.kernel.util.DateFormatFactoryUtil;
@@ -683,6 +697,12 @@ public class ProductResourceImpl
 
 		if (StringUtil.equalsIgnoreCase(updateStrategy, "PARTIAL_UPDATE")) {
 			unsafeFunction = product -> {
+				CPDefinition cpDefinition = _fetchCPDefinition(product);
+
+				if (cpDefinition != null) {
+					return patchProduct(cpDefinition.getCProductId(), product);
+				}
+
 				if (product.getProductId() != null) {
 					return patchProduct(product.getProductId(), product);
 				}
@@ -1043,6 +1063,43 @@ public class ProductResourceImpl
 		return cpDefinition;
 	}
 
+	private CPDefinition _fetchCPDefinition(Product product) throws Exception {
+		CPDefinition externalReferenceCodeCPDefinition = null;
+
+		if (Validator.isNotNull(product.getExternalReferenceCode())) {
+			externalReferenceCodeCPDefinition =
+				ProductUtil.fetchCPDefinitionByCProductExternalReferenceCode(
+					product.getExternalReferenceCode(),
+					contextCompany.getCompanyId(), _cpDefinitionService);
+		}
+
+		if (product.getProductId() == null) {
+			return externalReferenceCodeCPDefinition;
+		}
+
+		CPDefinition cpDefinition = ProductUtil.fetchCPDefinitionByCProductId(
+			product.getProductId(), _cpDefinitionService);
+
+		if (cpDefinition == null) {
+			return externalReferenceCodeCPDefinition;
+		}
+
+		if ((externalReferenceCodeCPDefinition != null) &&
+			(externalReferenceCodeCPDefinition.getCProductId() !=
+				cpDefinition.getCProductId())) {
+
+			throw new DuplicateCProductExternalReferenceCodeException(
+				StringBundler.concat(
+					"Unable to use external reference code ",
+					product.getExternalReferenceCode(), " for product ",
+					cpDefinition.getCProductId(),
+					" because it belongs to product ",
+					externalReferenceCodeCPDefinition.getCProductId()));
+		}
+
+		return cpDefinition;
+	}
+
 	private CommerceCatalog _fetchCommerceCatalog(
 			String catalogExternalReferenceCode, Product product)
 		throws Exception {
@@ -1134,9 +1191,16 @@ public class ProductResourceImpl
 			(serviceContext.getWorkflowAction() ==
 				WorkflowConstants.ACTION_SAVE_DRAFT)) {
 
-			return _cpDefinitionService.copyCPDefinition(
-				cpDefinition.getCPDefinitionId(), cpDefinition.getGroupId(),
-				WorkflowConstants.STATUS_DRAFT);
+			ServiceContextThreadLocal.pushServiceContext(serviceContext);
+
+			try {
+				return _cpDefinitionService.copyCPDefinition(
+					cpDefinition.getCPDefinitionId(), cpDefinition.getGroupId(),
+					WorkflowConstants.STATUS_DRAFT);
+			}
+			finally {
+				ServiceContextThreadLocal.popServiceContext();
+			}
 		}
 
 		return cpDefinition;
@@ -1369,6 +1433,47 @@ public class ProductResourceImpl
 
 	private Product _toProduct(Long cpDefinitionId) throws Exception {
 		return _toProduct(_cpDefinitionService.getCPDefinition(cpDefinitionId));
+	}
+
+	private void _updateCPDefinitionVisibilityRels(
+			String className, long[] classPKs, long cpDefinitionId)
+		throws Exception {
+
+		Map<Long, CPDefinitionVisibilityRel> cpDefinitionVisibilityRelsMap =
+			new HashMap<>();
+
+		for (CPDefinitionVisibilityRel cpDefinitionVisibilityRel :
+				_cpDefinitionVisibilityRelService.getCPDefinitionVisibilityRels(
+					cpDefinitionId, className, QueryUtil.ALL_POS,
+					QueryUtil.ALL_POS, null)) {
+
+			cpDefinitionVisibilityRelsMap.put(
+				cpDefinitionVisibilityRel.getClassPK(),
+				cpDefinitionVisibilityRel);
+		}
+
+		boolean[] unchangedFlags = new boolean[classPKs.length];
+
+		for (int i = 0; i < classPKs.length; i++) {
+			unchangedFlags[i] =
+				cpDefinitionVisibilityRelsMap.remove(classPKs[i]) != null;
+		}
+
+		for (CPDefinitionVisibilityRel cpDefinitionVisibilityRel :
+				cpDefinitionVisibilityRelsMap.values()) {
+
+			_cpDefinitionVisibilityRelService.deleteCPDefinitionVisibilityRel(
+				cpDefinitionVisibilityRel.getCPDefinitionVisibilityRelId());
+		}
+
+		for (int i = 0; i < classPKs.length; i++) {
+			if (unchangedFlags[i]) {
+				continue;
+			}
+
+			_cpDefinitionVisibilityRelService.addCPDefinitionVisibilityRel(
+				null, cpDefinitionId, className, classPKs[i]);
+		}
 	}
 
 	private CPDefinition _updateNestedResources(
@@ -1701,28 +1806,10 @@ public class ProductResourceImpl
 				CPDefinition.class.getName(), cpDefinition.getCPDefinitionId());
 
 			for (ProductChannel productChannel : productChannels) {
-				CommerceChannel commerceChannel = null;
-
-				String externalReferenceCode = GetterUtil.getString(
-					productChannel.getExternalReferenceCode());
-
-				if (Validator.isNull(externalReferenceCode)) {
-					commerceChannel =
-						_commerceChannelService.fetchCommerceChannel(
-							GetterUtil.getLong(productChannel.getChannelId()));
-				}
-				else if (LazyReferencingThreadLocal.isEnabled()) {
-					commerceChannel =
-						_commerceChannelService.getOrAddEmptyCommerceChannel(
-							externalReferenceCode);
-				}
-				else {
-					commerceChannel =
-						_commerceChannelService.
-							fetchCommerceChannelByExternalReferenceCode(
-								externalReferenceCode,
-								contextCompany.getCompanyId());
-				}
+				CommerceChannel commerceChannel =
+					ProductVisibilityUtil.fetchCommerceChannel(
+						_commerceChannelService, contextCompany.getCompanyId(),
+						productChannel);
 
 				if (commerceChannel == null) {
 					continue;
@@ -1748,31 +1835,10 @@ public class ProductResourceImpl
 			for (ProductAccountGroup productAccountGroup :
 					productAccountGroups) {
 
-				AccountGroup accountGroup = null;
-
-				String externalReferenceCode = GetterUtil.getString(
-					productAccountGroup.getExternalReferenceCode());
-
-				if (Validator.isNull(externalReferenceCode)) {
-					accountGroup = _accountGroupService.fetchAccountGroup(
-						GetterUtil.getLong(
-							productAccountGroup.getAccountGroupId()));
-				}
-				else if (LazyReferencingThreadLocal.isEnabled()) {
-					accountGroup =
-						_accountGroupService.getOrAddEmptyAccountGroup(
-							externalReferenceCode,
-							GetterUtil.getString(
-								productAccountGroup.getName(),
-								externalReferenceCode));
-				}
-				else {
-					accountGroup =
-						_accountGroupService.
-							fetchAccountGroupByExternalReferenceCode(
-								externalReferenceCode,
-								contextCompany.getCompanyId());
-				}
+				AccountGroup accountGroup =
+					ProductVisibilityUtil.fetchAccountGroup(
+						_accountGroupService, contextCompany.getCompanyId(),
+						productAccountGroup);
 
 				if (accountGroup == null) {
 					continue;
@@ -1782,6 +1848,48 @@ public class ProductResourceImpl
 					accountGroup.getAccountGroupId(),
 					CPDefinition.class.getName(),
 					cpDefinition.getCPDefinitionId());
+			}
+		}
+
+		// Product accounts visibility
+
+		if (FeatureFlagManagerUtil.isEnabled(
+				contextCompany.getCompanyId(), "LPD-112683")) {
+
+			ProductAccount[] productAccounts = product.getProductAccounts();
+
+			if (productAccounts != null) {
+				_updateCPDefinitionVisibilityRels(
+					AccountEntry.class.getName(),
+					unsafeTransformToLongArray(
+						productAccounts,
+						productAccount ->
+							ProductVisibilityUtil.getAccountEntryId(
+								_accountEntryLocalService, _accountEntryService,
+								contextCompany.getCompanyId(), productAccount)),
+					cpDefinition.getCPDefinitionId());
+			}
+
+			ProductRole[] productRoles = product.getProductRoles();
+
+			if (productRoles != null) {
+				_updateCPDefinitionVisibilityRels(
+					Role.class.getName(),
+					unsafeTransformToLongArray(
+						productRoles,
+						productRole -> ProductVisibilityUtil.getRoleId(
+							_roleService, contextCompany.getCompanyId(),
+							productRole)),
+					cpDefinition.getCPDefinitionId());
+			}
+
+			Boolean productRoleFilter = product.getProductRoleFilter();
+
+			if ((productRoleFilter != null) &&
+				(productRoleFilter != cpDefinition.isRoleFilterEnabled())) {
+
+				_cpDefinitionService.updateCPDefinitionRoleFilter(
+					cpDefinition.getCPDefinitionId(), productRoleFilter);
 			}
 		}
 
@@ -2166,6 +2274,12 @@ public class ProductResourceImpl
 		ProductResourceImpl.class);
 
 	@Reference
+	private AccountEntryLocalService _accountEntryLocalService;
+
+	@Reference
+	private AccountEntryService _accountEntryService;
+
+	@Reference
 	private AccountGroupRelLocalService _accountGroupRelLocalService;
 
 	@Reference
@@ -2274,6 +2388,9 @@ public class ProductResourceImpl
 		_cpDefinitionVirtualSettingService;
 
 	@Reference
+	private CPDefinitionVisibilityRelService _cpDefinitionVisibilityRelService;
+
+	@Reference
 	private CPInstanceService _cpInstanceService;
 
 	@Reference
@@ -2353,6 +2470,9 @@ public class ProductResourceImpl
 
 	@Reference
 	private RepositoryLocalService _repositoryLocalService;
+
+	@Reference
+	private RoleService _roleService;
 
 	@Reference
 	private ServiceContextHelper _serviceContextHelper;

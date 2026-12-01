@@ -6,17 +6,23 @@
 package com.liferay.headless.commerce.admin.catalog.resource.v1_0.test;
 
 import com.liferay.account.constants.AccountConstants;
+import com.liferay.account.model.AccountEntry;
 import com.liferay.account.model.AccountGroup;
+import com.liferay.account.model.AccountRole;
+import com.liferay.account.service.AccountEntryLocalService;
 import com.liferay.account.service.AccountGroupLocalService;
+import com.liferay.account.service.AccountRoleLocalService;
 import com.liferay.arquillian.extension.junit.bridge.junit.Arquillian;
 import com.liferay.asset.kernel.model.AssetCategory;
 import com.liferay.asset.kernel.model.AssetVocabulary;
 import com.liferay.asset.kernel.service.AssetCategoryLocalService;
 import com.liferay.asset.kernel.service.AssetVocabularyLocalService;
+import com.liferay.commerce.account.test.util.CommerceAccountTestUtil;
 import com.liferay.commerce.currency.model.CommerceCurrency;
 import com.liferay.commerce.currency.service.CommerceCurrencyLocalService;
 import com.liferay.commerce.pricing.model.CommercePricingClass;
 import com.liferay.commerce.pricing.service.CommercePricingClassLocalService;
+import com.liferay.commerce.product.configuration.CProductVersionConfiguration;
 import com.liferay.commerce.product.constants.CPConstants;
 import com.liferay.commerce.product.model.CPAttachmentFileEntry;
 import com.liferay.commerce.product.model.CPDefinition;
@@ -40,19 +46,24 @@ import com.liferay.exportimport.kernel.lar.ExportImportThreadLocal;
 import com.liferay.exportimport.test.util.LazyReferencingTestUtil;
 import com.liferay.friendly.url.model.FriendlyURLEntry;
 import com.liferay.friendly.url.service.FriendlyURLEntryLocalService;
+import com.liferay.headless.batch.engine.client.dto.v1_0.FailedItem;
+import com.liferay.headless.batch.engine.client.dto.v1_0.ImportTask;
 import com.liferay.headless.batch.engine.client.http.HttpInvoker;
+import com.liferay.headless.batch.engine.client.resource.v1_0.ImportTaskResource;
 import com.liferay.headless.commerce.admin.catalog.client.dto.v1_0.Attachment;
 import com.liferay.headless.commerce.admin.catalog.client.dto.v1_0.Category;
 import com.liferay.headless.commerce.admin.catalog.client.dto.v1_0.Creator;
 import com.liferay.headless.commerce.admin.catalog.client.dto.v1_0.Diagram;
 import com.liferay.headless.commerce.admin.catalog.client.dto.v1_0.GroupedProduct;
 import com.liferay.headless.commerce.admin.catalog.client.dto.v1_0.Product;
+import com.liferay.headless.commerce.admin.catalog.client.dto.v1_0.ProductAccount;
 import com.liferay.headless.commerce.admin.catalog.client.dto.v1_0.ProductAccountGroup;
 import com.liferay.headless.commerce.admin.catalog.client.dto.v1_0.ProductChannel;
 import com.liferay.headless.commerce.admin.catalog.client.dto.v1_0.ProductConfiguration;
 import com.liferay.headless.commerce.admin.catalog.client.dto.v1_0.ProductOption;
 import com.liferay.headless.commerce.admin.catalog.client.dto.v1_0.ProductOptionValue;
 import com.liferay.headless.commerce.admin.catalog.client.dto.v1_0.ProductProductGroup;
+import com.liferay.headless.commerce.admin.catalog.client.dto.v1_0.ProductRole;
 import com.liferay.headless.commerce.admin.catalog.client.dto.v1_0.ProductShippingConfiguration;
 import com.liferay.headless.commerce.admin.catalog.client.dto.v1_0.ProductSpecification;
 import com.liferay.headless.commerce.admin.catalog.client.dto.v1_0.ProductTaxConfiguration;
@@ -74,6 +85,7 @@ import com.liferay.object.model.ObjectDefinition;
 import com.liferay.object.model.ObjectField;
 import com.liferay.object.service.ObjectDefinitionLocalService;
 import com.liferay.petra.function.UnsafeConsumer;
+import com.liferay.petra.function.transform.TransformUtil;
 import com.liferay.petra.lang.CentralizedThreadLocal;
 import com.liferay.petra.lang.SafeCloseable;
 import com.liferay.petra.string.StringBundler;
@@ -84,9 +96,11 @@ import com.liferay.portal.kernel.json.JSONFactoryUtil;
 import com.liferay.portal.kernel.json.JSONObject;
 import com.liferay.portal.kernel.json.JSONUtil;
 import com.liferay.portal.kernel.model.Group;
+import com.liferay.portal.kernel.model.Role;
 import com.liferay.portal.kernel.model.SystemEvent;
 import com.liferay.portal.kernel.model.SystemEventConstants;
 import com.liferay.portal.kernel.model.User;
+import com.liferay.portal.kernel.model.role.RoleConstants;
 import com.liferay.portal.kernel.repository.model.FileEntry;
 import com.liferay.portal.kernel.repository.model.FileVersion;
 import com.liferay.portal.kernel.search.IndexStatusManagerThreadLocal;
@@ -100,12 +114,15 @@ import com.liferay.portal.kernel.service.UserLocalService;
 import com.liferay.portal.kernel.service.WorkflowDefinitionLinkLocalService;
 import com.liferay.portal.kernel.test.ReflectionTestUtil;
 import com.liferay.portal.kernel.test.rule.DeleteAfterTestRun;
+import com.liferay.portal.kernel.test.util.FeatureFlagTestUtil;
 import com.liferay.portal.kernel.test.util.GroupTestUtil;
 import com.liferay.portal.kernel.test.util.HTTPTestUtil;
 import com.liferay.portal.kernel.test.util.RandomTestUtil;
+import com.liferay.portal.kernel.test.util.RoleTestUtil;
 import com.liferay.portal.kernel.test.util.ServiceContextTestUtil;
 import com.liferay.portal.kernel.test.util.TestPropsValues;
 import com.liferay.portal.kernel.test.util.UserTestUtil;
+import com.liferay.portal.kernel.util.ArrayUtil;
 import com.liferay.portal.kernel.util.Base64;
 import com.liferay.portal.kernel.util.FileUtil;
 import com.liferay.portal.kernel.util.GetterUtil;
@@ -115,8 +132,11 @@ import com.liferay.portal.kernel.util.Http;
 import com.liferay.portal.kernel.util.LocaleUtil;
 import com.liferay.portal.kernel.util.PortalUtil;
 import com.liferay.portal.kernel.util.PropsValues;
+import com.liferay.portal.kernel.util.SetUtil;
 import com.liferay.portal.kernel.util.StringUtil;
 import com.liferay.portal.kernel.workflow.WorkflowConstants;
+import com.liferay.portal.test.log.LogCapture;
+import com.liferay.portal.test.log.LoggerTestUtil;
 import com.liferay.portal.test.rule.Inject;
 import com.liferay.portal.vulcan.util.LocalizedMapUtil;
 
@@ -135,6 +155,7 @@ import java.util.Collection;
 import java.util.Collections;
 import java.util.Date;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 import java.util.concurrent.atomic.AtomicInteger;
@@ -292,6 +313,7 @@ public class ProductResourceTest extends BaseProductResourceTestCase {
 		_testGetProductsPage();
 		_testGetProductsPageWithChannelFilter();
 		_testGetProductsPageWithFilter();
+		_testGetProductsPageWithProductAccounts();
 		_testGetProductsPageWithSearch();
 		_testGetProductsPageWithStaleDocument();
 	}
@@ -420,6 +442,8 @@ public class ProductResourceTest extends BaseProductResourceTestCase {
 			getProduct.getExpirationDate(), postProduct.getExpirationDate());
 
 		_testPatchProductWithInvalidCommerceCatalog();
+		_testPatchProductWithInvalidProductAccounts();
+		_testPatchProductWithInvalidProductRoles();
 		_testPatchProductWithNegativeValue("cost");
 		_testPatchProductWithNegativeValue("depth");
 		_testPatchProductWithNegativeValue("height");
@@ -428,6 +452,9 @@ public class ProductResourceTest extends BaseProductResourceTestCase {
 		_testPatchProductWithNegativeValue("weight");
 		_testPatchProductWithNegativeValue("width");
 		_testPatchProductWithObjectField();
+		_testPatchProductWithProductAccounts();
+		_testPatchProductWithProductRoles();
+		_testPatchProductWithProductVersioning();
 	}
 
 	@Override
@@ -436,6 +463,11 @@ public class ProductResourceTest extends BaseProductResourceTestCase {
 		super.testPatchProductByExternalReferenceCode();
 
 		_testPatchProductByExternalReferenceCodeBatch();
+		_testPatchProductByExternalReferenceCodeBatchWithExternalReferenceCodeOfAnotherProduct();
+		_testPatchProductByExternalReferenceCodeBatchWithNewExternalReferenceCode();
+		_testPatchProductByExternalReferenceCodeBatchWithNonexistentProductId();
+		_testPatchProductByExternalReferenceCodeBatchWithNonexistentProductIdWithoutExternalReferenceCode();
+		_testPatchProductByExternalReferenceCodeBatchWithProductVersioning();
 		_testPatchProductByExternalReferenceCodeWithOptionExternalReferenceCode();
 	}
 
@@ -479,8 +511,13 @@ public class ProductResourceTest extends BaseProductResourceTestCase {
 		_testPostProductWithLazyReferencingDisabled();
 		_testPostProductWithLazyReferencingEnabled();
 		_testPostProductWithProductAccountGroupExternalReferenceCode();
+		_testPostProductWithProductAccounts();
+		_testPostProductWithProductAccountsWhenFeatureFlagDisabled();
+		_testPostProductWithProductAccountsWhenLazyReferencingEnabled();
 		_testPostProductWithProductChannelExternalReferenceCode();
 		_testPostProductWithProductGroupExternalReferenceCode();
+		_testPostProductWithProductRoles();
+		_testPostProductWithProductRolesWhenFeatureFlagDisabled();
 		_testPostProductWithTermsOfUseJournalArticleExternalReferenceCode();
 		_testPostProductWithTermsOfUseJournalArticleGroupExternalReferenceCode();
 		_testPostProductWithWorkflowSingleApprover();
@@ -490,9 +527,13 @@ public class ProductResourceTest extends BaseProductResourceTestCase {
 	@Test
 	public void testPutProductByExternalReferenceCode() throws Exception {
 		_testPutProductByExternalReferenceCodeBatch();
+		_testPutProductByExternalReferenceCodeBatchWithProductAccounts();
+		_testPutProductByExternalReferenceCodeBatchWithProductRoles();
 		_testPutProductByExternalReferenceCodeWithFutureDisplayDate();
 		_testPutProductByExternalReferenceCodeWithGroupedProducts();
 		_testPutProductByExternalReferenceCodeWithInvalidCommerceCatalog();
+		_testPutProductByExternalReferenceCodeWithProductAccounts();
+		_testPutProductByExternalReferenceCodeWithProductAccountsWhenVersioningEnabled();
 
 		_testPutProductByExternalReferenceCodeWithURLsWhenImportInProcess();
 	}
@@ -649,6 +690,28 @@ public class ProductResourceTest extends BaseProductResourceTestCase {
 		Problem problem = problemException.getProblem();
 
 		Assert.assertEquals(expectedStatus, problem.getStatus());
+	}
+
+	private void _assertProductAccounts(
+		Product product, AccountEntry... accountEntries) {
+
+		Assert.assertEquals(
+			SetUtil.fromList(
+				TransformUtil.transformToList(
+					accountEntries, AccountEntry::getAccountEntryId)),
+			SetUtil.fromList(
+				TransformUtil.transformToList(
+					product.getProductAccounts(),
+					ProductAccount::getAccountId)));
+	}
+
+	private void _assertProductRoles(Product product, Role... roles) {
+		Assert.assertEquals(
+			SetUtil.fromList(
+				TransformUtil.transformToList(roles, Role::getRoleId)),
+			SetUtil.fromList(
+				TransformUtil.transformToList(
+					product.getProductRoles(), ProductRole::getRoleId)));
 	}
 
 	private ProductResource _getProductResource(String nestedFields)
@@ -953,13 +1016,13 @@ public class ProductResourceTest extends BaseProductResourceTestCase {
 				0, _classNameLocalService.getClassNameId(CProduct.class),
 				product.getProductId(), SystemEventConstants.TYPE_DELETE);
 
-		Assert.assertEquals(systemEvents.toString(), 1, systemEvents.size());
-
 		SystemEvent systemEvent = systemEvents.get(0);
 
 		Assert.assertEquals(
 			product.getExternalReferenceCode(),
 			systemEvent.getClassExternalReferenceCode());
+
+		Assert.assertEquals(systemEvents.toString(), 1, systemEvents.size());
 	}
 
 	private void _testGetProductByExternalReferenceCodeWithNestedProductOptionValues()
@@ -1007,17 +1070,18 @@ public class ProductResourceTest extends BaseProductResourceTestCase {
 
 		ProductOption[] productOptions = product.getProductOptions();
 
-		Assert.assertEquals(
-			Arrays.toString(productOptions), 1, productOptions.length);
-
 		ProductOptionValue[] productOptionValues =
 			productOptions[0].getProductOptionValues();
 
 		Assert.assertEquals(
+			productOptionValueKey, productOptionValues[0].getKey());
+
+		Assert.assertEquals(
 			Arrays.toString(productOptionValues), 1,
 			productOptionValues.length);
+
 		Assert.assertEquals(
-			productOptionValueKey, productOptionValues[0].getKey());
+			Arrays.toString(productOptions), 1, productOptions.length);
 	}
 
 	private void _testGetProductsPage() throws Exception {
@@ -1189,6 +1253,48 @@ public class ProductResourceTest extends BaseProductResourceTestCase {
 
 		productResource.deleteProduct(product1.getProductId());
 		productResource.deleteProduct(product2.getProductId());
+	}
+
+	private void _testGetProductsPageWithProductAccounts() throws Exception {
+		try (SafeCloseable safeCloseable =
+				FeatureFlagTestUtil.setFeatureFlagsWithSafeCloseable(
+					true, "LPD-112683")) {
+
+			AccountEntry accountEntry =
+				CommerceAccountTestUtil.addBusinessAccountEntry(
+					TestPropsValues.getUserId(), RandomTestUtil.randomString(),
+					RandomTestUtil.randomString() + "@liferay.com",
+					ServiceContextTestUtil.getServiceContext(
+						testCompany.getGroupId()));
+			CommerceCatalog commerceCatalog = _addCommerceCatalog();
+
+			Product product = randomProduct();
+
+			product.setCatalogId(commerceCatalog.getCommerceCatalogId());
+			product.setProductAccounts(
+				new ProductAccount[] {
+					new ProductAccount() {
+						{
+							accountId = accountEntry.getAccountEntryId();
+						}
+					}
+				});
+
+			productResource.postProduct(product);
+
+			Page<Product> page = productResource.getProductsPage(
+				null,
+				String.format(
+					"(catalogId eq %s)",
+					commerceCatalog.getCommerceCatalogId()),
+				Pagination.of(1, 10), null);
+
+			List<Product> products = (List<Product>)page.getItems();
+
+			Assert.assertEquals(products.toString(), 1, products.size());
+
+			_assertProductAccounts(products.get(0), accountEntry);
+		}
 	}
 
 	private void _testGetProductsPageWithSearch() throws Exception {
@@ -1364,6 +1470,248 @@ public class ProductResourceTest extends BaseProductResourceTestCase {
 		Assert.assertEquals(value, jsonObject.getString(objectField.getName()));
 	}
 
+	private void _testPatchProductByExternalReferenceCodeBatchWithExternalReferenceCodeOfAnotherProduct()
+		throws Exception {
+
+		Product product1 = productResource.postProduct(randomProduct());
+		Product product2 = productResource.postProduct(randomProduct());
+
+		try (LogCapture logCapture = LoggerTestUtil.configureLog4JLogger(
+				"com.liferay.batch.engine.internal." +
+					"BatchEngineImportTaskExecutorImpl",
+				LoggerTestUtil.ERROR)) {
+
+			HttpInvoker.HttpResponse httpResponse =
+				importTaskResource.putImportTaskHttpResponse(
+					"com.liferay.headless.commerce.admin.catalog.dto.v1_0." +
+						"Product",
+					null, null, "ON_ERROR_CONTINUE", null, "PARTIAL_UPDATE",
+					JSONUtil.putAll(
+						JSONUtil.put(
+							"externalReferenceCode",
+							product1.getExternalReferenceCode()
+						).put(
+							"name",
+							JSONUtil.put("en_US", RandomTestUtil.randomString())
+						).put(
+							"productId", product2.getProductId()
+						)));
+
+			Assert.assertEquals(200, httpResponse.getStatusCode());
+
+			JSONObject jsonObject = waitForFinish(
+				"COMPLETED",
+				JSONFactoryUtil.createJSONObject(httpResponse.getContent()));
+
+			ImportTask importTask = importTaskResource.getImportTask(
+				jsonObject.getLong("id"));
+
+			FailedItem[] failedItems = importTask.getFailedItems();
+
+			Assert.assertEquals(
+				Arrays.toString(failedItems), 1, failedItems.length);
+
+			FailedItem failedItem = failedItems[0];
+
+			Assert.assertEquals(
+				StringBundler.concat(
+					"Unable to use external reference code ",
+					product1.getExternalReferenceCode(), " for product ",
+					product2.getProductId(), " because it belongs to product ",
+					product1.getProductId()),
+				failedItem.getMessage());
+		}
+
+		Product getProduct1 = productResource.getProduct(
+			product1.getProductId());
+
+		Assert.assertEquals(product1.getName(), getProduct1.getName());
+
+		Product getProduct2 = productResource.getProduct(
+			product2.getProductId());
+
+		Assert.assertEquals(
+			product2.getExternalReferenceCode(),
+			getProduct2.getExternalReferenceCode());
+		Assert.assertEquals(product2.getName(), getProduct2.getName());
+	}
+
+	private void _testPatchProductByExternalReferenceCodeBatchWithNewExternalReferenceCode()
+		throws Exception {
+
+		String externalReferenceCode = RandomTestUtil.randomString();
+		Product product = productResource.postProduct(randomProduct());
+
+		HttpInvoker.HttpResponse httpResponse =
+			importTaskResource.putImportTaskHttpResponse(
+				"com.liferay.headless.commerce.admin.catalog.dto.v1_0.Product",
+				null, null, null, null, "PARTIAL_UPDATE",
+				JSONUtil.putAll(
+					JSONUtil.put(
+						"externalReferenceCode", externalReferenceCode
+					).put(
+						"productId", product.getProductId()
+					)));
+
+		Assert.assertEquals(200, httpResponse.getStatusCode());
+
+		waitForFinish(
+			"COMPLETED",
+			JSONFactoryUtil.createJSONObject(httpResponse.getContent()));
+
+		Product getProduct = productResource.getProduct(product.getProductId());
+
+		Assert.assertEquals(
+			externalReferenceCode, getProduct.getExternalReferenceCode());
+	}
+
+	private void _testPatchProductByExternalReferenceCodeBatchWithNonexistentProductId()
+		throws Exception {
+
+		String name = RandomTestUtil.randomString();
+		Product product = productResource.postProduct(randomProduct());
+
+		HttpInvoker.HttpResponse httpResponse =
+			importTaskResource.putImportTaskHttpResponse(
+				"com.liferay.headless.commerce.admin.catalog.dto.v1_0.Product",
+				null, null, null, null, "PARTIAL_UPDATE",
+				JSONUtil.putAll(
+					JSONUtil.put(
+						"externalReferenceCode",
+						product.getExternalReferenceCode()
+					).put(
+						"name", JSONUtil.put("en_US", name)
+					).put(
+						"productId", RandomTestUtil.randomLong()
+					)));
+
+		Assert.assertEquals(200, httpResponse.getStatusCode());
+
+		waitForFinish(
+			"COMPLETED",
+			JSONFactoryUtil.createJSONObject(httpResponse.getContent()));
+
+		Product getProduct = productResource.getProduct(product.getProductId());
+
+		Map<String, String> nameMap = getProduct.getName();
+
+		Assert.assertEquals(name, nameMap.get("en_US"));
+	}
+
+	private void _testPatchProductByExternalReferenceCodeBatchWithNonexistentProductIdWithoutExternalReferenceCode()
+		throws Exception {
+
+		long productId = RandomTestUtil.randomLong();
+
+		try (LogCapture logCapture = LoggerTestUtil.configureLog4JLogger(
+				"com.liferay.batch.engine.internal." +
+					"BatchEngineImportTaskExecutorImpl",
+				LoggerTestUtil.ERROR)) {
+
+			HttpInvoker.HttpResponse httpResponse =
+				importTaskResource.putImportTaskHttpResponse(
+					"com.liferay.headless.commerce.admin.catalog.dto.v1_0." +
+						"Product",
+					null, null, "ON_ERROR_CONTINUE", null, "PARTIAL_UPDATE",
+					JSONUtil.putAll(JSONUtil.put("productId", productId)));
+
+			Assert.assertEquals(200, httpResponse.getStatusCode());
+
+			JSONObject jsonObject = waitForFinish(
+				"COMPLETED",
+				JSONFactoryUtil.createJSONObject(httpResponse.getContent()));
+
+			ImportTask importTask = importTaskResource.getImportTask(
+				jsonObject.getLong("id"));
+
+			FailedItem[] failedItems = importTask.getFailedItems();
+
+			Assert.assertEquals(
+				Arrays.toString(failedItems), 1, failedItems.length);
+
+			FailedItem failedItem = failedItems[0];
+
+			Assert.assertEquals(
+				"Unable to find product with ID " + productId,
+				failedItem.getMessage());
+		}
+	}
+
+	private void _testPatchProductByExternalReferenceCodeBatchWithProductVersioning()
+		throws Exception {
+
+		String password = RandomTestUtil.randomString();
+		User user = UserTestUtil.addUser(testCompany);
+
+		_userLocalService.updatePassword(
+			user.getUserId(), password, password, false, true);
+
+		CommerceCatalog commerceCatalog =
+			CommerceCatalogLocalServiceUtil.addCommerceCatalog(
+				RandomTestUtil.randomString(), 0, RandomTestUtil.randomString(),
+				"USD", LocaleUtil.toLanguageId(LocaleUtil.US), false,
+				ServiceContextTestUtil.getServiceContext(
+					testCompany.getGroupId(), user.getUserId()));
+
+		Product randomProduct = randomProduct();
+
+		randomProduct.setCatalogId(commerceCatalog.getCommerceCatalogId());
+
+		try (CompanyConfigurationTemporarySwapper
+				companyConfigurationTemporarySwapper =
+					new CompanyConfigurationTemporarySwapper(
+						testCompany.getCompanyId(),
+						CProductVersionConfiguration.class.getName(),
+						HashMapDictionaryBuilder.<String, Object>put(
+							"enabled", true
+						).build())) {
+
+			Product product = productResource.postProduct(randomProduct);
+
+			ImportTaskResource importTaskResource = ImportTaskResource.builder(
+			).authentication(
+				user.getEmailAddress(), password
+			).endpoint(
+				testCompany.getVirtualHostname(),
+				PortalUtil.getPortalServerPort(false), "http"
+			).locale(
+				LocaleUtil.getDefault()
+			).build();
+
+			HttpInvoker.HttpResponse httpResponse =
+				importTaskResource.putImportTaskHttpResponse(
+					"com.liferay.headless.commerce.admin.catalog.dto.v1_0." +
+						"Product",
+					null, null, null, null, "PARTIAL_UPDATE",
+					JSONUtil.putAll(
+						JSONUtil.put(
+							"externalReferenceCode",
+							product.getExternalReferenceCode()
+						).put(
+							"productAccountGroupFilter", true
+						).put(
+							"productId", product.getProductId()
+						)));
+
+			Assert.assertEquals(200, httpResponse.getStatusCode());
+
+			waitForFinish(
+				"COMPLETED",
+				JSONFactoryUtil.createJSONObject(httpResponse.getContent()));
+
+			Product getProduct = productResource.getProduct(
+				product.getProductId());
+
+			Assert.assertTrue(getProduct.getProductAccountGroupFilter());
+			Assert.assertEquals(Integer.valueOf(2), getProduct.getVersion());
+
+			CPDefinition cpDefinition =
+				_cpDefinitionLocalService.getCPDefinition(getProduct.getId());
+
+			Assert.assertEquals(user.getUserId(), cpDefinition.getUserId());
+		}
+	}
+
 	private void _testPatchProductByExternalReferenceCodeWithOptionExternalReferenceCode()
 		throws Exception {
 
@@ -1405,14 +1753,14 @@ public class ProductResourceTest extends BaseProductResourceTestCase {
 
 		ProductOption[] productOptions = product.getProductOptions();
 
-		Assert.assertEquals(
-			Arrays.toString(productOptions), 1, productOptions.length);
-
 		ProductOption productOption2 = productOptions[0];
 
 		Assert.assertEquals(
 			Long.valueOf(cpOption.getCPOptionId()),
 			productOption2.getOptionId());
+
+		Assert.assertEquals(
+			Arrays.toString(productOptions), 1, productOptions.length);
 	}
 
 	private void _testPatchProductWithInvalidCommerceCatalog()
@@ -1456,6 +1804,162 @@ public class ProductResourceTest extends BaseProductResourceTestCase {
 		Assert.assertEquals(
 			_commerceCatalog.getCommerceCatalogId(),
 			GetterUtil.getLong(getProduct.getCatalogId()));
+	}
+
+	private void _testPatchProductWithInvalidProductAccounts()
+		throws Exception {
+
+		try (SafeCloseable safeCloseable =
+				FeatureFlagTestUtil.setFeatureFlagsWithSafeCloseable(
+					true, "LPD-112683")) {
+
+			AccountEntry accountEntry1 =
+				CommerceAccountTestUtil.addBusinessAccountEntry(
+					TestPropsValues.getUserId(), RandomTestUtil.randomString(),
+					RandomTestUtil.randomString() + "@liferay.com",
+					ServiceContextTestUtil.getServiceContext(
+						testCompany.getGroupId()));
+
+			Product product = randomProduct();
+
+			product.setProductAccounts(
+				new ProductAccount[] {
+					new ProductAccount() {
+						{
+							accountId = accountEntry1.getAccountEntryId();
+						}
+					}
+				});
+
+			Product postProduct = productResource.postProduct(product);
+
+			long accountEntryId = RandomTestUtil.randomLong();
+
+			Problem.ProblemException problemException = Assert.assertThrows(
+				Problem.ProblemException.class,
+				() -> productResource.patchProduct(
+					postProduct.getProductId(),
+					new Product() {
+						{
+							setProductAccounts(
+								new ProductAccount[] {
+									new ProductAccount() {
+										{
+											accountId = accountEntryId;
+										}
+									}
+								});
+						}
+					}));
+
+			Problem problem = problemException.getProblem();
+
+			Assert.assertEquals("BAD_REQUEST", problem.getStatus());
+			Assert.assertEquals(
+				"Unable to find account with ID " + accountEntryId,
+				problem.getTitle());
+
+			AccountEntry accountEntry2 =
+				CommerceAccountTestUtil.addBusinessAccountEntry(
+					TestPropsValues.getUserId(), RandomTestUtil.randomString(),
+					RandomTestUtil.randomString() + "@liferay.com",
+					ServiceContextTestUtil.getServiceContext(
+						testCompany.getGroupId()));
+
+			_assertProblemException(
+				"BAD_REQUEST",
+				new Product() {
+					{
+						setProductAccounts(
+							new ProductAccount[] {
+								new ProductAccount() {
+									{
+										accountId =
+											accountEntry2.getAccountEntryId();
+									}
+								},
+								new ProductAccount() {
+									{
+										accountType =
+											ProductAccount.AccountType.BUSINESS;
+										externalReferenceCode =
+											RandomTestUtil.randomString();
+									}
+								}
+							});
+					}
+				},
+				patchProduct -> productResource.patchProduct(
+					postProduct.getProductId(), patchProduct));
+
+			_assertProductAccounts(
+				productResource.getProduct(postProduct.getProductId()),
+				accountEntry1);
+		}
+	}
+
+	private void _testPatchProductWithInvalidProductRoles() throws Exception {
+		try (SafeCloseable safeCloseable =
+				FeatureFlagTestUtil.setFeatureFlagsWithSafeCloseable(
+					true, "LPD-112683")) {
+
+			Product postProduct = productResource.postProduct(randomProduct());
+
+			_assertProblemException(
+				"BAD_REQUEST",
+				new Product() {
+					{
+						setProductRoles(
+							new ProductRole[] {
+								new ProductRole() {
+									{
+										externalReferenceCode =
+											RandomTestUtil.randomString();
+									}
+								}
+							});
+					}
+				},
+				patchProduct -> productResource.patchProduct(
+					postProduct.getProductId(), patchProduct));
+
+			_assertProblemException(
+				"BAD_REQUEST",
+				new Product() {
+					{
+						setProductRoles(
+							new ProductRole[] {
+								new ProductRole() {
+									{
+										roleId = RandomTestUtil.randomLong();
+									}
+								}
+							});
+					}
+				},
+				patchProduct -> productResource.patchProduct(
+					postProduct.getProductId(), patchProduct));
+
+			Role role = RoleTestUtil.addRole(RoleConstants.TYPE_REGULAR);
+
+			_assertProblemException(
+				"BAD_REQUEST",
+				new Product() {
+					{
+						setProductRoles(
+							new ProductRole[] {
+								new ProductRole() {
+									{
+										roleId = role.getRoleId();
+										roleType = ProductRole.RoleType.ACCOUNT;
+									}
+								}
+							});
+					}
+				},
+				patchProduct -> productResource.patchProduct(
+					postProduct.getProductId(), patchProduct));
+		}
 	}
 
 	private void _testPatchProductWithNegativeValue(String fieldName)
@@ -1541,6 +2045,258 @@ public class ProductResourceTest extends BaseProductResourceTestCase {
 			null, endpoint, Http.Method.GET);
 
 		Assert.assertEquals(value, jsonObject.getString(objectField.getName()));
+	}
+
+	private void _testPatchProductWithProductAccounts() throws Exception {
+		try (SafeCloseable safeCloseable =
+				FeatureFlagTestUtil.setFeatureFlagsWithSafeCloseable(
+					true, "LPD-112683")) {
+
+			AccountEntry accountEntry1 =
+				CommerceAccountTestUtil.addBusinessAccountEntry(
+					TestPropsValues.getUserId(), RandomTestUtil.randomString(),
+					RandomTestUtil.randomString() + "@liferay.com",
+					ServiceContextTestUtil.getServiceContext(
+						testCompany.getGroupId()));
+
+			Product product = randomProduct();
+
+			product.setProductAccounts(
+				new ProductAccount[] {
+					new ProductAccount() {
+						{
+							accountId = accountEntry1.getAccountEntryId();
+						}
+					}
+				});
+
+			Product postProduct = productResource.postProduct(product);
+
+			productResource.patchProduct(
+				postProduct.getProductId(), new Product());
+
+			Product getProduct = productResource.getProduct(
+				postProduct.getProductId());
+
+			_assertProductAccounts(getProduct, accountEntry1);
+
+			ProductAccount[] productAccounts1 = getProduct.getProductAccounts();
+
+			AccountEntry accountEntry2 =
+				CommerceAccountTestUtil.addBusinessAccountEntry(
+					TestPropsValues.getUserId(), RandomTestUtil.randomString(),
+					RandomTestUtil.randomString() + "@liferay.com",
+					ServiceContextTestUtil.getServiceContext(
+						testCompany.getGroupId()));
+
+			productResource.patchProduct(
+				postProduct.getProductId(),
+				new Product() {
+					{
+						setProductAccounts(
+							new ProductAccount[] {
+								new ProductAccount() {
+									{
+										accountId =
+											accountEntry1.getAccountEntryId();
+									}
+								},
+								new ProductAccount() {
+									{
+										accountId =
+											accountEntry2.getAccountEntryId();
+									}
+								}
+							});
+					}
+				});
+
+			getProduct = productResource.getProduct(postProduct.getProductId());
+
+			_assertProductAccounts(getProduct, accountEntry1, accountEntry2);
+
+			ProductAccount[] productAccounts2 = ArrayUtil.filter(
+				getProduct.getProductAccounts(),
+				productAccount -> Objects.equals(
+					productAccount.getAccountId(),
+					accountEntry1.getAccountEntryId()));
+
+			Assert.assertEquals(
+				productAccounts1[0].getId(), productAccounts2[0].getId());
+
+			ProductAccount[] productAccounts3 = ArrayUtil.filter(
+				getProduct.getProductAccounts(),
+				productAccount -> Objects.equals(
+					productAccount.getAccountId(),
+					accountEntry2.getAccountEntryId()));
+
+			productResource.patchProduct(
+				postProduct.getProductId(),
+				new Product() {
+					{
+						setProductAccounts(
+							new ProductAccount[] {
+								new ProductAccount() {
+									{
+										externalReferenceCode =
+											accountEntry1.
+												getExternalReferenceCode();
+									}
+								},
+								new ProductAccount() {
+									{
+										accountId =
+											accountEntry2.getAccountEntryId();
+									}
+								}
+							});
+					}
+				});
+
+			getProduct = productResource.getProduct(postProduct.getProductId());
+
+			ProductAccount[] productAccounts4 = ArrayUtil.filter(
+				getProduct.getProductAccounts(),
+				productAccount -> Objects.equals(
+					productAccount.getAccountId(),
+					accountEntry1.getAccountEntryId()));
+
+			Assert.assertEquals(
+				productAccounts2[0].getId(), productAccounts4[0].getId());
+
+			ProductAccount[] productAccounts5 = ArrayUtil.filter(
+				getProduct.getProductAccounts(),
+				productAccount -> Objects.equals(
+					productAccount.getAccountId(),
+					accountEntry2.getAccountEntryId()));
+
+			Assert.assertEquals(
+				productAccounts3[0].getId(), productAccounts5[0].getId());
+
+			productResource.patchProduct(
+				postProduct.getProductId(),
+				new Product() {
+					{
+						setProductAccounts(
+							new ProductAccount[] {
+								new ProductAccount() {
+									{
+										accountId =
+											accountEntry1.getAccountEntryId();
+										externalReferenceCode =
+											accountEntry2.
+												getExternalReferenceCode();
+									}
+								}
+							});
+					}
+				});
+
+			_assertProductAccounts(
+				productResource.getProduct(postProduct.getProductId()),
+				accountEntry2);
+
+			productResource.patchProduct(
+				postProduct.getProductId(),
+				new Product() {
+					{
+						setProductAccounts(new ProductAccount[0]);
+					}
+				});
+
+			_assertProductAccounts(
+				productResource.getProduct(postProduct.getProductId()));
+		}
+	}
+
+	private void _testPatchProductWithProductRoles() throws Exception {
+		try (SafeCloseable safeCloseable =
+				FeatureFlagTestUtil.setFeatureFlagsWithSafeCloseable(
+					true, "LPD-112683")) {
+
+			Role role1 = RoleTestUtil.addRole(RoleConstants.TYPE_REGULAR);
+
+			Product product = randomProduct();
+
+			product.setProductRoleFilter(true);
+			product.setProductRoles(
+				new ProductRole[] {
+					new ProductRole() {
+						{
+							roleId = role1.getRoleId();
+						}
+					}
+				});
+
+			Product postProduct = productResource.postProduct(product);
+
+			productResource.patchProduct(
+				postProduct.getProductId(), new Product());
+
+			Product getProduct = productResource.getProduct(
+				postProduct.getProductId());
+
+			Assert.assertTrue(getProduct.getProductRoleFilter());
+
+			_assertProductRoles(getProduct, role1);
+
+			Role role2 = RoleTestUtil.addRole(RoleConstants.TYPE_REGULAR);
+
+			productResource.patchProduct(
+				postProduct.getProductId(),
+				new Product() {
+					{
+						setProductRoleFilter(false);
+						setProductRoles(
+							new ProductRole[] {
+								new ProductRole() {
+									{
+										roleId = role2.getRoleId();
+									}
+								}
+							});
+					}
+				});
+
+			getProduct = productResource.getProduct(postProduct.getProductId());
+
+			Assert.assertFalse(getProduct.getProductRoleFilter());
+
+			_assertProductRoles(getProduct, role2);
+
+			productResource.patchProduct(
+				postProduct.getProductId(),
+				new Product() {
+					{
+						setProductRoles(new ProductRole[0]);
+					}
+				});
+
+			_assertProductRoles(
+				productResource.getProduct(postProduct.getProductId()));
+		}
+	}
+
+	private void _testPatchProductWithProductVersioning() throws Exception {
+		try (CompanyConfigurationTemporarySwapper
+				companyConfigurationTemporarySwapper =
+					new CompanyConfigurationTemporarySwapper(
+						testCompany.getCompanyId(),
+						CProductVersionConfiguration.class.getName(),
+						HashMapDictionaryBuilder.<String, Object>put(
+							"enabled", true
+						).build())) {
+
+			Product product = productResource.postProduct(randomProduct());
+			Product randomProduct = randomProduct();
+
+			Product patchProduct = productResource.patchProduct(
+				product.getProductId(), randomProduct);
+
+			Assert.assertEquals(
+				randomProduct.getName(), patchProduct.getName());
+			Assert.assertEquals(Integer.valueOf(2), patchProduct.getVersion());
+		}
 	}
 
 	private void _testPostProductAttachmentWithLazyReferencingEnabled()
@@ -2090,6 +2846,184 @@ public class ProductResourceTest extends BaseProductResourceTestCase {
 			productAccountGroup.getExternalReferenceCode());
 	}
 
+	private void _testPostProductWithProductAccounts() throws Exception {
+		try (SafeCloseable safeCloseable =
+				FeatureFlagTestUtil.setFeatureFlagsWithSafeCloseable(
+					true, "LPD-112683")) {
+
+			AccountEntry accountEntry1 =
+				CommerceAccountTestUtil.addBusinessAccountEntry(
+					TestPropsValues.getUserId(), RandomTestUtil.randomString(),
+					RandomTestUtil.randomString() + "@liferay.com",
+					ServiceContextTestUtil.getServiceContext(
+						testCompany.getGroupId()));
+			Product product = randomProduct();
+
+			product.setProductAccounts(
+				new ProductAccount[] {
+					new ProductAccount() {
+						{
+							externalReferenceCode =
+								accountEntry1.getExternalReferenceCode();
+						}
+					}
+				});
+
+			Product postProduct = productResource.postProduct(product);
+
+			ProductAccount[] productAccounts = postProduct.getProductAccounts();
+
+			Assert.assertEquals(
+				Arrays.toString(productAccounts), 1, productAccounts.length);
+
+			ProductAccount productAccount = productAccounts[0];
+
+			Assert.assertEquals(
+				Long.valueOf(accountEntry1.getAccountEntryId()),
+				productAccount.getAccountId());
+			Assert.assertEquals(
+				ProductAccount.AccountType.BUSINESS,
+				productAccount.getAccountType());
+			Assert.assertEquals(
+				accountEntry1.getExternalReferenceCode(),
+				productAccount.getExternalReferenceCode());
+			Assert.assertNotNull(productAccount.getId());
+			Assert.assertEquals(
+				accountEntry1.getName(), productAccount.getName());
+
+			AccountEntry accountEntry2 =
+				CommerceAccountTestUtil.addBusinessAccountEntry(
+					TestPropsValues.getUserId(), RandomTestUtil.randomString(),
+					RandomTestUtil.randomString() + "@liferay.com",
+					ServiceContextTestUtil.getServiceContext(
+						testCompany.getGroupId()));
+
+			product = randomProduct();
+
+			product.setProductAccounts(
+				new ProductAccount[] {
+					new ProductAccount() {
+						{
+							externalReferenceCode =
+								accountEntry1.getExternalReferenceCode();
+						}
+					},
+					new ProductAccount() {
+						{
+							accountId = accountEntry2.getAccountEntryId();
+						}
+					}
+				});
+
+			postProduct = productResource.postProduct(product);
+
+			_assertProductAccounts(
+				productResource.getProduct(postProduct.getProductId()),
+				accountEntry1, accountEntry2);
+		}
+	}
+
+	private void _testPostProductWithProductAccountsWhenFeatureFlagDisabled()
+		throws Exception {
+
+		AccountEntry accountEntry =
+			CommerceAccountTestUtil.addBusinessAccountEntry(
+				TestPropsValues.getUserId(), RandomTestUtil.randomString(),
+				RandomTestUtil.randomString() + "@liferay.com",
+				ServiceContextTestUtil.getServiceContext(
+					testCompany.getGroupId()));
+
+		Product product = randomProduct();
+
+		product.setProductAccounts(
+			new ProductAccount[] {
+				new ProductAccount() {
+					{
+						accountId = accountEntry.getAccountEntryId();
+					}
+				}
+			});
+
+		Product postProduct = null;
+
+		try (SafeCloseable safeCloseable =
+				FeatureFlagTestUtil.setFeatureFlagsWithSafeCloseable(
+					false, "LPD-112683")) {
+
+			postProduct = productResource.postProduct(product);
+
+			Assert.assertNull(postProduct.getProductAccounts());
+		}
+
+		try (SafeCloseable safeCloseable =
+				FeatureFlagTestUtil.setFeatureFlagsWithSafeCloseable(
+					true, "LPD-112683")) {
+
+			_assertProductAccounts(
+				productResource.getProduct(postProduct.getProductId()));
+		}
+	}
+
+	private void _testPostProductWithProductAccountsWhenLazyReferencingEnabled()
+		throws Exception {
+
+		try (SafeCloseable safeCloseable1 =
+				FeatureFlagTestUtil.setFeatureFlagsWithSafeCloseable(
+					true, "LPD-112683");
+			SafeCloseable safeCloseable2 =
+				LazyReferencingTestUtil.setLazyReferencingWithSafeCloseable(
+					true)) {
+
+			String accountEntryExternalReferenceCode =
+				RandomTestUtil.randomString();
+
+			Product product = randomProduct();
+
+			product.setProductAccounts(
+				new ProductAccount[] {
+					new ProductAccount() {
+						{
+							accountType = ProductAccount.AccountType.BUSINESS;
+							externalReferenceCode =
+								accountEntryExternalReferenceCode;
+						}
+					}
+				});
+
+			Product postProduct = productResource.postProduct(product);
+
+			AccountEntry accountEntry =
+				_accountEntryLocalService.
+					getAccountEntryByExternalReferenceCode(
+						accountEntryExternalReferenceCode,
+						testCompany.getCompanyId());
+
+			Assert.assertEquals(
+				WorkflowConstants.STATUS_EMPTY, accountEntry.getStatus());
+			Assert.assertEquals(
+				AccountConstants.ACCOUNT_ENTRY_TYPE_BUSINESS,
+				accountEntry.getType());
+
+			_assertProductAccounts(postProduct, accountEntry);
+
+			product = randomProduct();
+
+			product.setProductAccounts(
+				new ProductAccount[] {
+					new ProductAccount() {
+						{
+							externalReferenceCode =
+								RandomTestUtil.randomString();
+						}
+					}
+				});
+
+			_assertProblemException(
+				"BAD_REQUEST", product,
+				curProduct -> productResource.postProduct(curProduct));
+		}
+	}
+
 	private void _testPostProductWithProductChannelExternalReferenceCode()
 		throws Exception {
 
@@ -2148,6 +3082,127 @@ public class ProductResourceTest extends BaseProductResourceTestCase {
 		Assert.assertEquals(
 			_commercePricingClass.getCommercePricingClassId(),
 			GetterUtil.getLong(productProductGroup.getProductGroupId()));
+	}
+
+	private void _testPostProductWithProductRoles() throws Exception {
+		try (SafeCloseable safeCloseable =
+				FeatureFlagTestUtil.setFeatureFlagsWithSafeCloseable(
+					true, "LPD-112683")) {
+
+			AccountRole accountRole = _accountRoleLocalService.addAccountRole(
+				RandomTestUtil.randomString(), TestPropsValues.getUserId(),
+				AccountConstants.ACCOUNT_ENTRY_ID_DEFAULT,
+				RandomTestUtil.randomString(), null, null);
+
+			Product product = randomProduct();
+
+			product.setProductRoleFilter(true);
+			product.setProductRoles(
+				new ProductRole[] {
+					new ProductRole() {
+						{
+							externalReferenceCode =
+								accountRole.getExternalReferenceCode();
+							roleType = ProductRole.RoleType.ACCOUNT;
+						}
+					}
+				});
+
+			Product postProduct = productResource.postProduct(product);
+
+			Assert.assertTrue(postProduct.getProductRoleFilter());
+
+			ProductRole[] productRoles = postProduct.getProductRoles();
+
+			Assert.assertEquals(
+				Arrays.toString(productRoles), 1, productRoles.length);
+
+			ProductRole productRole = productRoles[0];
+
+			Role role1 = accountRole.getRole();
+
+			Assert.assertEquals(
+				role1.getExternalReferenceCode(),
+				productRole.getExternalReferenceCode());
+
+			Assert.assertNotNull(productRole.getId());
+			Assert.assertEquals(role1.getName(), productRole.getName());
+			Assert.assertEquals(
+				Long.valueOf(role1.getRoleId()), productRole.getRoleId());
+			Assert.assertEquals(
+				ProductRole.RoleType.ACCOUNT, productRole.getRoleType());
+
+			Role role2 = RoleTestUtil.addRole(RoleConstants.TYPE_REGULAR);
+
+			product = randomProduct();
+
+			product.setProductRoles(
+				new ProductRole[] {
+					new ProductRole() {
+						{
+							roleId = role1.getRoleId();
+						}
+					},
+					new ProductRole() {
+						{
+							externalReferenceCode =
+								role2.getExternalReferenceCode();
+							roleId = RandomTestUtil.randomLong();
+							roleType = ProductRole.RoleType.REGULAR;
+						}
+					}
+				});
+
+			postProduct = productResource.postProduct(product);
+
+			Assert.assertFalse(postProduct.getProductRoleFilter());
+
+			_assertProductRoles(
+				productResource.getProduct(postProduct.getProductId()), role1,
+				role2);
+		}
+	}
+
+	private void _testPostProductWithProductRolesWhenFeatureFlagDisabled()
+		throws Exception {
+
+		Role role = RoleTestUtil.addRole(RoleConstants.TYPE_REGULAR);
+
+		Product product = randomProduct();
+
+		product.setProductRoleFilter(true);
+		product.setProductRoles(
+			new ProductRole[] {
+				new ProductRole() {
+					{
+						roleId = role.getRoleId();
+					}
+				}
+			});
+
+		Product postProduct = null;
+
+		try (SafeCloseable safeCloseable =
+				FeatureFlagTestUtil.setFeatureFlagsWithSafeCloseable(
+					false, "LPD-112683")) {
+
+			postProduct = productResource.postProduct(product);
+
+			Assert.assertNull(postProduct.getProductRoleFilter());
+			Assert.assertNull(postProduct.getProductRoles());
+		}
+
+		try (SafeCloseable safeCloseable =
+				FeatureFlagTestUtil.setFeatureFlagsWithSafeCloseable(
+					true, "LPD-112683")) {
+
+			Product getProduct = productResource.getProduct(
+				postProduct.getProductId());
+
+			Assert.assertFalse(getProduct.getProductRoleFilter());
+
+			_assertProductRoles(getProduct);
+		}
 	}
 
 	private void _testPostProductWithTermsOfUseJournalArticleExternalReferenceCode()
@@ -2265,6 +3320,114 @@ public class ProductResourceTest extends BaseProductResourceTestCase {
 		Assert.assertEquals(product1.getProductId(), product2.getProductId());
 	}
 
+	private void _testPutProductByExternalReferenceCodeBatchWithProductAccounts()
+		throws Exception {
+
+		try (SafeCloseable safeCloseable =
+				FeatureFlagTestUtil.setFeatureFlagsWithSafeCloseable(
+					true, "LPD-112683")) {
+
+			AccountEntry accountEntry1 =
+				CommerceAccountTestUtil.addBusinessAccountEntry(
+					TestPropsValues.getUserId(), RandomTestUtil.randomString(),
+					RandomTestUtil.randomString() + "@liferay.com",
+					ServiceContextTestUtil.getServiceContext(
+						testCompany.getGroupId()));
+
+			Product product = randomProduct();
+
+			product.setProductAccounts(
+				new ProductAccount[] {
+					new ProductAccount() {
+						{
+							accountId = accountEntry1.getAccountEntryId();
+						}
+					}
+				});
+
+			Product postProduct = productResource.postProduct(product);
+
+			AccountEntry accountEntry2 =
+				CommerceAccountTestUtil.addBusinessAccountEntry(
+					TestPropsValues.getUserId(), RandomTestUtil.randomString(),
+					RandomTestUtil.randomString() + "@liferay.com",
+					ServiceContextTestUtil.getServiceContext(
+						testCompany.getGroupId()));
+
+			JSONObject jsonObject = HTTPTestUtil.invokeToJSONObject(
+				JSONUtil.putAll(
+					JSONUtil.put(
+						"externalReferenceCode",
+						postProduct.getExternalReferenceCode()
+					).put(
+						"productAccounts",
+						JSONUtil.putAll(
+							JSONUtil.put(
+								"externalReferenceCode",
+								accountEntry2.getExternalReferenceCode()))
+					)
+				).toString(),
+				StringBundler.concat(
+					"headless-batch-engine/v1.0/import-task",
+					"/com.liferay.headless.commerce.admin.catalog.dto.v1_0.",
+					"Product?createStrategy=UPSERT&importStrategy=",
+					"ON_ERROR_FAIL&updateStrategy=PARTIAL_UPDATE"),
+				Http.Method.POST);
+
+			waitForFinish("COMPLETED", jsonObject);
+
+			_assertProductAccounts(
+				productResource.getProductByExternalReferenceCode(
+					postProduct.getExternalReferenceCode()),
+				accountEntry2);
+		}
+	}
+
+	private void _testPutProductByExternalReferenceCodeBatchWithProductRoles()
+		throws Exception {
+
+		try (SafeCloseable safeCloseable =
+				FeatureFlagTestUtil.setFeatureFlagsWithSafeCloseable(
+					true, "LPD-112683")) {
+
+			Product postProduct = productResource.postProduct(randomProduct());
+
+			Role role = RoleTestUtil.addRole(RoleConstants.TYPE_REGULAR);
+
+			JSONObject jsonObject = HTTPTestUtil.invokeToJSONObject(
+				JSONUtil.putAll(
+					JSONUtil.put(
+						"externalReferenceCode",
+						postProduct.getExternalReferenceCode()
+					).put(
+						"productRoleFilter", true
+					).put(
+						"productRoles",
+						JSONUtil.putAll(
+							JSONUtil.put(
+								"externalReferenceCode",
+								role.getExternalReferenceCode()))
+					)
+				).toString(),
+				StringBundler.concat(
+					"headless-batch-engine/v1.0/import-task",
+					"/com.liferay.headless.commerce.admin.catalog.dto.v1_0.",
+					"Product?createStrategy=UPSERT&importStrategy=",
+					"ON_ERROR_FAIL&updateStrategy=PARTIAL_UPDATE"),
+				Http.Method.POST);
+
+			waitForFinish("COMPLETED", jsonObject);
+
+			Product getProduct =
+				productResource.getProductByExternalReferenceCode(
+					postProduct.getExternalReferenceCode());
+
+			Assert.assertTrue(getProduct.getProductRoleFilter());
+
+			_assertProductRoles(getProduct, role);
+		}
+	}
+
 	private void _testPutProductByExternalReferenceCodeWithFutureDisplayDate()
 		throws Exception {
 
@@ -2333,13 +3496,13 @@ public class ProductResourceTest extends BaseProductResourceTestCase {
 
 		GroupedProduct[] putGroupedProducts = putProduct.getGroupedProducts();
 
-		Assert.assertEquals(
-			Arrays.toString(putGroupedProducts), 1, putGroupedProducts.length);
-
 		GroupedProduct putGroupedProduct = putGroupedProducts[0];
 
 		Assert.assertEquals(
 			groupedProduct.getQuantity(), putGroupedProduct.getQuantity());
+
+		Assert.assertEquals(
+			Arrays.toString(putGroupedProducts), 1, putGroupedProducts.length);
 	}
 
 	private void _testPutProductByExternalReferenceCodeWithInvalidCommerceCatalog()
@@ -2362,6 +3525,118 @@ public class ProductResourceTest extends BaseProductResourceTestCase {
 		Assert.assertEquals(
 			_commerceCatalog.getCommerceCatalogId(),
 			GetterUtil.getLong(getProduct.getCatalogId()));
+	}
+
+	private void _testPutProductByExternalReferenceCodeWithProductAccounts()
+		throws Exception {
+
+		try (SafeCloseable safeCloseable =
+				FeatureFlagTestUtil.setFeatureFlagsWithSafeCloseable(
+					true, "LPD-112683")) {
+
+			AccountEntry accountEntry1 =
+				CommerceAccountTestUtil.addBusinessAccountEntry(
+					TestPropsValues.getUserId(), RandomTestUtil.randomString(),
+					RandomTestUtil.randomString() + "@liferay.com",
+					ServiceContextTestUtil.getServiceContext(
+						testCompany.getGroupId()));
+
+			Product product = randomProduct();
+
+			product.setProductAccounts(
+				new ProductAccount[] {
+					new ProductAccount() {
+						{
+							accountId = accountEntry1.getAccountEntryId();
+						}
+					}
+				});
+
+			_assertProductAccounts(
+				productResource.putProductByExternalReferenceCode(
+					product.getExternalReferenceCode(), product),
+				accountEntry1);
+
+			AccountEntry accountEntry2 =
+				CommerceAccountTestUtil.addBusinessAccountEntry(
+					TestPropsValues.getUserId(), RandomTestUtil.randomString(),
+					RandomTestUtil.randomString() + "@liferay.com",
+					ServiceContextTestUtil.getServiceContext(
+						testCompany.getGroupId()));
+
+			product.setProductAccounts(
+				new ProductAccount[] {
+					new ProductAccount() {
+						{
+							externalReferenceCode =
+								accountEntry2.getExternalReferenceCode();
+						}
+					}
+				});
+
+			_assertProductAccounts(
+				productResource.putProductByExternalReferenceCode(
+					product.getExternalReferenceCode(), product),
+				accountEntry2);
+
+			product.setProductAccounts((ProductAccount[])null);
+
+			_assertProductAccounts(
+				productResource.putProductByExternalReferenceCode(
+					product.getExternalReferenceCode(), product),
+				accountEntry2);
+		}
+	}
+
+	private void _testPutProductByExternalReferenceCodeWithProductAccountsWhenVersioningEnabled()
+		throws Exception {
+
+		try (CompanyConfigurationTemporarySwapper
+				companyConfigurationTemporarySwapper =
+					new CompanyConfigurationTemporarySwapper(
+						testCompany.getCompanyId(),
+						CProductVersionConfiguration.class.getName(),
+						HashMapDictionaryBuilder.<String, Object>put(
+							"enabled", true
+						).build());
+			SafeCloseable safeCloseable =
+				FeatureFlagTestUtil.setFeatureFlagsWithSafeCloseable(
+					true, "LPD-112683")) {
+
+			AccountEntry accountEntry =
+				CommerceAccountTestUtil.addBusinessAccountEntry(
+					TestPropsValues.getUserId(), RandomTestUtil.randomString(),
+					RandomTestUtil.randomString() + "@liferay.com",
+					ServiceContextTestUtil.getServiceContext(
+						testCompany.getGroupId()));
+
+			Product product = randomProduct();
+
+			product.setProductAccounts(
+				new ProductAccount[] {
+					new ProductAccount() {
+						{
+							externalReferenceCode =
+								accountEntry.getExternalReferenceCode();
+						}
+					}
+				});
+
+			Product putProduct1 =
+				productResource.putProductByExternalReferenceCode(
+					product.getExternalReferenceCode(), product);
+
+			_assertProductAccounts(putProduct1, accountEntry);
+
+			Product putProduct2 =
+				productResource.putProductByExternalReferenceCode(
+					product.getExternalReferenceCode(), product);
+
+			Assert.assertNotEquals(
+				putProduct1.getVersion(), putProduct2.getVersion());
+
+			_assertProductAccounts(putProduct2, accountEntry);
+		}
 	}
 
 	private void _testPutProductByExternalReferenceCodeWithURLsWhenImportInProcess()
@@ -2422,11 +3697,17 @@ public class ProductResourceTest extends BaseProductResourceTestCase {
 
 	private static final String _DIAGRAM_TYPE_DEFAULT = "diagram.type.default";
 
+	@Inject
+	private AccountEntryLocalService _accountEntryLocalService;
+
 	@DeleteAfterTestRun
 	private AccountGroup _accountGroup;
 
 	@Inject
 	private AccountGroupLocalService _accountGroupLocalService;
+
+	@Inject
+	private AccountRoleLocalService _accountRoleLocalService;
 
 	@Inject
 	private AssetCategoryLocalService _assetCategoryLocalService;
