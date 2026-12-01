@@ -18,6 +18,9 @@ public class CommerceProductFDSNames {
 	public static final String PRODUCT_ACCOUNT_GROUPS =
 		CPPortletKeys.CP_DEFINITIONS + "-productAccountGroups";
 
+	public static final String PRODUCT_ACCOUNTS =
+		CPPortletKeys.CP_DEFINITIONS + "-productAccounts";
+
 	public static final String PRODUCT_ATTACHMENTS =
 		CPPortletKeys.CP_DEFINITIONS + "-productAttachments";
 

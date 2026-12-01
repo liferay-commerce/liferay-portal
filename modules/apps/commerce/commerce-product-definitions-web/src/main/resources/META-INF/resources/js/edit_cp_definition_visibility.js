@@ -7,9 +7,38 @@ import {FDS_EVENT} from '@liferay/frontend-data-set-web';
 import {openItemSelectorModal} from '@liferay/frontend-js-item-selector-web';
 import {CommerceServiceProvider} from 'commerce-frontend-js';
 import {openToast} from 'frontend-js-components-web';
+import {fetch} from 'frontend-js-web';
 
 import getAccountGroupsItemSelectorProps from './item_selector/getAccountGroupsItemSelectorProps';
 import getChannelsItemSelectorProps from './item_selector/getChannelsItemSelectorProps';
+
+async function getTotalCount({cpDefinitionId, dataSetId}) {
+	const url = new URL(
+		`/o/frontend-data-set-taglib/app/data-set/${dataSetId}/${dataSetId}`,
+		window.location.origin
+	);
+
+	url.searchParams.set('cpDefinitionId', cpDefinitionId);
+	url.searchParams.set('pageSize', 1);
+
+	const response = await fetch(url.toString());
+
+	if (!response.ok) {
+		throw new Error(response.statusText);
+	}
+
+	const data = await response.json();
+
+	return data.totalCount;
+}
+
+function showErrorToast() {
+	openToast({
+		message: Liferay.Language.get('an-unexpected-error-occurred'),
+		title: Liferay.Language.get('error'),
+		type: 'danger',
+	});
+}
 
 async function updateProduct({
 	dataSetId,
@@ -47,13 +76,26 @@ async function updateProduct({
 	return true;
 }
 
+function updateTabCounter(label, count) {
+	document.querySelectorAll('[role="tab"]').forEach((tab) => {
+		const text = tab.textContent.trim();
+
+		if (text.startsWith(`${label} (`)) {
+			tab.textContent = `${label} (${count})`;
+		}
+	});
+}
+
 export default function ({
 	accountGroupDataSetId,
 	accountGroupIds,
 	channelDataSetId,
 	commerceChannelIds,
+	cpDefinitionId,
 	namespace,
+	productAccountDataSetId,
 	productId,
+	visibilityFeatureFlagEnabled,
 }) {
 	let assignedAccountGroupIds = accountGroupIds;
 	let assignedChannelIds = commerceChannelIds;
@@ -124,6 +166,36 @@ export default function ({
 			});
 		}),
 	];
+
+	if (visibilityFeatureFlagEnabled) {
+		const updateCounter = async (dataSetId) => {
+			let label;
+
+			if (dataSetId === accountGroupDataSetId) {
+				label = Liferay.Language.get('account-groups');
+			}
+			else if (dataSetId === productAccountDataSetId) {
+				label = Liferay.Language.get('specific-accounts');
+			}
+			else {
+				return;
+			}
+
+			try {
+				updateTabCounter(
+					label,
+					await getTotalCount({cpDefinitionId, dataSetId})
+				);
+			}
+			catch (error) {
+				showErrorToast();
+			}
+		};
+
+		eventHandlers.push(
+			Liferay.on(FDS_EVENT.DISPLAY_UPDATED, ({id}) => updateCounter(id))
+		);
+	}
 
 	Liferay.on('destroyPortlet', () => {
 		eventHandlers.forEach((eventHandler) => {

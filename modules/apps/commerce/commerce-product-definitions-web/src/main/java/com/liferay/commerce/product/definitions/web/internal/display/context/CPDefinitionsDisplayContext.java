@@ -11,6 +11,8 @@ import com.liferay.account.service.AccountGroupRelLocalService;
 import com.liferay.commerce.frontend.model.HeaderActionModel;
 import com.liferay.commerce.product.configuration.CProductVersionConfiguration;
 import com.liferay.commerce.product.constants.CPActionKeys;
+import com.liferay.commerce.product.definitions.web.internal.model.CProductAccount;
+import com.liferay.commerce.product.definitions.web.internal.util.CProductVisibilityUtil;
 import com.liferay.commerce.product.display.context.BaseCPDefinitionsDisplayContext;
 import com.liferay.commerce.product.model.CPDefinition;
 import com.liferay.commerce.product.model.CProduct;
@@ -28,6 +30,8 @@ import com.liferay.frontend.taglib.clay.servlet.taglib.util.CreationMenu;
 import com.liferay.frontend.taglib.clay.servlet.taglib.util.CreationMenuBuilder;
 import com.liferay.frontend.taglib.clay.servlet.taglib.util.DropdownItem;
 import com.liferay.frontend.taglib.clay.servlet.taglib.util.DropdownItemBuilder;
+import com.liferay.frontend.taglib.clay.servlet.taglib.util.TabsItem;
+import com.liferay.frontend.taglib.clay.servlet.taglib.util.TabsItemListBuilder;
 import com.liferay.petra.function.transform.TransformUtil;
 import com.liferay.petra.string.StringBundler;
 import com.liferay.petra.string.StringPool;
@@ -35,6 +39,7 @@ import com.liferay.portal.configuration.module.configuration.ConfigurationProvid
 import com.liferay.portal.configuration.module.configuration.ConfigurationProviderUtil;
 import com.liferay.portal.kernel.dao.orm.QueryUtil;
 import com.liferay.portal.kernel.exception.PortalException;
+import com.liferay.portal.kernel.feature.flag.FeatureFlagManagerUtil;
 import com.liferay.portal.kernel.language.LanguageUtil;
 import com.liferay.portal.kernel.portlet.LiferayWindowState;
 import com.liferay.portal.kernel.portlet.PortletProvider;
@@ -117,6 +122,26 @@ public class CPDefinitionsDisplayContext
 						cpDefinitionName));
 				dropdownItem.setTarget("event");
 			}
+		).build();
+	}
+
+	public List<TabsItem> getAccountGroupsTabsItems() throws PortalException {
+		int accountGroupRelsCount =
+			CProductVisibilityUtil.getAccountGroupRelsCount(
+				getCPDefinition(), null);
+		List<CProductAccount> cProductAccounts =
+			CProductVisibilityUtil.getCProductAccounts(
+				getCPDefinitionId(), null);
+
+		return TabsItemListBuilder.add(
+			tabsItem -> {
+				tabsItem.setActive(true);
+				tabsItem.setLabel(
+					_getTabLabel("account-groups", accountGroupRelsCount));
+			}
+		).add(
+			tabsItem -> tabsItem.setLabel(
+				_getTabLabel("specific-accounts", cProductAccounts.size()))
 		).build();
 	}
 
@@ -484,6 +509,11 @@ public class CPDefinitionsDisplayContext
 		return false;
 	}
 
+	public boolean isVisibilityFeatureFlagEnabled() {
+		return FeatureFlagManagerUtil.isEnabled(
+			cpRequestHelper.getCompanyId(), "LPD-112683");
+	}
+
 	public boolean showConfirmationMessage(CPDefinition cpDefinition)
 		throws PortalException {
 
@@ -510,6 +540,11 @@ public class CPDefinitionsDisplayContext
 		}
 
 		return false;
+	}
+
+	private String _getTabLabel(String key, int count) {
+		return StringBundler.concat(
+			LanguageUtil.get(httpServletRequest, key), " (", count, ")");
 	}
 
 	private boolean _isVersioningEnabled() throws PortalException {

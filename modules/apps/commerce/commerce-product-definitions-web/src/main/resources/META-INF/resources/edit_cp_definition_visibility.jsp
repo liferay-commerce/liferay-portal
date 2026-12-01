@@ -47,21 +47,59 @@ Map<String, String> contextParams = HashMapBuilder.<String, String>put(
 		</commerce-ui:panel>
 	</c:if>
 
-	<commerce-ui:panel
-		bodyClasses="p-0"
-		collapsed="<%= !cpDefinition.isAccountGroupFilterEnabled() %>"
-		collapseLabel='<%= LanguageUtil.get(request, "filter") %>'
-		collapseSwitchName='<%= liferayPortletResponse.getNamespace() + "accountGroupFilterEnabled" %>'
-		title='<%= LanguageUtil.get(request, "account-groups") %>'
-	>
-		<frontend-data-set:classic-display
-			contextParams="<%= contextParams %>"
-			creationMenu="<%= cpDefinitionsDisplayContext.getAccountGroupsCreationMenu() %>"
-			dataProviderKey="<%= CommerceProductFDSNames.PRODUCT_ACCOUNT_GROUPS %>"
-			formName="fm"
-			id="<%= CommerceProductFDSNames.PRODUCT_ACCOUNT_GROUPS %>"
-		/>
-	</commerce-ui:panel>
+	<c:choose>
+		<c:when test="<%= cpDefinitionsDisplayContext.isVisibilityFeatureFlagEnabled() %>">
+			<commerce-ui:panel
+				bodyClasses="p-0"
+				collapsed="<%= !cpDefinition.isAccountGroupFilterEnabled() %>"
+				collapseLabel='<%= LanguageUtil.get(request, "filter") %>'
+				collapseSwitchName='<%= liferayPortletResponse.getNamespace() + "accountGroupFilterEnabled" %>'
+				elementClasses="overflow-hidden"
+				helpMessage='<%= LanguageUtil.get(request, "visible-to-accounts-in-any-of-these-account-groups-or-to-any-of-the-specific-accounts-listed") %>'
+				title='<%= LanguageUtil.get(request, "account-groups") %>'
+			>
+				<clay:tabs
+					tabsItems="<%= cpDefinitionsDisplayContext.getAccountGroupsTabsItems() %>"
+				>
+					<clay:tabs-panel>
+						<frontend-data-set:classic-display
+							contextParams="<%= contextParams %>"
+							creationMenu="<%= cpDefinitionsDisplayContext.getAccountGroupsCreationMenu() %>"
+							dataProviderKey="<%= CommerceProductFDSNames.PRODUCT_ACCOUNT_GROUPS %>"
+							formName="fm"
+							id="<%= CommerceProductFDSNames.PRODUCT_ACCOUNT_GROUPS %>"
+						/>
+					</clay:tabs-panel>
+
+					<clay:tabs-panel>
+						<frontend-data-set:classic-display
+							contextParams="<%= contextParams %>"
+							dataProviderKey="<%= CommerceProductFDSNames.PRODUCT_ACCOUNTS %>"
+							formName="fm"
+							id="<%= CommerceProductFDSNames.PRODUCT_ACCOUNTS %>"
+						/>
+					</clay:tabs-panel>
+				</clay:tabs>
+			</commerce-ui:panel>
+		</c:when>
+		<c:otherwise>
+			<commerce-ui:panel
+				bodyClasses="p-0"
+				collapsed="<%= !cpDefinition.isAccountGroupFilterEnabled() %>"
+				collapseLabel='<%= LanguageUtil.get(request, "filter") %>'
+				collapseSwitchName='<%= liferayPortletResponse.getNamespace() + "accountGroupFilterEnabled" %>'
+				title='<%= LanguageUtil.get(request, "account-groups") %>'
+			>
+				<frontend-data-set:classic-display
+					contextParams="<%= contextParams %>"
+					creationMenu="<%= cpDefinitionsDisplayContext.getAccountGroupsCreationMenu() %>"
+					dataProviderKey="<%= CommerceProductFDSNames.PRODUCT_ACCOUNT_GROUPS %>"
+					formName="fm"
+					id="<%= CommerceProductFDSNames.PRODUCT_ACCOUNT_GROUPS %>"
+				/>
+			</commerce-ui:panel>
+		</c:otherwise>
+	</c:choose>
 </aui:form>
 
 <liferay-frontend:component
@@ -75,7 +113,13 @@ Map<String, String> contextParams = HashMapBuilder.<String, String>put(
 		).put(
 			"commerceChannelIds", cpDefinitionsDisplayContext.getCommerceChannelIds()
 		).put(
+			"cpDefinitionId", cpDefinitionId
+		).put(
+			"productAccountDataSetId", CommerceProductFDSNames.PRODUCT_ACCOUNTS
+		).put(
 			"productId", cpDefinition.getCProductId()
+		).put(
+			"visibilityFeatureFlagEnabled", cpDefinitionsDisplayContext.isVisibilityFeatureFlagEnabled()
 		).build()
 	%>'
 	module="{editCpDefinitionVisibility} from commerce-product-definitions-web"
