@@ -8,14 +8,17 @@ package com.liferay.headless.commerce.admin.shipment.internal.resource.v1_0;
 import com.liferay.commerce.constants.CommerceShipmentConstants;
 import com.liferay.commerce.exception.NoSuchOrderException;
 import com.liferay.commerce.exception.NoSuchShipmentException;
+import com.liferay.commerce.exception.NoSuchShippingMethodException;
 import com.liferay.commerce.inventory.service.CommerceInventoryWarehouseService;
 import com.liferay.commerce.model.CommerceOrder;
 import com.liferay.commerce.model.CommerceShipment;
+import com.liferay.commerce.model.CommerceShippingMethod;
 import com.liferay.commerce.service.CommerceAddressService;
 import com.liferay.commerce.service.CommerceOrderItemService;
 import com.liferay.commerce.service.CommerceOrderService;
 import com.liferay.commerce.service.CommerceShipmentItemService;
 import com.liferay.commerce.service.CommerceShipmentService;
+import com.liferay.commerce.service.CommerceShippingMethodService;
 import com.liferay.headless.commerce.admin.shipment.dto.v1_0.Shipment;
 import com.liferay.headless.commerce.admin.shipment.dto.v1_0.ShipmentItem;
 import com.liferay.headless.commerce.admin.shipment.dto.v1_0.ShippingAddress;
@@ -23,6 +26,7 @@ import com.liferay.headless.commerce.admin.shipment.internal.util.v1_0.ShipmentI
 import com.liferay.headless.commerce.admin.shipment.internal.util.v1_0.ShippingAddressUtil;
 import com.liferay.headless.commerce.admin.shipment.resource.v1_0.ShipmentResource;
 import com.liferay.headless.commerce.core.helper.ServiceContextHelper;
+import com.liferay.petra.string.StringBundler;
 import com.liferay.portal.kernel.search.Field;
 import com.liferay.portal.kernel.search.Sort;
 import com.liferay.portal.kernel.search.filter.Filter;
@@ -184,7 +188,9 @@ public class ShipmentResourceImpl extends BaseShipmentResourceImpl {
 				shipment.getExternalReferenceCode(), commerceOrder.getGroupId(),
 				commerceOrder.getCommerceAccountId(),
 				commerceOrder.getShippingAddressId(),
-				commerceOrder.getCommerceShippingMethodId(),
+				_getCommerceShippingMethodId(
+					commerceOrder.getCommerceShippingMethodId(),
+					commerceOrder.getGroupId(), shipment),
 				commerceOrder.getShippingOptionName(),
 				_serviceContextHelper.getServiceContext(contextUser));
 
@@ -307,7 +313,9 @@ public class ShipmentResourceImpl extends BaseShipmentResourceImpl {
 				externalReferenceCode, commerceOrder.getGroupId(),
 				commerceOrder.getCommerceAccountId(),
 				commerceOrder.getShippingAddressId(),
-				commerceOrder.getCommerceShippingMethodId(),
+				_getCommerceShippingMethodId(
+					commerceOrder.getCommerceShippingMethodId(),
+					commerceOrder.getGroupId(), shipment),
 				commerceOrder.getShippingOptionName(),
 				_serviceContextHelper.getServiceContext(contextUser));
 		}
@@ -367,6 +375,39 @@ public class ShipmentResourceImpl extends BaseShipmentResourceImpl {
 		}
 
 		return commerceOrder;
+	}
+
+	private long _getCommerceShippingMethodId(
+			long defaultCommerceShippingMethodId, long groupId,
+			Shipment shipment)
+		throws Exception {
+
+		String shippingMethodExternalReferenceCode =
+			shipment.getShippingMethodExternalReferenceCode();
+
+		if (Validator.isNull(shippingMethodExternalReferenceCode)) {
+			return GetterUtil.get(
+				shipment.getShippingMethodId(),
+				defaultCommerceShippingMethodId);
+		}
+
+		CommerceShippingMethod commerceShippingMethod =
+			_commerceShippingMethodService.
+				fetchCommerceShippingMethodByExternalReferenceCode(
+					shippingMethodExternalReferenceCode,
+					contextCompany.getCompanyId());
+
+		if ((commerceShippingMethod == null) ||
+			(commerceShippingMethod.getGroupId() != groupId)) {
+
+			throw new NoSuchShippingMethodException(
+				StringBundler.concat(
+					"Unable to find shipping method with external reference ",
+					"code ", shippingMethodExternalReferenceCode, " in group ",
+					groupId));
+		}
+
+		return commerceShippingMethod.getCommerceShippingMethodId();
 	}
 
 	private Shipment _toShipment(CommerceShipment commerceShipment)
@@ -446,9 +487,9 @@ public class ShipmentResourceImpl extends BaseShipmentResourceImpl {
 
 		_commerceShipmentService.updateCommerceShipment(
 			commerceShipment.getCommerceShipmentId(),
-			GetterUtil.get(
-				shipment.getShippingMethodId(),
-				commerceShipment.getCommerceShippingMethodId()),
+			_getCommerceShippingMethodId(
+				commerceShipment.getCommerceShippingMethodId(),
+				commerceShipment.getGroupId(), shipment),
 			GetterUtil.get(
 				shipment.getCarrier(), commerceShipment.getCarrier()),
 			expectedMonth, expectedDay, expectedYear, expectedHour,
@@ -516,6 +557,9 @@ public class ShipmentResourceImpl extends BaseShipmentResourceImpl {
 
 	@Reference
 	private CommerceShipmentService _commerceShipmentService;
+
+	@Reference
+	private CommerceShippingMethodService _commerceShippingMethodService;
 
 	@Reference
 	private CountryService _countryService;

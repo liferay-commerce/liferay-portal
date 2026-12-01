@@ -6,15 +6,21 @@
 package com.liferay.headless.commerce.admin.inventory.internal.resource.v1_0;
 
 import com.liferay.commerce.inventory.exception.NoSuchInventoryReplenishmentItemException;
+import com.liferay.commerce.inventory.exception.NoSuchInventoryWarehouseException;
 import com.liferay.commerce.inventory.model.CommerceInventoryReplenishmentItem;
+import com.liferay.commerce.inventory.model.CommerceInventoryWarehouse;
 import com.liferay.commerce.inventory.model.CommerceInventoryWarehouseItem;
 import com.liferay.commerce.inventory.service.CommerceInventoryReplenishmentItemService;
 import com.liferay.commerce.inventory.service.CommerceInventoryWarehouseItemService;
+import com.liferay.commerce.inventory.service.CommerceInventoryWarehouseService;
+import com.liferay.commerce.product.service.CPInstanceService;
 import com.liferay.headless.commerce.admin.inventory.dto.v1_0.ReplenishmentItem;
+import com.liferay.headless.commerce.admin.inventory.internal.util.v1_0.SkuUtil;
 import com.liferay.headless.commerce.admin.inventory.resource.v1_0.ReplenishmentItemResource;
 import com.liferay.petra.string.StringPool;
 import com.liferay.portal.kernel.util.DateFormatFactoryUtil;
 import com.liferay.portal.kernel.util.GetterUtil;
+import com.liferay.portal.kernel.util.Validator;
 import com.liferay.portal.vulcan.dto.converter.DTOConverter;
 import com.liferay.portal.vulcan.dto.converter.DTOConverterRegistry;
 import com.liferay.portal.vulcan.dto.converter.DefaultDTOConverterContext;
@@ -228,8 +234,12 @@ public class ReplenishmentItemResourceImpl
 			CommerceInventoryWarehouseItem commerceInventoryWarehouseItem =
 				_commerceInventoryWarehouseItemService.
 					getCommerceInventoryWarehouseItem(
-						replenishmentItem.getWarehouseId(),
-						replenishmentItem.getSku(), StringPool.BLANK);
+						_getCommerceInventoryWarehouseId(replenishmentItem),
+						SkuUtil.getSku(
+							contextCompany.getCompanyId(), _cpInstanceService,
+							replenishmentItem.getSku(),
+							replenishmentItem.getSkuExternalReferenceCode()),
+						StringPool.BLANK);
 
 			return _toReplenishmentItem(
 				_commerceInventoryReplenishmentItemService.
@@ -284,6 +294,32 @@ public class ReplenishmentItemResourceImpl
 		return commerceInventoryReplenishmentItem;
 	}
 
+	private long _getCommerceInventoryWarehouseId(
+			ReplenishmentItem replenishmentItem)
+		throws Exception {
+
+		String warehouseExternalReferenceCode =
+			replenishmentItem.getWarehouseExternalReferenceCode();
+
+		if (Validator.isNull(warehouseExternalReferenceCode)) {
+			return GetterUtil.getLong(replenishmentItem.getWarehouseId());
+		}
+
+		CommerceInventoryWarehouse commerceInventoryWarehouse =
+			_commerceInventoryWarehouseService.
+				fetchCommerceInventoryWarehouseByExternalReferenceCode(
+					warehouseExternalReferenceCode,
+					contextCompany.getCompanyId());
+
+		if (commerceInventoryWarehouse == null) {
+			throw new NoSuchInventoryWarehouseException(
+				"Unable to find warehouse with external reference code " +
+					warehouseExternalReferenceCode);
+		}
+
+		return commerceInventoryWarehouse.getCommerceInventoryWarehouseId();
+	}
+
 	private ReplenishmentItem _toReplenishmentItem(
 			CommerceInventoryReplenishmentItem
 				commerceInventoryReplenishmentItem)
@@ -306,6 +342,13 @@ public class ReplenishmentItemResourceImpl
 	@Reference
 	private CommerceInventoryWarehouseItemService
 		_commerceInventoryWarehouseItemService;
+
+	@Reference
+	private CommerceInventoryWarehouseService
+		_commerceInventoryWarehouseService;
+
+	@Reference
+	private CPInstanceService _cpInstanceService;
 
 	@Reference
 	private DTOConverterRegistry _dtoConverterRegistry;

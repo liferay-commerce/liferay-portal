@@ -311,7 +311,7 @@ public class PriceListResourceImpl
 			_commercePriceListService.addOrUpdateCommercePriceList(
 				externalReferenceCode, commerceCatalog.getGroupId(),
 				catalogBaseCommercePriceListId,
-				GetterUtil.get(priceList.getParentPriceListId(), 0L),
+				_getParentCommercePriceListId(0, priceList),
 				GetterUtil.get(priceList.getCatalogBasePriceList(), false),
 				commerceCurrency.getCode(), displayDateConfig.getDay(),
 				displayDateConfig.getHour(), displayDateConfig.getMinute(),
@@ -450,6 +450,34 @@ public class PriceListResourceImpl
 
 		return _commerceCurrencyService.getOrAddEmptyCommerceCurrency(
 			currencyExternalReferenceCode, priceList.getCurrencyCode());
+	}
+
+	private long _getParentCommercePriceListId(
+			long defaultParentCommercePriceListId, PriceList priceList)
+		throws Exception {
+
+		String parentPriceListExternalReferenceCode =
+			priceList.getParentPriceListExternalReferenceCode();
+
+		if (Validator.isNull(parentPriceListExternalReferenceCode)) {
+			return GetterUtil.get(
+				priceList.getParentPriceListId(),
+				defaultParentCommercePriceListId);
+		}
+
+		CommercePriceList commercePriceList =
+			_commercePriceListService.
+				fetchCommercePriceListByExternalReferenceCode(
+					parentPriceListExternalReferenceCode,
+					contextCompany.getCompanyId());
+
+		if (commercePriceList == null) {
+			throw new NoSuchPriceListException(
+				"Unable to find price list with external reference code " +
+					parentPriceListExternalReferenceCode);
+		}
+
+		return commercePriceList.getCommercePriceListId();
 	}
 
 	private double _getPriceModifierPriority(
@@ -729,9 +757,8 @@ public class PriceListResourceImpl
 
 		commercePriceList = _commercePriceListService.updateCommercePriceList(
 			commercePriceList.getCommercePriceListId(),
-			GetterUtil.get(
-				priceList.getParentPriceListId(),
-				commercePriceList.getParentCommercePriceListId()),
+			_getParentCommercePriceListId(
+				commercePriceList.getParentCommercePriceListId(), priceList),
 			commercePriceList.isCatalogBasePriceList(),
 			commerceCurrency.getCode(), displayDateConfig.getDay(),
 			displayDateConfig.getHour(), displayDateConfig.getMinute(),

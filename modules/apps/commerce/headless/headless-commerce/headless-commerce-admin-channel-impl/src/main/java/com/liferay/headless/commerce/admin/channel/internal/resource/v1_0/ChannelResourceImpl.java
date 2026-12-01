@@ -25,13 +25,17 @@ import com.liferay.headless.commerce.admin.channel.internal.odata.entity.v1_0.Ch
 import com.liferay.headless.commerce.admin.channel.resource.v1_0.ChannelResource;
 import com.liferay.headless.commerce.core.helper.ServiceContextHelper;
 import com.liferay.headless.commerce.core.util.CommerceCurrencyUtil;
+import com.liferay.portal.kernel.exception.NoSuchGroupException;
 import com.liferay.portal.kernel.log.Log;
 import com.liferay.portal.kernel.log.LogFactoryUtil;
+import com.liferay.portal.kernel.model.Group;
 import com.liferay.portal.kernel.search.Field;
 import com.liferay.portal.kernel.search.Sort;
 import com.liferay.portal.kernel.search.filter.Filter;
+import com.liferay.portal.kernel.service.GroupService;
 import com.liferay.portal.kernel.util.GetterUtil;
 import com.liferay.portal.kernel.util.UnicodeProperties;
+import com.liferay.portal.kernel.util.Validator;
 import com.liferay.portal.odata.entity.EntityModel;
 import com.liferay.portal.vulcan.dto.converter.DTOConverter;
 import com.liferay.portal.vulcan.dto.converter.DefaultDTOConverterContext;
@@ -176,8 +180,7 @@ public class ChannelResourceImpl
 				channelId,
 				_getAccountEntryId(
 					channel, commerceChannel.getAccountEntryId()),
-				GetterUtil.getLong(
-					channel.getSiteGroupId(), commerceChannel.getSiteGroupId()),
+				_getSiteGroupId(channel, commerceChannel.getSiteGroupId()),
 				GetterUtil.getString(
 					channel.getName(), commerceChannel.getName()),
 				GetterUtil.getString(
@@ -225,8 +228,7 @@ public class ChannelResourceImpl
 				commerceChannel.getCommerceChannelId(),
 				_getAccountEntryId(
 					channel, commerceChannel.getAccountEntryId()),
-				GetterUtil.getLong(
-					channel.getSiteGroupId(), commerceChannel.getSiteGroupId()),
+				_getSiteGroupId(channel, commerceChannel.getSiteGroupId()),
 				GetterUtil.getString(
 					channel.getName(), commerceChannel.getName()),
 				GetterUtil.getString(
@@ -298,7 +300,7 @@ public class ChannelResourceImpl
 				channel.getExternalReferenceCode(),
 				_getAccountEntryId(
 					channel, AccountConstants.ACCOUNT_ENTRY_ID_DEFAULT),
-				GetterUtil.getLong(channel.getSiteGroupId()), channel.getName(),
+				_getSiteGroupId(channel, 0), channel.getName(),
 				channel.getType(), null, commerceCurrency.getCode(),
 				_serviceContextHelper.getServiceContext(contextUser)));
 	}
@@ -325,7 +327,7 @@ public class ChannelResourceImpl
 				channelId,
 				_getAccountEntryId(
 					channel, AccountConstants.ACCOUNT_ENTRY_ID_DEFAULT),
-				GetterUtil.getLong(channel.getSiteGroupId()), channel.getName(),
+				_getSiteGroupId(channel, 0), channel.getName(),
 				channel.getType(),
 				commerceChannel.getTypeSettingsUnicodeProperties(),
 				commerceCurrency.getCode(),
@@ -360,7 +362,7 @@ public class ChannelResourceImpl
 				externalReferenceCode,
 				_getAccountEntryId(
 					channel, AccountConstants.ACCOUNT_ENTRY_ID_DEFAULT),
-				GetterUtil.getLong(channel.getSiteGroupId()), channel.getName(),
+				_getSiteGroupId(channel, 0), channel.getName(),
 				channel.getType(), typeSettingsUnicodeProperties,
 				commerceCurrency.getCode(),
 				_serviceContextHelper.getServiceContext()));
@@ -397,6 +399,29 @@ public class ChannelResourceImpl
 		return defaultAccountEntryId;
 	}
 
+	private long _getSiteGroupId(Channel channel, long defaultSiteGroupId)
+		throws Exception {
+
+		String siteExternalReferenceCode =
+			channel.getSiteExternalReferenceCode();
+
+		if (Validator.isNull(siteExternalReferenceCode)) {
+			return GetterUtil.getLong(
+				channel.getSiteGroupId(), defaultSiteGroupId);
+		}
+
+		Group group = _groupService.fetchGroupByExternalReferenceCode(
+			siteExternalReferenceCode, contextCompany.getCompanyId());
+
+		if (group == null) {
+			throw new NoSuchGroupException(
+				"Unable to find site with external reference code " +
+					siteExternalReferenceCode);
+		}
+
+		return group.getGroupId();
+	}
+
 	private Channel _toChannel(CommerceChannel commerceChannel)
 		throws Exception {
 
@@ -430,6 +455,9 @@ public class ChannelResourceImpl
 
 	@Reference
 	private CommerceCurrencyLocalService _commerceCurrencyLocalService;
+
+	@Reference
+	private GroupService _groupService;
 
 	@Reference
 	private ServiceContextHelper _serviceContextHelper;

@@ -10,11 +10,17 @@ import com.liferay.commerce.constants.CommercePaymentEntryConstants;
 import com.liferay.commerce.currency.exception.NoSuchCurrencyException;
 import com.liferay.commerce.currency.model.CommerceCurrency;
 import com.liferay.commerce.currency.service.CommerceCurrencyLocalService;
+import com.liferay.commerce.exception.NoSuchOrderException;
+import com.liferay.commerce.model.CommerceOrder;
 import com.liferay.commerce.payment.constants.CommercePaymentEntryActionKeys;
 import com.liferay.commerce.payment.exception.NoSuchPaymentEntryException;
 import com.liferay.commerce.payment.gateway.CommercePaymentGateway;
 import com.liferay.commerce.payment.model.CommercePaymentEntry;
 import com.liferay.commerce.payment.service.CommercePaymentEntryService;
+import com.liferay.commerce.product.exception.NoSuchChannelException;
+import com.liferay.commerce.product.model.CommerceChannel;
+import com.liferay.commerce.product.service.CommerceChannelService;
+import com.liferay.commerce.service.CommerceOrderService;
 import com.liferay.headless.commerce.admin.payment.dto.v1_0.Payment;
 import com.liferay.headless.commerce.admin.payment.internal.odata.entity.v1_0.PaymentEntityModel;
 import com.liferay.headless.commerce.admin.payment.resource.v1_0.PaymentResource;
@@ -34,6 +40,7 @@ import com.liferay.portal.kernel.security.permission.resource.PortletResourcePer
 import com.liferay.portal.kernel.service.ClassNameLocalService;
 import com.liferay.portal.kernel.util.GetterUtil;
 import com.liferay.portal.kernel.util.HashMapBuilder;
+import com.liferay.portal.kernel.util.Validator;
 import com.liferay.portal.odata.entity.EntityModel;
 import com.liferay.portal.vulcan.dto.converter.DTOConverter;
 import com.liferay.portal.vulcan.dto.converter.DTOConverterRegistry;
@@ -52,6 +59,7 @@ import java.math.BigDecimal;
 import java.util.Collections;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Objects;
 
 import org.osgi.service.component.annotations.Component;
 import org.osgi.service.component.annotations.Reference;
@@ -363,11 +371,11 @@ public class PaymentResourceImpl extends BasePaymentResourceImpl {
 			GetterUtil.getLong(
 				_classNameLocalService.getClassNameId(
 					payment.getRelatedItemName())),
-			GetterUtil.getLong(payment.getRelatedItemId()),
-			GetterUtil.getLong(payment.getChannelId()), payment.getAmount(),
-			payment.getCallbackURL(), payment.getCancelURL(),
-			commerceCurrency.getCode(), payment.getErrorMessages(),
-			payment.getLanguageId(), payment.getComment(), payment.getPayload(),
+			_getRelatedItemId(payment), _getCommerceChannelId(0, payment),
+			payment.getAmount(), payment.getCallbackURL(),
+			payment.getCancelURL(), commerceCurrency.getCode(),
+			payment.getErrorMessages(), payment.getLanguageId(),
+			payment.getComment(), payment.getPayload(),
 			payment.getPaymentIntegrationKey(),
 			GetterUtil.getInteger(payment.getPaymentStatus()),
 			GetterUtil.getInteger(
@@ -410,6 +418,80 @@ public class PaymentResourceImpl extends BasePaymentResourceImpl {
 		).build();
 	}
 
+	private long _getCommerceChannelId(
+			long defaultCommerceChannelId, Payment payment)
+		throws Exception {
+
+		String channelExternalReferenceCode =
+			payment.getChannelExternalReferenceCode();
+
+		if (Validator.isNull(channelExternalReferenceCode)) {
+			return GetterUtil.getLong(
+				payment.getChannelId(), defaultCommerceChannelId);
+		}
+
+		CommerceChannel commerceChannel =
+			_commerceChannelService.fetchCommerceChannelByExternalReferenceCode(
+				channelExternalReferenceCode, contextCompany.getCompanyId());
+
+		if (commerceChannel == null) {
+			throw new NoSuchChannelException(
+				"Unable to find channel with external reference code " +
+					channelExternalReferenceCode);
+		}
+
+		return commerceChannel.getCommerceChannelId();
+	}
+
+	private long _getRelatedItemId(Payment payment) throws Exception {
+		String relatedItemExternalReferenceCode =
+			payment.getRelatedItemExternalReferenceCode();
+
+		if (Validator.isNull(relatedItemExternalReferenceCode)) {
+			return GetterUtil.getLong(payment.getRelatedItemId());
+		}
+
+		if (Objects.equals(
+				payment.getRelatedItemName(), CommerceOrder.class.getName())) {
+
+			CommerceOrder commerceOrder =
+				_commerceOrderService.fetchCommerceOrderByExternalReferenceCode(
+					relatedItemExternalReferenceCode,
+					contextCompany.getCompanyId());
+
+			if (commerceOrder == null) {
+				throw new NoSuchOrderException(
+					"Unable to find order with external reference code " +
+						relatedItemExternalReferenceCode);
+			}
+
+			return commerceOrder.getCommerceOrderId();
+		}
+
+		if (Objects.equals(
+				payment.getRelatedItemName(),
+				CommercePaymentEntry.class.getName())) {
+
+			CommercePaymentEntry commercePaymentEntry =
+				_commercePaymentEntryService.
+					fetchCommercePaymentEntryByExternalReferenceCode(
+						relatedItemExternalReferenceCode,
+						contextCompany.getCompanyId());
+
+			if (commercePaymentEntry == null) {
+				throw new NoSuchPaymentEntryException(
+					"Unable to find payment with external reference code " +
+						relatedItemExternalReferenceCode);
+			}
+
+			return commercePaymentEntry.getCommercePaymentEntryId();
+		}
+
+		throw new IllegalArgumentException(
+			"Unable to resolve a related item of type " +
+				payment.getRelatedItemName() + " by external reference code");
+	}
+
 	private Payment _toPayment(
 			long commercePaymentEntryId, Locale locale,
 			boolean acceptAllLanguages, User contextUser,
@@ -448,9 +530,8 @@ public class PaymentResourceImpl extends BasePaymentResourceImpl {
 				payment.getExternalReferenceCode(),
 				commercePaymentEntry.getExternalReferenceCode()),
 			commercePaymentEntry.getCommercePaymentEntryId(),
-			GetterUtil.getLong(
-				payment.getChannelId(),
-				commercePaymentEntry.getCommerceChannelId()),
+			_getCommerceChannelId(
+				commercePaymentEntry.getCommerceChannelId(), payment),
 			(BigDecimal)GetterUtil.getNumber(
 				payment.getAmount(), commercePaymentEntry.getAmount()),
 			GetterUtil.getString(
@@ -498,7 +579,13 @@ public class PaymentResourceImpl extends BasePaymentResourceImpl {
 	private ClassNameLocalService _classNameLocalService;
 
 	@Reference
+	private CommerceChannelService _commerceChannelService;
+
+	@Reference
 	private CommerceCurrencyLocalService _commerceCurrencyLocalService;
+
+	@Reference
+	private CommerceOrderService _commerceOrderService;
 
 	@Reference(
 		target = "(model.class.name=com.liferay.commerce.payment.model.CommercePaymentEntry)"
