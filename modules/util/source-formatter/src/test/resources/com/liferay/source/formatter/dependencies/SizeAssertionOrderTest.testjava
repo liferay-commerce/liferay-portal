@@ -1,0 +1,204 @@
+/**
+ * SPDX-FileCopyrightText: (c) 2026 Liferay, Inc. https://liferay.com
+ * SPDX-License-Identifier: LGPL-2.1-or-later OR LicenseRef-Liferay-DXP-EULA-2.0.0-2023-06
+ */
+
+package com.liferay.source.formatter.dependencies;
+
+import java.io.File;
+
+import java.util.Collections;
+import java.util.List;
+import java.util.Map;
+import java.util.logging.LogRecord;
+
+import junit.framework.TestCase;
+
+import org.junit.Assert;
+
+/**
+ * @author Alan Huang
+ */
+public class SizeAssertionOrderTest extends TestCase {
+
+	public void method1(List<String> names) {
+		Assert.assertEquals(names.toString(), 1, names.size());
+
+		String name = names.get(0);
+
+		names.add(name + "2");
+
+		Assert.assertEquals("alpha", name);
+	}
+
+	public void method2(File[] files, boolean indexed) {
+		Assert.assertEquals(files.toString(), 2, files.length);
+
+		File file = files[0];
+
+		Assert.assertEquals("alpha", file.getName());
+
+		_assertFile(files[1], "beta");
+
+		Assert.assertTrue(indexed);
+	}
+
+	public void method3(Map<String, Object> actions) {
+		Assert.assertEquals(actions.toString(), 2, actions.size());
+		Assert.assertTrue(actions.containsKey("delete"));
+		Assert.assertTrue(actions.containsKey("get"));
+	}
+
+	public void method4(String[] expectedValues, List<String> values) {
+		Assert.assertEquals(
+			values.toString(), expectedValues.length, values.size());
+
+		String value = values.get(0);
+
+		Assert.assertEquals(expectedValues[0], value);
+	}
+
+	public void method5(List<String> allFilters, List<String> assigneeFilters) {
+		List<String> filters = allFilters;
+
+		Assert.assertEquals(filters.toString(), 2, filters.size());
+
+		Assert.assertEquals("assignee", filters.get(0));
+		Assert.assertEquals("state", filters.get(1));
+
+		filters = assigneeFilters;
+
+		Assert.assertEquals(filters.toString(), 1, filters.size());
+
+		Assert.assertEquals("assignee", filters.get(0));
+	}
+
+	public void method6(String[] includeAndOverrides) {
+		Assert.assertEquals(
+			"a.properties",
+			includeAndOverrides[includeAndOverrides.length - 2]);
+		Assert.assertEquals(
+			"b.properties",
+			includeAndOverrides[includeAndOverrides.length - 1]);
+	}
+
+	public void method7(List<String[]> mappingTypes) {
+		Assert.assertEquals(mappingTypes.toString(), 1, mappingTypes.size());
+
+		String[] subtypes = mappingTypes.get(0);
+
+		Assert.assertEquals(subtypes.toString(), 1, subtypes.length);
+
+		String subtype = subtypes[0];
+
+		Assert.assertEquals("label", subtype);
+	}
+
+	public void method8(
+		boolean featureFlagEnabled, List<String> primaryDropdownItems) {
+
+		if (featureFlagEnabled) {
+			Assert.assertEquals(
+				primaryDropdownItems.toString(), 2,
+				primaryDropdownItems.size());
+
+			String primaryDropdownItem = primaryDropdownItems.get(1);
+
+			Assert.assertEquals("deprecated", primaryDropdownItem);
+		}
+		else {
+			Assert.assertEquals(
+				primaryDropdownItems.toString(), 1,
+				primaryDropdownItems.size());
+		}
+	}
+
+	public void method9(List<String> roles) {
+		String role = roles.get(0);
+
+		Assert.assertEquals("Administrator", role);
+
+		Assert.assertEquals(roles.toString(), 1, roles.size());
+	}
+
+	public void method10(List<String> tags) {
+		Assert.assertEquals(tags.toString(), 1, tags.size());
+
+		String tag = tags.get(0);
+
+		Assert.assertEquals("alpha", tag);
+
+		if (tags.contains(tag) && !tags.isEmpty()) {
+			Assert.assertNotNull(tag);
+		}
+	}
+
+	public void method11(List<LogRecord> logRecords) {
+		LogRecord logRecord = logRecords.get(0);
+
+		Throwable throwable = logRecord.getThrown();
+
+		Assert.assertEquals("No file entry exists", throwable.getMessage());
+
+		Assert.assertEquals(logRecords.toString(), 1, logRecords.size());
+
+		Assert.assertSame(IllegalArgumentException.class, throwable.getClass());
+	}
+
+	public void method12(List<String> expectedValues, List<String> values) {
+		Assert.assertEquals(values.toString(), 1, values.size());
+
+		String value = values.get(0);
+
+		Assert.assertEquals("alpha", value);
+
+		Assert.assertEquals(expectedValues, values);
+	}
+
+	public void method13(String guestRole, List<String> roles) {
+		String role = guestRole;
+
+		Assert.assertEquals("Guest", role);
+
+		role = roles.get(0);
+
+		Assert.assertEquals(roles.toString(), 1, roles.size());
+
+		Assert.assertEquals("Administrator", role);
+	}
+
+	public void method14(Map<String, String> map) {
+		Map<String, String> headers = Collections.unmodifiableMap(map);
+
+		Assert.assertEquals(headers.toString(), 1, headers.size());
+		Assert.assertEquals("alpha", headers.get("name1"));
+
+		map.put("name2", "beta");
+
+		Assert.assertEquals("beta", headers.get("name2"));
+	}
+
+	public void method15(List<String> filters) {
+		Assert.assertEquals(filters.toString(), 2, filters.size());
+
+		Assert.assertEquals("assignee", filters.get(0));
+		Assert.assertEquals("state", filters.get(1));
+
+		filters.add("priority");
+
+		Assert.assertEquals(filters.toString(), 3, filters.size());
+
+		Assert.assertEquals("priority", filters.get(2));
+	}
+
+	protected String method16(List<String> items) {
+		Assert.assertEquals(items.toString(), 1, items.size());
+
+		return items.get(0);
+	}
+
+	private void _assertFile(File file, String name) {
+		Assert.assertEquals(name, file.getName());
+	}
+
+}

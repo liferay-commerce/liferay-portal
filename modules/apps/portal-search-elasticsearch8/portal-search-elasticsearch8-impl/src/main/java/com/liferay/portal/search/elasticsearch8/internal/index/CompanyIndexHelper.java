@@ -12,6 +12,8 @@ import co.elastic.clients.elasticsearch.indices.CreateIndexResponse;
 import co.elastic.clients.elasticsearch.indices.DeleteIndexRequest;
 import co.elastic.clients.elasticsearch.indices.ElasticsearchIndicesClient;
 import co.elastic.clients.elasticsearch.indices.ExistsRequest;
+import co.elastic.clients.elasticsearch.indices.GetAliasRequest;
+import co.elastic.clients.elasticsearch.indices.GetAliasResponse;
 import co.elastic.clients.elasticsearch.indices.IndexSettings;
 import co.elastic.clients.elasticsearch.indices.OpenRequest;
 import co.elastic.clients.elasticsearch.indices.PutIndicesSettingsRequest;
@@ -30,7 +32,7 @@ import com.liferay.portal.kernel.log.Log;
 import com.liferay.portal.kernel.log.LogFactoryUtil;
 import com.liferay.portal.kernel.model.CompanyConstants;
 import com.liferay.portal.kernel.service.CompanyLocalService;
-import com.liferay.portal.kernel.util.PortalRunMode;
+import com.liferay.portal.kernel.util.ListUtil;
 import com.liferay.portal.kernel.util.SetUtil;
 import com.liferay.portal.kernel.util.Validator;
 import com.liferay.portal.search.elasticsearch8.internal.configuration.ElasticsearchConfigurationWrapper;
@@ -51,6 +53,7 @@ import jakarta.json.spi.JsonProvider;
 
 import java.io.IOException;
 
+import java.util.List;
 import java.util.function.Consumer;
 
 import org.osgi.framework.BundleContext;
@@ -133,6 +136,29 @@ public class CompanyIndexHelper {
 		catch (Exception exception) {
 			throw new RuntimeException(exception);
 		}
+	}
+
+	public String fetchIndexName(
+			long companyId,
+			ElasticsearchIndicesClient elasticsearchIndicesClient)
+		throws IOException {
+
+		GetAliasResponse getAliasResponse = elasticsearchIndicesClient.getAlias(
+			GetAliasRequest.of(
+				getAliasRequest -> getAliasRequest.ignoreUnavailable(
+					true
+				).index(
+					getIndexName(companyId)
+				)));
+
+		List<String> indexNames = ListUtil.fromMapKeys(
+			getAliasResponse.result());
+
+		if (indexNames.isEmpty()) {
+			return null;
+		}
+
+		return indexNames.get(0);
 	}
 
 	public String getIndexName(long companyId) {
@@ -345,17 +371,6 @@ public class CompanyIndexHelper {
 				getClass(), IndexSettingsConstants.INDEX_SETTINGS_FILE_NAME));
 	}
 
-	private void _loadTestModeSettings(SettingsHelper settingsHelper) {
-		if (!PortalRunMode.isTestMode()) {
-			return;
-		}
-
-		settingsHelper.put("index.refresh_interval", "1ms");
-		settingsHelper.put("index.search.slowlog.threshold.fetch.warn", "-1");
-		settingsHelper.put("index.search.slowlog.threshold.query.warn", "-1");
-		settingsHelper.put("index.translog.sync_interval", "100ms");
-	}
-
 	private <T> ServiceTrackerList<T> _openServiceTrackerList(
 		BundleContext bundleContext, Class<T> clazz, Consumer<T> consumer) {
 
@@ -512,8 +527,6 @@ public class CompanyIndexHelper {
 		SettingsHelper settingsHelper = new SettingsHelper();
 
 		_loadDefaultSettings(settingsHelper);
-
-		_loadTestModeSettings(settingsHelper);
 
 		_loadAdditionalSettings(companyId, settingsHelper, true);
 

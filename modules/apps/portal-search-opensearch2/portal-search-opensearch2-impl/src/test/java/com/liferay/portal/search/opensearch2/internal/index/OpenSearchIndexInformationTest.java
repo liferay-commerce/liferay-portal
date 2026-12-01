@@ -62,7 +62,7 @@ public class OpenSearchIndexInformationTest extends BaseOpenSearchTestCase {
 	}
 
 	@After
-	public void tearDown() {
+	public void tearDown() throws Exception {
 		_indexFactoryFixture.deleteIndices();
 
 		_indexFactoryFixture.tearDown();
@@ -83,13 +83,11 @@ public class OpenSearchIndexInformationTest extends BaseOpenSearchTestCase {
 	public void testGetFieldMappings() throws Exception {
 		_indexFactoryFixture.createIndices();
 
-		JSONObject fieldMappingsJSONObject = _jsonFactory.createJSONObject(
-			_openSearchIndexInformation.getFieldMappings(
-				_indexFactoryFixture.getIndexName()));
-
 		AssertUtils.assertEquals(
 			"", _loadJSONObject(testName.getMethodName()),
-			fieldMappingsJSONObject);
+			_jsonFactory.createJSONObject(
+				_openSearchIndexInformation.getFieldMappings(
+					_indexFactoryFixture.getIndexName())));
 	}
 
 	@Test
@@ -149,7 +147,7 @@ public class OpenSearchIndexInformationTest extends BaseOpenSearchTestCase {
 	}
 
 	@Test
-	public void testGetIndexName() throws Exception {
+	public void testGetIndexNames() throws Exception {
 		_indexFactoryFixture.createIndices();
 
 		Assert.assertTrue(

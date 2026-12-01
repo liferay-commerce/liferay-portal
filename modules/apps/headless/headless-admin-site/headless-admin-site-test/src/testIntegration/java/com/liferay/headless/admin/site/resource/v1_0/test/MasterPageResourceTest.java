@@ -49,6 +49,7 @@ import com.liferay.portal.kernel.model.LayoutSetPrototype;
 import com.liferay.portal.kernel.model.Role;
 import com.liferay.portal.kernel.model.RoleConstants;
 import com.liferay.portal.kernel.model.User;
+import com.liferay.portal.kernel.portlet.bridges.mvc.MVCActionCommand;
 import com.liferay.portal.kernel.portletfilerepository.PortletFileRepository;
 import com.liferay.portal.kernel.portletfilerepository.PortletFileRepositoryUtil;
 import com.liferay.portal.kernel.repository.model.FileEntry;
@@ -56,6 +57,7 @@ import com.liferay.portal.kernel.security.permission.ActionKeys;
 import com.liferay.portal.kernel.service.GroupLocalService;
 import com.liferay.portal.kernel.service.LayoutLocalService;
 import com.liferay.portal.kernel.service.ServiceContext;
+import com.liferay.portal.kernel.test.ReflectionTestUtil;
 import com.liferay.portal.kernel.test.TestInfo;
 import com.liferay.portal.kernel.test.rule.AggregateTestRule;
 import com.liferay.portal.kernel.test.util.FeatureFlagTestUtil;
@@ -309,6 +311,8 @@ public class MasterPageResourceTest extends BaseMasterPageResourceTestCase {
 			"NOT_FOUND", null,
 			() -> masterPageResource.getSiteMasterPage(
 				testGroup.getExternalReferenceCode(), externalReferenceCode));
+
+		_testGetSiteMasterPageStatus();
 
 		_enableLocalStaging();
 
@@ -1006,15 +1010,15 @@ public class MasterPageResourceTest extends BaseMasterPageResourceTestCase {
 		PageExperience[] pageExperiences =
 			contentPageSpecification.getPageExperiences();
 
-		Assert.assertEquals(
-			Arrays.toString(pageExperiences), 1, pageExperiences.length);
-
 		PageExperience pageExperience = pageExperiences[0];
 
 		PageElement[] pageElements = pageExperience.getPageElements();
 
 		Assert.assertEquals(
 			Arrays.toString(pageElements), count, pageElements.length);
+
+		Assert.assertEquals(
+			Arrays.toString(pageExperiences), 1, pageExperiences.length);
 	}
 
 	private void _assertPageElements(
@@ -1040,15 +1044,15 @@ public class MasterPageResourceTest extends BaseMasterPageResourceTestCase {
 		int expectedPublishedLayoutPageElementsCount,
 		PageSpecification[] pageSpecifications) {
 
-		Assert.assertEquals(
-			Arrays.toString(pageSpecifications), 2, pageSpecifications.length);
-
 		_assertContentPageSpecificationPageElements(
 			(ContentPageSpecification)pageSpecifications[0],
 			expectedPublishedLayoutPageElementsCount);
 		_assertContentPageSpecificationPageElements(
 			(ContentPageSpecification)pageSpecifications[1],
 			expectedDraftLayoutPageElementsCount);
+
+		Assert.assertEquals(
+			Arrays.toString(pageSpecifications), 2, pageSpecifications.length);
 	}
 
 	private void _assertPageSpecifications(
@@ -1117,6 +1121,16 @@ public class MasterPageResourceTest extends BaseMasterPageResourceTestCase {
 		Assert.assertEquals(
 			stagingGroupFileEntry.getFileEntryId(),
 			layoutPageTemplateEntry.getPreviewFileEntryId());
+	}
+
+	private void _assertStatus(MasterPage masterPage, MasterPage.Status status)
+		throws Exception {
+
+		MasterPage getMasterPage = masterPageResource.getSiteMasterPage(
+			testGroup.getExternalReferenceCode(),
+			masterPage.getExternalReferenceCode());
+
+		Assert.assertEquals(status, getMasterPage.getStatus());
 	}
 
 	private void _assertThumbnailFileEntryId(
@@ -1641,6 +1655,44 @@ public class MasterPageResourceTest extends BaseMasterPageResourceTestCase {
 		assertValid(getMasterPage);
 	}
 
+	private void _testGetSiteMasterPageStatus() throws Exception {
+		MasterPage masterPage = testPostSiteMasterPage_addMasterPage(
+			randomMasterPage());
+
+		_assertStatus(masterPage, MasterPage.Status.DRAFT);
+
+		LayoutPageTemplateEntry layoutPageTemplateEntry =
+			_layoutPageTemplateEntryLocalService.
+				getLayoutPageTemplateEntryByExternalReferenceCode(
+					masterPage.getExternalReferenceCode(),
+					testGroup.getGroupId());
+
+		Layout layout = _layoutLocalService.getLayout(
+			layoutPageTemplateEntry.getPlid());
+
+		ReflectionTestUtil.invoke(
+			_mvcActionCommand, "_publishLayoutPageTemplateEntry",
+			new Class<?>[] {Layout.class, Layout.class, long.class},
+			layout.fetchDraftLayout(), layout, TestPropsValues.getUserId());
+
+		_assertStatus(masterPage, MasterPage.Status.APPROVED);
+
+		Layout draftLayout = layout.fetchDraftLayout();
+
+		draftLayout.setStatus(WorkflowConstants.STATUS_DRAFT);
+
+		_layoutLocalService.updateLayout(draftLayout);
+
+		_assertStatus(masterPage, MasterPage.Status.DRAFT);
+
+		ReflectionTestUtil.invoke(
+			_mvcActionCommand, "_publishLayoutPageTemplateEntry",
+			new Class<?>[] {Layout.class, Layout.class, long.class},
+			layout.fetchDraftLayout(), layout, TestPropsValues.getUserId());
+
+		_assertStatus(masterPage, MasterPage.Status.APPROVED);
+	}
+
 	private void _testGetSiteMasterPageWithNestedFields(MasterPage masterPage)
 		throws Exception {
 
@@ -1728,10 +1780,6 @@ public class MasterPageResourceTest extends BaseMasterPageResourceTestCase {
 
 			List<LogEntry> logEntries = logCapture.getLogEntries();
 
-			Assert.assertEquals(
-				logEntries.toString(), missingFragmentEntryLinkIds.length,
-				logEntries.size());
-
 			for (int i = 0; i < missingFragmentEntryLinkIds.length; i++) {
 				LogEntry logEntry = logEntries.get(i);
 
@@ -1740,6 +1788,10 @@ public class MasterPageResourceTest extends BaseMasterPageResourceTestCase {
 						missingFragmentEntryLinkIds[i],
 					logEntry.getMessage());
 			}
+
+			Assert.assertEquals(
+				logEntries.toString(), missingFragmentEntryLinkIds.length,
+				logEntries.size());
 		}
 	}
 
@@ -2967,6 +3019,11 @@ public class MasterPageResourceTest extends BaseMasterPageResourceTestCase {
 	@Inject
 	private LayoutPageTemplateEntryLocalService
 		_layoutPageTemplateEntryLocalService;
+
+	@Inject(
+		filter = "mvc.command.name=/layout_content_page_editor/publish_layout_page_template_entry"
+	)
+	private MVCActionCommand _mvcActionCommand;
 
 	@Inject
 	private PortletFileRepository _portletFileRepository;

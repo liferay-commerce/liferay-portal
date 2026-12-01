@@ -36,6 +36,10 @@ public class ResourceActionsUtil {
 		return _resourceActions.getAction(locale, action);
 	}
 
+	public static String getCompositeModelMainName(String compositeModelName) {
+		return _resourceActions.getCompositeModelMainName(compositeModelName);
+	}
+
 	public static String getCompositeModelName(String... classNames) {
 		return _resourceActions.getCompositeModelName(classNames);
 	}

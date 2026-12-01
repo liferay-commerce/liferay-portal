@@ -64,7 +64,7 @@ public class LayoutPermissionImpl implements LayoutPermission {
 				permissionChecker, layout, checkViewableGroup, actionId)) {
 
 			throw new PrincipalException.MustHavePermission(
-				permissionChecker, Layout.class.getName(), layout.getLayoutId(),
+				permissionChecker, Layout.class.getName(), layout.getPlid(),
 				actionId);
 		}
 	}
@@ -76,7 +76,7 @@ public class LayoutPermissionImpl implements LayoutPermission {
 
 		if (!contains(permissionChecker, layout, actionId)) {
 			throw new PrincipalException.MustHavePermission(
-				permissionChecker, Layout.class.getName(), layout.getLayoutId(),
+				permissionChecker, Layout.class.getName(), layout.getPlid(),
 				actionId);
 		}
 	}
@@ -87,13 +87,10 @@ public class LayoutPermissionImpl implements LayoutPermission {
 			boolean privateLayout, long layoutId, String actionId)
 		throws PortalException {
 
-		if (!contains(
-				permissionChecker, groupId, privateLayout, layoutId,
-				actionId)) {
-
-			throw new PrincipalException.MustHavePermission(
-				permissionChecker, Layout.class.getName(), layoutId, actionId);
-		}
+		check(
+			permissionChecker,
+			LayoutLocalServiceUtil.getLayout(groupId, privateLayout, layoutId),
+			actionId);
 	}
 
 	@Override

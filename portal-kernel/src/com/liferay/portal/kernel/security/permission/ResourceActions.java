@@ -32,6 +32,8 @@ public interface ResourceActions {
 
 	public String getAction(Locale locale, String action);
 
+	public String getCompositeModelMainName(String compositeModelName);
+
 	public String getCompositeModelName(String... classNames);
 
 	public String getCompositeModelNameSeparator();

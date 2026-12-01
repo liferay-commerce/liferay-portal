@@ -108,7 +108,7 @@ public class LaunchSetScheduledPublishMessageListenerTest {
 
 		String title = RandomTestUtil.randomString();
 
-		_updateLaunchDraft(
+		_updateLaunchSetDraft(
 			_addLaunchEntryObjectEntry(
 				JournalArticle.class.getName(),
 				_journalArticle.getResourcePrimKey(),
@@ -208,13 +208,13 @@ public class LaunchSetScheduledPublishMessageListenerTest {
 			_getBackgroundTasks(),
 			Comparator.comparingLong(BackgroundTask::getBackgroundTaskId));
 
-		Assert.assertEquals(
-			backgroundTasks.toString(), expectedCount, backgroundTasks.size());
-
 		BackgroundTask backgroundTask = backgroundTasks.get(
 			backgroundTasks.size() - 1);
 
 		Assert.assertEquals(expectedStatus, backgroundTask.getStatus());
+
+		Assert.assertEquals(
+			backgroundTasks.toString(), expectedCount, backgroundTasks.size());
 	}
 
 	private void _assertStatus(int expectedStatus) throws Exception {
@@ -294,25 +294,25 @@ public class LaunchSetScheduledPublishMessageListenerTest {
 
 			List<LogEntry> logEntries = logCapture.getLogEntries();
 
-			Assert.assertEquals(logEntries.toString(), 1, logEntries.size());
-
 			LogEntry logEntry = logEntries.get(0);
 
 			Assert.assertEquals(
 				"Unable to publish launch set " +
 					_launchSetObjectEntry.getObjectEntryId(),
 				logEntry.getMessage());
+
+			Assert.assertEquals(logEntries.toString(), 1, logEntries.size());
 		}
 	}
 
-	private void _updateLaunchDraft(
+	private void _updateLaunchSetDraft(
 			ObjectEntry launchEntryObjectEntry, String title)
 		throws Exception {
 
 		ObjectEntry objectEntry = _objectEntryLocalService.getObjectEntry(
 			launchEntryObjectEntry.getObjectEntryId());
 
-		JournalArticle launchDraftJournalArticle =
+		JournalArticle launchSetDraftJournalArticle =
 			_journalArticleLocalService.getLatestArticle(
 				MapUtil.getLong(objectEntry.getValues(), "draftId"),
 				WorkflowConstants.STATUS_ANY, false);
@@ -324,16 +324,17 @@ public class LaunchSetScheduledPublishMessageListenerTest {
 		serviceContext.setWorkflowAction(WorkflowConstants.ACTION_SAVE_DRAFT);
 
 		_journalArticleLocalService.updateArticle(
-			TestPropsValues.getUserId(), launchDraftJournalArticle.getGroupId(),
-			launchDraftJournalArticle.getFolderId(),
-			launchDraftJournalArticle.getArticleId(),
-			launchDraftJournalArticle.getVersion(),
+			TestPropsValues.getUserId(),
+			launchSetDraftJournalArticle.getGroupId(),
+			launchSetDraftJournalArticle.getFolderId(),
+			launchSetDraftJournalArticle.getArticleId(),
+			launchSetDraftJournalArticle.getVersion(),
 			HashMapBuilder.put(
 				LocaleUtil.getSiteDefault(), title
 			).build(),
-			launchDraftJournalArticle.getDescriptionMap(),
-			launchDraftJournalArticle.getContent(),
-			launchDraftJournalArticle.getLayoutUuid(), serviceContext);
+			launchSetDraftJournalArticle.getDescriptionMap(),
+			launchSetDraftJournalArticle.getContent(),
+			launchSetDraftJournalArticle.getLayoutUuid(), serviceContext);
 	}
 
 	private void _updateStatus(int status) throws Exception {

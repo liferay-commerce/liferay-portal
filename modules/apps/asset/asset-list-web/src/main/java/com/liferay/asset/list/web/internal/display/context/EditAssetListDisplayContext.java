@@ -31,8 +31,9 @@ import com.liferay.asset.list.web.internal.util.AssetListTypePropertiesUtil;
 import com.liferay.asset.list.web.internal.util.AudienceVariationUtil;
 import com.liferay.asset.tags.item.selector.AssetTagsItemSelectorCriterion;
 import com.liferay.asset.tags.item.selector.AssetTagsItemSelectorReturnType;
-import com.liferay.asset.util.AssetRendererFactoryClassProvider;
+import com.liferay.asset.util.AssetRendererFactoryClassProviderUtil;
 import com.liferay.asset.util.comparator.AssetRendererFactoryTypeNameComparator;
+import com.liferay.audiences.constants.AudiencesPortletKeys;
 import com.liferay.audiences.model.AudiencesEntry;
 import com.liferay.audiences.service.AudiencesEntryLocalServiceUtil;
 import com.liferay.depot.constants.DepotConstants;
@@ -49,6 +50,7 @@ import com.liferay.petra.string.StringPool;
 import com.liferay.portal.kernel.dao.orm.QueryUtil;
 import com.liferay.portal.kernel.dao.search.SearchContainer;
 import com.liferay.portal.kernel.exception.PortalException;
+import com.liferay.portal.kernel.feature.flag.FeatureFlagManagerUtil;
 import com.liferay.portal.kernel.json.JSONArray;
 import com.liferay.portal.kernel.json.JSONFactoryUtil;
 import com.liferay.portal.kernel.json.JSONObject;
@@ -56,6 +58,7 @@ import com.liferay.portal.kernel.json.JSONUtil;
 import com.liferay.portal.kernel.log.Log;
 import com.liferay.portal.kernel.log.LogFactoryUtil;
 import com.liferay.portal.kernel.model.Company;
+import com.liferay.portal.kernel.model.CompanyConstants;
 import com.liferay.portal.kernel.model.Group;
 import com.liferay.portal.kernel.model.GroupConstants;
 import com.liferay.portal.kernel.module.configuration.ConfigurationException;
@@ -72,7 +75,6 @@ import com.liferay.portal.kernel.util.ArrayUtil;
 import com.liferay.portal.kernel.util.GetterUtil;
 import com.liferay.portal.kernel.util.HashMapBuilder;
 import com.liferay.portal.kernel.util.ListUtil;
-import com.liferay.portal.kernel.util.OrderByComparatorFactoryUtil;
 import com.liferay.portal.kernel.util.ParamUtil;
 import com.liferay.portal.kernel.util.PortalUtil;
 import com.liferay.portal.kernel.util.PropertiesParamUtil;
@@ -115,7 +117,6 @@ import java.util.Set;
 public class EditAssetListDisplayContext {
 
 	public EditAssetListDisplayContext(
-		AssetRendererFactoryClassProvider assetRendererFactoryClassProvider,
 		InfoSearchClassMapperRegistry infoSearchClassMapperRegistry,
 		ItemSelector itemSelector,
 		ObjectDefinitionLocalService objectDefinitionLocalService,
@@ -123,7 +124,6 @@ public class EditAssetListDisplayContext {
 		SegmentsConfigurationProvider segmentsConfigurationProvider,
 		UnicodeProperties unicodeProperties) {
 
-		_assetRendererFactoryClassProvider = assetRendererFactoryClassProvider;
 		_infoSearchClassMapperRegistry = infoSearchClassMapperRegistry;
 		_itemSelector = itemSelector;
 		_objectDefinitionLocalService = objectDefinitionLocalService;
@@ -276,9 +276,6 @@ public class EditAssetListDisplayContext {
 	public Map<String, Object> getAudienceVariationsData()
 		throws PortalException {
 
-		List<AssetListEntryAudienceEntryRel> assetListEntryAudienceEntryRels =
-			_getAssetListEntryAudienceEntryRels();
-
 		return HashMapBuilder.<String, Object>put(
 			"addVariationURL",
 			() -> PortletURLBuilder.create(
@@ -296,7 +293,15 @@ public class EditAssetListDisplayContext {
 		).put(
 			"assetListEntryValid", _isAssetListEntryValid()
 		).put(
-			"audiences", () -> _getAudiences(assetListEntryAudienceEntryRels)
+			"audiences",
+			() -> AudienceVariationUtil.getAudiences(getAssetListEntry())
+		).put(
+			"createAudienceURL",
+			() -> PortletURLBuilder.create(
+				PortalUtil.getControlPanelPortletURL(
+					_httpServletRequest, AudiencesPortletKeys.AUDIENCES,
+					PortletRequest.RENDER_PHASE)
+			).buildString()
 		).put(
 			"defaultVariation",
 			() -> JSONUtil.put(
@@ -312,6 +317,10 @@ public class EditAssetListDisplayContext {
 					_themeDisplay.getLocale())
 			)
 		).put(
+			"deprecatedVariations", () -> _getDeprecatedVariations()
+		).put(
+			"getAvailableAudiencesURL", _getAvailableAudiencesURL()
+		).put(
 			"updateVariationsPriorityURL",
 			() -> PortletURLBuilder.create(
 				PortalUtil.getControlPanelPortletURL(
@@ -324,7 +333,7 @@ public class EditAssetListDisplayContext {
 		).put(
 			"variations",
 			_getAssetListEntryAudienceEntryRelJSONArray(
-				assetListEntryAudienceEntryRels)
+				_getAssetListEntryAudienceEntryRels())
 		).build();
 	}
 
@@ -423,7 +432,8 @@ public class EditAssetListDisplayContext {
 
 	public String getClassName(AssetRendererFactory<?> assetRendererFactory) {
 		Class<? extends AssetRendererFactory<?>> clazz =
-			_assetRendererFactoryClassProvider.getClass(assetRendererFactory);
+			AssetRendererFactoryClassProviderUtil.getClass(
+				assetRendererFactory);
 
 		String className = clazz.getName();
 
@@ -1165,6 +1175,17 @@ public class EditAssetListDisplayContext {
 		}
 	}
 
+	public boolean isSegmentsEntryDeprecated(long segmentsEntryId) {
+		if ((segmentsEntryId == SegmentsEntryConstants.ID_DEFAULT) ||
+			!FeatureFlagManagerUtil.isEnabled(
+				CompanyConstants.SYSTEM, "LPD-78863")) {
+
+			return false;
+		}
+
+		return true;
+	}
+
 	public boolean isSubtypeFieldsFilterEnabled() {
 		if (_subtypeFieldsFilterEnabled != null) {
 			return _subtypeFieldsFilterEnabled;
@@ -1315,6 +1336,10 @@ public class EditAssetListDisplayContext {
 				_getDeleteAssetListEntryVariationURL(
 					liferayPortletResponse, assetListEntrySegmentsEntryRel)
 			).put(
+				"deprecated",
+				isSegmentsEntryDeprecated(
+					assetListEntrySegmentsEntryRel.getSegmentsEntryId())
+			).put(
 				"editAssetListEntryURL",
 				PortletURLBuilder.createRenderURL(
 					liferayPortletResponse
@@ -1370,53 +1395,6 @@ public class EditAssetListDisplayContext {
 			});
 	}
 
-	private List<Map<String, Object>> _getAudiences(
-			List<AssetListEntryAudienceEntryRel>
-				assetListEntryAudienceEntryRels)
-		throws PortalException {
-
-		AssetListEntry assetListEntry = getAssetListEntry();
-
-		Group group = GroupLocalServiceUtil.getGroup(
-			assetListEntry.getGroupId());
-
-		if (group.isStagingGroup()) {
-			group = group.getLiveGroup();
-		}
-
-		String groupERC = group.getExternalReferenceCode();
-
-		List<String> audienceEntryERCs = TransformUtil.transform(
-			assetListEntryAudienceEntryRels,
-			AssetListEntryAudienceEntryRel::getAudienceEntryERC);
-
-		return TransformUtil.transform(
-			AudiencesEntryLocalServiceUtil.getAudiencesEntries(
-				_themeDisplay.getCompanyId(), QueryUtil.ALL_POS,
-				QueryUtil.ALL_POS,
-				OrderByComparatorFactoryUtil.create(
-					"AudiencesEntry", "name", true)),
-			audiencesEntry -> {
-				if (audienceEntryERCs.contains(
-						audiencesEntry.getExternalReferenceCode())) {
-
-					return null;
-				}
-
-				List<String> groupERCs = audiencesEntry.getGroupERCs();
-
-				if (!groupERCs.isEmpty() && !groupERCs.contains(groupERC)) {
-					return null;
-				}
-
-				return HashMapBuilder.<String, Object>put(
-					"label", audiencesEntry.getName()
-				).put(
-					"value", audiencesEntry.getExternalReferenceCode()
-				).build();
-			});
-	}
-
 	private String _getAudiencesEntryName(String audienceEntryERC) {
 		AudiencesEntry audiencesEntry =
 			AudiencesEntryLocalServiceUtil.
@@ -1428,6 +1406,21 @@ public class EditAssetListDisplayContext {
 		}
 
 		return audiencesEntry.getName();
+	}
+
+	private String _getAvailableAudiencesURL() {
+		LiferayPortletResponse liferayPortletResponse =
+			PortalUtil.getLiferayPortletResponse(_portletResponse);
+
+		LiferayPortletURL liferayPortletURL =
+			(LiferayPortletURL)liferayPortletResponse.createResourceURL();
+
+		liferayPortletURL.setCopyCurrentRenderParameters(false);
+		liferayPortletURL.setParameter(
+			"assetListEntryId", String.valueOf(getAssetListEntryId()));
+		liferayPortletURL.setResourceID("/asset_list/get_available_audiences");
+
+		return liferayPortletURL.toString();
 	}
 
 	private Long[] _getClassTypeIds(
@@ -1519,6 +1512,27 @@ public class EditAssetListDisplayContext {
 			"segmentsEntryId",
 			assetListEntrySegmentsEntryRel.getSegmentsEntryId()
 		).buildString();
+	}
+
+	private List<Map<String, Object>> _getDeprecatedVariations() {
+		return TransformUtil.transform(
+			getAssetListEntrySegmentsEntryRels(),
+			assetListEntrySegmentsEntryRel -> {
+				long segmentsEntryId =
+					assetListEntrySegmentsEntryRel.getSegmentsEntryId();
+
+				if (segmentsEntryId == SegmentsEntryConstants.ID_DEFAULT) {
+					return null;
+				}
+
+				return HashMapBuilder.<String, Object>put(
+					"label",
+					getSegmentsEntryName(
+						segmentsEntryId, _themeDisplay.getLocale())
+				).put(
+					"value", String.valueOf(segmentsEntryId)
+				).build();
+			});
 	}
 
 	private String _getEditAssetListEntryAudienceVariationURL(
@@ -1676,8 +1690,6 @@ public class EditAssetListDisplayContext {
 	private List<AssetListEntrySegmentsEntryRel>
 		_assetListEntrySegmentsEntryRels;
 	private Integer _assetListEntryType;
-	private final AssetRendererFactoryClassProvider
-		_assetRendererFactoryClassProvider;
 	private String _audienceEntryERC;
 	private List<Long> _availableClassNameIds;
 	private List<SegmentsEntry> _availableSegmentsEntries;

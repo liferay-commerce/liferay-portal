@@ -977,8 +977,10 @@ public abstract class BaseTopLevelBuild
 
 		if (!cachedBuildURLs.isEmpty()) {
 			for (String cachedBuildURL : cachedBuildURLs) {
-				Build downstreamBuild = BuildFactory.newBuild(
-					cachedBuildURL, null, this);
+				Build downstreamBuild = _newCachedDownstreamBuild(
+					cachedBuildURL,
+					JenkinsResultsParserUtil.getProperty(
+						properties, cachedBuildURL));
 
 				downstreamBuild.setBuildCached(true);
 
@@ -2614,6 +2616,49 @@ public abstract class BaseTopLevelBuild
 		return totalReinvocationCount;
 	}
 
+	private Build _newCachedDownstreamBuild(
+		String buildURL, String s3ObjectPath) {
+
+		if (JenkinsResultsParserUtil.isNullOrEmpty(s3ObjectPath)) {
+			return BuildFactory.newBuild(buildURL, null, this);
+		}
+
+		try {
+			String buildReportContent = CloudBucketUtil.readS3Object(
+				s3ObjectPath);
+
+			if (JenkinsResultsParserUtil.isNullOrEmpty(buildReportContent)) {
+				return BuildFactory.newBuild(buildURL, null, this);
+			}
+
+			Matcher matcher = _buildReportsS3ObjectPathPattern.matcher(
+				s3ObjectPath);
+
+			if (!matcher.matches()) {
+				return BuildFactory.newBuild(buildURL, null, this);
+			}
+
+			DownstreamBuildReport cachedDownstreamBuildReport =
+				BuildReportFactory.newDownstreamBuildReport(
+					matcher.group("batchName"),
+					new JSONObject(buildReportContent), null);
+
+			if (cachedDownstreamBuildReport != null) {
+				cachedDownstreamBuildReport.setS3ObjectPath(s3ObjectPath);
+
+				return BuildFactory.newBuild(cachedDownstreamBuildReport, this);
+			}
+		}
+		catch (IOException | JSONException exception) {
+			System.out.println(
+				JenkinsResultsParserUtil.combine(
+					"Unable to read cached build report ", s3ObjectPath, ": ",
+					exception.getMessage()));
+		}
+
+		return BuildFactory.newBuild(buildURL, null, this);
+	}
+
 	private static final FailureMessageGenerator[] _FAILURE_MESSAGE_GENERATORS =
 		{
 			new CITestSuiteValidationFailureMessageGenerator(),
@@ -2653,6 +2698,8 @@ public abstract class BaseTopLevelBuild
 		"https://test-1-0.liferay.com/userContent/reports/ci-system-status" +
 			"/index.html";
 
+	private static final Pattern _buildReportsS3ObjectPathPattern =
+		Pattern.compile(".+/(?<batchName>[^/]+)/[^/]+");
 	private static final Pattern _downstreamBuildURLPattern = Pattern.compile(
 		"[\\'\\\"](?<jobVariant>[^\\'\\\"]+)[\\'\\\"] (completed|started) at " +
 			"(?<url>.+/job/(?<jobName>[^/]+)/.+)\\.");

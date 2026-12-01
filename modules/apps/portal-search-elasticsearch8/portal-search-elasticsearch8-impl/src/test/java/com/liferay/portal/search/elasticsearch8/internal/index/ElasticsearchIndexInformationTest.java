@@ -43,7 +43,7 @@ import org.mockito.Mockito;
 public class ElasticsearchIndexInformationTest {
 
 	@ClassRule
-	public static LiferayUnitTestRule liferayUnitTestRule =
+	public static final LiferayUnitTestRule liferayUnitTestRule =
 		LiferayUnitTestRule.INSTANCE;
 
 	@BeforeClass
@@ -76,7 +76,7 @@ public class ElasticsearchIndexInformationTest {
 	}
 
 	@After
-	public void tearDown() {
+	public void tearDown() throws Exception {
 		_indexFactoryFixture.deleteIndices();
 
 		_indexFactoryFixture.tearDown();

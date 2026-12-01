@@ -7,7 +7,6 @@ package com.liferay.portal.search.test.util.mappings;
 
 import com.liferay.portal.kernel.module.util.SystemBundleUtil;
 import com.liferay.portal.kernel.test.ReflectionTestUtil;
-import com.liferay.portal.search.internal.analysis.SimpleKeywordTokenizer;
 import com.liferay.portal.search.internal.query.field.AssetTagNamesFieldQueryBuilderFactory;
 import com.liferay.portal.search.internal.query.field.DescriptionFieldQueryBuilder;
 import com.liferay.portal.search.internal.query.field.FieldQueryBuilderFactoryImpl;
@@ -28,16 +27,6 @@ import org.osgi.framework.BundleContext;
 public class LiferayFieldQueryFactoryFixture {
 
 	public LiferayFieldQueryFactoryFixture() {
-		SimpleKeywordTokenizer simpleKeywordTokenizer =
-			new SimpleKeywordTokenizer();
-
-		_descriptionFieldQueryBuilder = createDescriptionFieldQueryBuilder(
-			simpleKeywordTokenizer);
-		_substringFieldQueryBuilder = createSubstringFieldQueryBuilder(
-			simpleKeywordTokenizer);
-		_titleFieldQueryBuilder = createTitleFieldQueryBuilder(
-			simpleKeywordTokenizer);
-
 		FieldQueryBuilderFactoryImpl fieldQueryBuilderFactoryImpl =
 			new FieldQueryBuilderFactoryImpl() {
 				{
@@ -79,42 +68,13 @@ public class LiferayFieldQueryFactoryFixture {
 		return _fieldQueryFactory;
 	}
 
-	protected static DescriptionFieldQueryBuilder
-		createDescriptionFieldQueryBuilder(
-			SimpleKeywordTokenizer simpleKeywordTokenizer) {
-
-		return new DescriptionFieldQueryBuilder() {
-			{
-				keywordTokenizer = simpleKeywordTokenizer;
-			}
-		};
-	}
-
-	protected static SubstringFieldQueryBuilder
-		createSubstringFieldQueryBuilder(
-			SimpleKeywordTokenizer simpleKeywordTokenizer) {
-
-		return new SubstringFieldQueryBuilder() {
-			{
-				keywordTokenizer = simpleKeywordTokenizer;
-			}
-		};
-	}
-
-	protected static TitleFieldQueryBuilder createTitleFieldQueryBuilder(
-		SimpleKeywordTokenizer simpleKeywordTokenizer) {
-
-		return new TitleFieldQueryBuilder() {
-			{
-				keywordTokenizer = simpleKeywordTokenizer;
-			}
-		};
-	}
-
-	private final DescriptionFieldQueryBuilder _descriptionFieldQueryBuilder;
+	private final DescriptionFieldQueryBuilder _descriptionFieldQueryBuilder =
+		new DescriptionFieldQueryBuilder();
 	private final FieldQueryFactory _fieldQueryFactory =
 		new FieldQueryFactoryImpl();
-	private final SubstringFieldQueryBuilder _substringFieldQueryBuilder;
-	private final TitleFieldQueryBuilder _titleFieldQueryBuilder;
+	private final SubstringFieldQueryBuilder _substringFieldQueryBuilder =
+		new SubstringFieldQueryBuilder();
+	private final TitleFieldQueryBuilder _titleFieldQueryBuilder =
+		new TitleFieldQueryBuilder();
 
 }

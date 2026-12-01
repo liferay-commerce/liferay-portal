@@ -28,15 +28,19 @@ import com.liferay.list.type.entry.util.ListTypeEntryUtil;
 import com.liferay.list.type.model.ListTypeDefinition;
 import com.liferay.list.type.model.ListTypeEntry;
 import com.liferay.list.type.service.ListTypeDefinitionLocalService;
+import com.liferay.map.geocoder.GeocoderResult;
+import com.liferay.map.test.util.GeocoderTestUtil;
 import com.liferay.object.constants.ObjectActionKeys;
 import com.liferay.object.constants.ObjectDefinitionConstants;
 import com.liferay.object.constants.ObjectFieldConstants;
 import com.liferay.object.constants.ObjectFieldSettingConstants;
 import com.liferay.object.field.builder.AttachmentObjectFieldBuilder;
 import com.liferay.object.field.builder.DateTimeObjectFieldBuilder;
+import com.liferay.object.field.builder.LocationObjectFieldBuilder;
 import com.liferay.object.field.builder.MultiselectPicklistObjectFieldBuilder;
 import com.liferay.object.field.builder.PicklistObjectFieldBuilder;
 import com.liferay.object.field.builder.TextObjectFieldBuilder;
+import com.liferay.object.field.business.type.ObjectFieldBusinessTypeRegistry;
 import com.liferay.object.field.util.ObjectFieldUtil;
 import com.liferay.object.model.ObjectDefinition;
 import com.liferay.object.model.ObjectEntry;
@@ -47,12 +51,14 @@ import com.liferay.object.service.ObjectEntryLocalService;
 import com.liferay.object.service.ObjectFieldSettingLocalService;
 import com.liferay.object.test.util.ObjectDefinitionTestUtil;
 import com.liferay.petra.io.unsync.UnsyncStringWriter;
+import com.liferay.petra.lang.SafeCloseable;
 import com.liferay.petra.memory.DeleteFileFinalizeAction;
 import com.liferay.petra.memory.FinalizeManager;
 import com.liferay.petra.string.StringPool;
 import com.liferay.portal.events.EventsProcessorUtil;
 import com.liferay.portal.kernel.dao.orm.QueryUtil;
 import com.liferay.portal.kernel.exception.InfoFormException;
+import com.liferay.portal.kernel.json.JSONUtil;
 import com.liferay.portal.kernel.model.Group;
 import com.liferay.portal.kernel.model.Layout;
 import com.liferay.portal.kernel.model.LayoutConstants;
@@ -68,7 +74,9 @@ import com.liferay.portal.kernel.service.UserLocalService;
 import com.liferay.portal.kernel.servlet.HttpHeaders;
 import com.liferay.portal.kernel.servlet.PipingServletResponse;
 import com.liferay.portal.kernel.servlet.SessionErrors;
+import com.liferay.portal.kernel.servlet.SessionMessages;
 import com.liferay.portal.kernel.struts.StrutsAction;
+import com.liferay.portal.kernel.test.AssertUtils;
 import com.liferay.portal.kernel.test.TestInfo;
 import com.liferay.portal.kernel.test.context.ContextUserReplace;
 import com.liferay.portal.kernel.test.rule.AggregateTestRule;
@@ -419,6 +427,77 @@ public class EditInfoItemStrutsActionTest {
 		_testAddInfoItemWithInvalidData(null, null, "-9007199254740992");
 	}
 
+	@FeatureFlag("LPD-70668")
+	@Test
+	public void testAddInfoItemLocation() throws Exception {
+		_objectDefinitionLocalService.deleteObjectDefinition(
+			_objectDefinition.getObjectDefinitionId());
+
+		_objectDefinition = ObjectDefinitionTestUtil.publishObjectDefinition(
+			Collections.singletonList(
+				new LocationObjectFieldBuilder(
+				).labelMap(
+					LocalizedMapUtil.getLocalizedMap(
+						RandomTestUtil.randomString())
+				).name(
+					"myLocation"
+				).build()));
+
+		_classNameId = String.valueOf(
+			_portal.getClassNameId(_objectDefinition.getClassName()));
+
+		_layout = _addLayout();
+
+		GeocoderResult geocoderResult = new GeocoderResult(
+			RandomTestUtil.randomString(), RandomTestUtil.randomDouble(),
+			RandomTestUtil.randomDouble());
+
+		try (SafeCloseable safeCloseable =
+				GeocoderTestUtil.swapWithSafeCloseable(
+					geocoderResult,
+					_objectFieldBusinessTypeRegistry.getObjectFieldBusinessType(
+						ObjectFieldConstants.BUSINESS_TYPE_LOCATION))) {
+
+			Assert.assertNull(
+				_execute(
+					HashMapBuilder.<String, List<String>>put(
+						"ObjectField_myLocation",
+						Collections.singletonList(
+							JSONUtil.put(
+								"address", RandomTestUtil.randomString()
+							).put(
+								"coordinates",
+								JSONUtil.put(
+									"latitude", 41.38
+								).put(
+									"longitude", 2.17
+								)
+							).toString())
+					).build()));
+		}
+
+		List<ObjectEntry> objectEntries =
+			_objectEntryLocalService.getObjectEntries(
+				0, _objectDefinition.getObjectDefinitionId(), QueryUtil.ALL_POS,
+				QueryUtil.ALL_POS);
+
+		ObjectEntry objectEntry = objectEntries.get(0);
+
+		Map<String, Serializable> values = objectEntry.getValues();
+
+		AssertUtils.assertEquals(
+			HashMapBuilder.<String, Serializable>put(
+				"address", geocoderResult.getAddress()
+			).put(
+				"latitude", 41.38
+			).put(
+				"longitude", 2.17
+			).build(),
+			(Map<String, Serializable>)values.get("myLocation"));
+
+		Assert.assertEquals(objectEntries.toString(), 1, objectEntries.size());
+	}
+
 	@Test
 	public void testAddInfoItemMaxValues() throws Exception {
 		_testAddInfoItem(
@@ -594,6 +673,23 @@ public class EditInfoItemStrutsActionTest {
 		finally {
 			serviceRegistration.unregister();
 		}
+	}
+
+	@Test
+	public void testExecuteWithNotificationText() throws Exception {
+		UploadPortletRequest uploadPortletRequest = _getUploadPortletRequest(
+			HashMapBuilder.<String, List<String>>put(
+				"notificationText",
+				Collections.singletonList("<b>notificationText</b>")
+			).build());
+
+		_execute(uploadPortletRequest);
+
+		Assert.assertNull(SessionErrors.get(uploadPortletRequest, _formItemId));
+		Assert.assertEquals(
+			"&lt;b&gt;notificationText&lt;/b&gt;",
+			SessionMessages.get(
+				uploadPortletRequest, "form_requestProcessedSuccess"));
 	}
 
 	@Test
@@ -1070,13 +1166,13 @@ public class EditInfoItemStrutsActionTest {
 
 			List<LogEntry> logEntries = logCapture.getLogEntries();
 
-			Assert.assertEquals(logEntries.toString(), 1, logEntries.size());
-
 			LogEntry logEntry = logEntries.get(0);
 
 			Assert.assertEquals(
 				"Redirect URL https://example.com/error is not allowed",
 				logEntry.getMessage());
+
+			Assert.assertEquals(logEntries.toString(), 1, logEntries.size());
 		}
 	}
 
@@ -1425,49 +1521,16 @@ public class EditInfoItemStrutsActionTest {
 	private Object _execute(Map<String, List<String>> regularParameters)
 		throws Exception {
 
-		MockMultipartHttpServletRequest mockMultipartHttpServletRequest =
-			new MockMultipartHttpServletRequest();
+		UploadPortletRequest uploadPortletRequest = _getUploadPortletRequest(
+			regularParameters);
 
-		mockMultipartHttpServletRequest.addHeader(
-			HttpHeaders.REFERER,
-			"http://localhost:" + PortalUtil.getPortalServerPort(false) +
-				"/error");
-		mockMultipartHttpServletRequest.setContentType(
-			"multipart/form-data;boundary=" + System.currentTimeMillis());
+		_execute(uploadPortletRequest);
 
-		UploadPortletRequest uploadPortletRequest =
-			UploadTestUtil.createUploadPortletRequest(
-				UploadTestUtil.createUploadServletRequest(
-					mockMultipartHttpServletRequest, null,
-					HashMapBuilder.<String, List<String>>put(
-						"classNameId", Collections.singletonList(_classNameId)
-					).put(
-						"formItemId", Collections.singletonList(_formItemId)
-					).put(
-						"groupId",
-						Collections.singletonList(
-							String.valueOf(_group.getGroupId()))
-					).put(
-						"myBoolean",
-						Collections.singletonList(Boolean.TRUE.toString())
-					).put(
-						"p_l_id",
-						Collections.singletonList(
-							String.valueOf(_layout.getPlid()))
-					).put(
-						"p_l_mode", Collections.singletonList(Constants.VIEW)
-					).put(
-						"plid",
-						Collections.singletonList(
-							String.valueOf(_layout.getPlid()))
-					).put(
-						"segmentsExperienceId",
-						Collections.singletonList(
-							String.valueOf(_defaultSegmentsExperienceId))
-					).putAll(
-						regularParameters
-					).build()),
-				null, RandomTestUtil.randomString());
+		return SessionErrors.get(uploadPortletRequest, _formItemId);
+	}
+
+	private void _execute(UploadPortletRequest uploadPortletRequest)
+		throws Exception {
 
 		MockHttpServletResponse mockHttpServletResponse =
 			new MockHttpServletResponse();
@@ -1478,8 +1541,6 @@ public class EditInfoItemStrutsActionTest {
 			uploadPortletRequest,
 			new PipingServletResponse(
 				mockHttpServletResponse, new UnsyncStringWriter()));
-
-		return SessionErrors.get(uploadPortletRequest, _formItemId);
 	}
 
 	private MockMultipartHttpServletRequest _getMultipartHttpServletRequest(
@@ -1502,6 +1563,52 @@ public class EditInfoItemStrutsActionTest {
 		mockMultipartHttpServletRequest.setSession(mockHttpSession);
 
 		return mockMultipartHttpServletRequest;
+	}
+
+	private UploadPortletRequest _getUploadPortletRequest(
+			Map<String, List<String>> regularParameters)
+		throws Exception {
+
+		MockMultipartHttpServletRequest mockMultipartHttpServletRequest =
+			new MockMultipartHttpServletRequest();
+
+		mockMultipartHttpServletRequest.addHeader(
+			HttpHeaders.REFERER,
+			"http://localhost:" + PortalUtil.getPortalServerPort(false) +
+				"/error");
+		mockMultipartHttpServletRequest.setContentType(
+			"multipart/form-data;boundary=" + System.currentTimeMillis());
+
+		return UploadTestUtil.createUploadPortletRequest(
+			UploadTestUtil.createUploadServletRequest(
+				mockMultipartHttpServletRequest, null,
+				HashMapBuilder.<String, List<String>>put(
+					"classNameId", Collections.singletonList(_classNameId)
+				).put(
+					"formItemId", Collections.singletonList(_formItemId)
+				).put(
+					"groupId",
+					Collections.singletonList(
+						String.valueOf(_group.getGroupId()))
+				).put(
+					"myBoolean",
+					Collections.singletonList(Boolean.TRUE.toString())
+				).put(
+					"p_l_id",
+					Collections.singletonList(String.valueOf(_layout.getPlid()))
+				).put(
+					"p_l_mode", Collections.singletonList(Constants.VIEW)
+				).put(
+					"plid",
+					Collections.singletonList(String.valueOf(_layout.getPlid()))
+				).put(
+					"segmentsExperienceId",
+					Collections.singletonList(
+						String.valueOf(_defaultSegmentsExperienceId))
+				).putAll(
+					regularParameters
+				).build()),
+			null, RandomTestUtil.randomString());
 	}
 
 	private UploadPortletRequest _getUploadPortletRequest(
@@ -1788,8 +1895,6 @@ public class EditInfoItemStrutsActionTest {
 
 		Assert.assertNull(SessionErrors.get(uploadPortletRequest, _formItemId));
 
-		Assert.assertEquals(objectEntries.toString(), 1, objectEntries.size());
-
 		ObjectEntry objectEntry = objectEntries.get(0);
 
 		Assert.assertEquals(status, objectEntry.getStatus());
@@ -1809,6 +1914,8 @@ public class EditInfoItemStrutsActionTest {
 						dlFileEntry.getContentStream(), -1),
 					StringPool.NEW_LINE));
 		}
+
+		Assert.assertEquals(objectEntries.toString(), 1, objectEntries.size());
 
 		if (Validator.isNotNull(backURL)) {
 			Assert.assertEquals(
@@ -1951,6 +2058,9 @@ public class EditInfoItemStrutsActionTest {
 
 	@Inject
 	private ObjectEntryLocalService _objectEntryLocalService;
+
+	@Inject
+	private ObjectFieldBusinessTypeRegistry _objectFieldBusinessTypeRegistry;
 
 	@Inject
 	private ObjectFieldSettingLocalService _objectFieldSettingLocalService;

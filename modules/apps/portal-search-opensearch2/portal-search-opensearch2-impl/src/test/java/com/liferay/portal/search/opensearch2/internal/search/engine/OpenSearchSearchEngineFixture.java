@@ -158,8 +158,8 @@ public class OpenSearchSearchEngineFixture implements SearchEngineFixture {
 		OpenSearchConfigurationWrapper openSearchConfigurationWrapper) {
 
 		return new IndexFactory(
-			companyIndexHelper, Mockito.mock(CompanyLocalService.class),
-			openSearchConfigurationWrapper, _openSearchConnectionManager);
+			companyIndexHelper, openSearchConfigurationWrapper,
+			_openSearchConnectionManager);
 	}
 
 	private IndexNameBuilder _createIndexNameBuilder(
@@ -230,6 +230,9 @@ public class OpenSearchSearchEngineFixture implements SearchEngineFixture {
 
 		ReflectionTestUtil.setFieldValue(
 			openSearchSearchEngine, "_indexNameBuilder", indexNameBuilder);
+		ReflectionTestUtil.setFieldValue(
+			openSearchSearchEngine, "_openSearchConfigurationWrapper",
+			openSearchConfigurationWrapper);
 		ReflectionTestUtil.setFieldValue(
 			openSearchSearchEngine, "_openSearchConnectionManager",
 			_openSearchConnectionManager);

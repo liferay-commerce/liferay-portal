@@ -4,7 +4,7 @@
 		"node-scripts": "./bin.js"
 	},
 	"com.liferay": {
-		"sha256": "b685ae384235208280c9f3419162b6c4f67b293866f1b643215fcc6acbf9bb7a"
+		"sha256": "43c993fd2b82bec61700353a7b93b799156b9da93ec46174594bb5e3232fde72"
 	},
 	"dependencies": {
 		"@babel/eslint-parser": "7.28.6",

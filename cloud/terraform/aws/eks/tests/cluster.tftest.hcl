@@ -13,6 +13,12 @@ override_data {
 		account_id="123456789012"
 	}
 }
+override_data {
+	target=data.aws_partition.current
+	values={
+		partition="aws"
+	}
+}
 override_module {
 	outputs={
 		cluster_addons={}
@@ -79,6 +85,7 @@ run "should_not_accept_uppercase_deployment_name" {
 	}
 }
 variables {
+	database_engine="postgresql"
 	deployment_name="liferay-test"
 	region="us-east-1"
 }
