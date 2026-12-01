@@ -145,6 +145,11 @@ public class CPDefinitionsDisplayContext
 		).build();
 	}
 
+	public CreationMenu getAccountsCreationMenu() {
+		return _getVisibilityCreationMenu(
+			"add-specific-accounts", "selectAccounts");
+	}
+
 	public List<DropdownItem> getBulkActionDropdownItems() {
 		return ListUtil.fromArray(
 			new FDSActionDropdownItem(
@@ -545,6 +550,20 @@ public class CPDefinitionsDisplayContext
 	private String _getTabLabel(String key, int count) {
 		return StringBundler.concat(
 			LanguageUtil.get(httpServletRequest, key), " (", count, ")");
+	}
+
+	private CreationMenu _getVisibilityCreationMenu(
+		String label, String eventName) {
+
+		return CreationMenuBuilder.addDropdownItem(
+			dropdownItem -> {
+				dropdownItem.setHref(
+					liferayPortletResponse.getNamespace() + eventName);
+				dropdownItem.setLabel(
+					LanguageUtil.get(httpServletRequest, label));
+				dropdownItem.setTarget("event");
+			}
+		).build();
 	}
 
 	private boolean _isVersioningEnabled() throws PortalException {

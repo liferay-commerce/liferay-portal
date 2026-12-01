@@ -21,6 +21,9 @@ public class CommerceProductFDSNames {
 	public static final String PRODUCT_ACCOUNTS =
 		CPPortletKeys.CP_DEFINITIONS + "-productAccounts";
 
+	public static final String PRODUCT_ACCOUNTS_ITEM_SELECTOR =
+		CPPortletKeys.CP_DEFINITIONS + "-productAccountsItemSelector";
+
 	public static final String PRODUCT_ATTACHMENTS =
 		CPPortletKeys.CP_DEFINITIONS + "-productAttachments";
 

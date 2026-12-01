@@ -74,6 +74,7 @@ Map<String, String> contextParams = HashMapBuilder.<String, String>put(
 					<clay:tabs-panel>
 						<frontend-data-set:classic-display
 							contextParams="<%= contextParams %>"
+							creationMenu="<%= cpDefinitionsDisplayContext.getAccountsCreationMenu() %>"
 							dataProviderKey="<%= CommerceProductFDSNames.PRODUCT_ACCOUNTS %>"
 							formName="fm"
 							id="<%= CommerceProductFDSNames.PRODUCT_ACCOUNTS %>"
@@ -116,6 +117,8 @@ Map<String, String> contextParams = HashMapBuilder.<String, String>put(
 			"cpDefinitionId", cpDefinitionId
 		).put(
 			"productAccountDataSetId", CommerceProductFDSNames.PRODUCT_ACCOUNTS
+		).put(
+			"productAccountsItemSelectorDataProviderKey", CommerceProductFDSNames.PRODUCT_ACCOUNTS_ITEM_SELECTOR
 		).put(
 			"productId", cpDefinition.getCProductId()
 		).put(

@@ -5,12 +5,40 @@
 
 import {FDS_EVENT} from '@liferay/frontend-data-set-web';
 import {openItemSelectorModal} from '@liferay/frontend-js-item-selector-web';
+import {render} from '@liferay/frontend-js-react-web';
 import {CommerceServiceProvider} from 'commerce-frontend-js';
 import {openToast} from 'frontend-js-components-web';
 import {fetch} from 'frontend-js-web';
 
+import AccountsSelectorModal from './AccountsSelectorModal';
 import getAccountGroupsItemSelectorProps from './item_selector/getAccountGroupsItemSelectorProps';
 import getChannelsItemSelectorProps from './item_selector/getChannelsItemSelectorProps';
+
+const PRODUCTS_API_URL = '/o/headless-commerce-admin-catalog/v1.0/products';
+
+async function fetchAllItems(url) {
+	const items = [];
+
+	let lastPage = 1;
+	let page = 1;
+
+	do {
+		const response = await fetch(`${url}?page=${page}&pageSize=100`);
+
+		if (!response.ok) {
+			throw new Error(response.statusText);
+		}
+
+		const data = await response.json();
+
+		items.push(...data.items);
+
+		lastPage = data.lastPage;
+		page++;
+	} while (page <= lastPage);
+
+	return items;
+}
 
 async function getTotalCount({cpDefinitionId, dataSetId}) {
 	const url = new URL(
@@ -40,28 +68,14 @@ function showErrorToast() {
 	});
 }
 
-async function updateProduct({
-	dataSetId,
-	fieldName,
-	fieldValueName,
-	filterFieldName,
-	ids,
-	productId,
-}) {
+async function updateProduct({dataSetId, productId, values}) {
 	const AdminCatalogResource = CommerceServiceProvider.AdminCatalogAPI('v1');
 
 	try {
-		await AdminCatalogResource.updateProduct(productId, {
-			[fieldName]: ids.map((id) => ({[fieldValueName]: id})),
-			[filterFieldName]: true,
-		});
+		await AdminCatalogResource.updateProduct(productId, values);
 	}
 	catch (error) {
-		openToast({
-			message: Liferay.Language.get('an-unexpected-error-occurred'),
-			title: Liferay.Language.get('error'),
-			type: 'danger',
-		});
+		showErrorToast();
 
 		return false;
 	}
@@ -94,6 +108,7 @@ export default function ({
 	cpDefinitionId,
 	namespace,
 	productAccountDataSetId,
+	productAccountsItemSelectorDataProviderKey,
 	productId,
 	visibilityFeatureFlagEnabled,
 }) {
@@ -120,11 +135,13 @@ export default function ({
 
 					const updated = await updateProduct({
 						dataSetId: accountGroupDataSetId,
-						fieldName: 'productAccountGroups',
-						fieldValueName: 'accountGroupId',
-						filterFieldName: 'productAccountGroupFilter',
-						ids,
 						productId,
+						values: {
+							productAccountGroupFilter: true,
+							productAccountGroups: ids.map((id) => ({
+								accountGroupId: id,
+							})),
+						},
 					});
 
 					if (updated) {
@@ -152,11 +169,13 @@ export default function ({
 
 					const updated = await updateProduct({
 						dataSetId: channelDataSetId,
-						fieldName: 'productChannels',
-						fieldValueName: 'channelId',
-						filterFieldName: 'productChannelFilter',
-						ids,
 						productId,
+						values: {
+							productChannelFilter: true,
+							productChannels: ids.map((id) => ({
+								channelId: id,
+							})),
+						},
 					});
 
 					if (updated) {
@@ -168,6 +187,8 @@ export default function ({
 	];
 
 	if (visibilityFeatureFlagEnabled) {
+		const productAccountsURL = `${PRODUCTS_API_URL}/${productId}/product-accounts`;
+
 		const updateCounter = async (dataSetId) => {
 			let label;
 
@@ -193,7 +214,51 @@ export default function ({
 		};
 
 		eventHandlers.push(
-			Liferay.on(FDS_EVENT.DISPLAY_UPDATED, ({id}) => updateCounter(id))
+			Liferay.on(FDS_EVENT.DISPLAY_UPDATED, ({id}) => updateCounter(id)),
+			Liferay.on(`${namespace}selectAccounts`, () => {
+				render(
+					AccountsSelectorModal,
+					{
+						accountGroupIds: assignedAccountGroupIds,
+						cpDefinitionId,
+						dataProviderKey:
+							productAccountsItemSelectorDataProviderKey,
+						namespace,
+						onSelect: async (accounts) => {
+							let productAccounts;
+
+							try {
+								productAccounts =
+									await fetchAllItems(productAccountsURL);
+							}
+							catch (error) {
+								showErrorToast();
+
+								return;
+							}
+
+							const accountIds = new Set([
+								...productAccounts.map(
+									(productAccount) => productAccount.accountId
+								),
+								...accounts.map((account) => account.id),
+							]);
+
+							await updateProduct({
+								dataSetId: productAccountDataSetId,
+								productId,
+								values: {
+									productAccountGroupFilter: true,
+									productAccounts: [...accountIds].map(
+										(accountId) => ({accountId})
+									),
+								},
+							});
+						},
+					},
+					document.createElement('div')
+				);
+			})
 		);
 	}
 
