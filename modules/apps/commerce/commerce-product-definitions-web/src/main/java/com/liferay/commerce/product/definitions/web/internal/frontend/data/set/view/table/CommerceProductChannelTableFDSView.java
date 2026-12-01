@@ -23,7 +23,9 @@ import org.osgi.service.component.annotations.Reference;
 @Component(
 	property = {
 		"frontend.data.set.name=" + CommerceProductFDSNames.PRODUCT_ACCOUNT_GROUPS,
-		"frontend.data.set.name=" + CommerceProductFDSNames.PRODUCT_CHANNELS
+		"frontend.data.set.name=" + CommerceProductFDSNames.PRODUCT_ACCOUNTS,
+		"frontend.data.set.name=" + CommerceProductFDSNames.PRODUCT_CHANNELS,
+		"frontend.data.set.name=" + CommerceProductFDSNames.PRODUCT_REGULAR_ROLES
 	},
 	service = FDSView.class
 )

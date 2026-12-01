@@ -11,6 +11,9 @@ import com.liferay.account.service.AccountGroupRelLocalService;
 import com.liferay.commerce.frontend.model.HeaderActionModel;
 import com.liferay.commerce.product.configuration.CProductVersionConfiguration;
 import com.liferay.commerce.product.constants.CPActionKeys;
+import com.liferay.commerce.product.definitions.web.internal.model.CProductAccount;
+import com.liferay.commerce.product.definitions.web.internal.security.permission.resource.CommerceCatalogPermission;
+import com.liferay.commerce.product.definitions.web.internal.util.CProductVisibilityUtil;
 import com.liferay.commerce.product.display.context.BaseCPDefinitionsDisplayContext;
 import com.liferay.commerce.product.model.CPDefinition;
 import com.liferay.commerce.product.model.CProduct;
@@ -28,6 +31,8 @@ import com.liferay.frontend.taglib.clay.servlet.taglib.util.CreationMenu;
 import com.liferay.frontend.taglib.clay.servlet.taglib.util.CreationMenuBuilder;
 import com.liferay.frontend.taglib.clay.servlet.taglib.util.DropdownItem;
 import com.liferay.frontend.taglib.clay.servlet.taglib.util.DropdownItemBuilder;
+import com.liferay.frontend.taglib.clay.servlet.taglib.util.TabsItem;
+import com.liferay.frontend.taglib.clay.servlet.taglib.util.TabsItemListBuilder;
 import com.liferay.petra.function.transform.TransformUtil;
 import com.liferay.petra.string.StringBundler;
 import com.liferay.petra.string.StringPool;
@@ -35,12 +40,14 @@ import com.liferay.portal.configuration.module.configuration.ConfigurationProvid
 import com.liferay.portal.configuration.module.configuration.ConfigurationProviderUtil;
 import com.liferay.portal.kernel.dao.orm.QueryUtil;
 import com.liferay.portal.kernel.exception.PortalException;
+import com.liferay.portal.kernel.feature.flag.FeatureFlagManagerUtil;
 import com.liferay.portal.kernel.language.LanguageUtil;
 import com.liferay.portal.kernel.portlet.LiferayWindowState;
 import com.liferay.portal.kernel.portlet.PortletProvider;
 import com.liferay.portal.kernel.portlet.PortletProviderUtil;
 import com.liferay.portal.kernel.portlet.PortletURLFactoryUtil;
 import com.liferay.portal.kernel.portlet.url.builder.PortletURLBuilder;
+import com.liferay.portal.kernel.security.permission.ActionKeys;
 import com.liferay.portal.kernel.security.permission.resource.PortletResourcePermission;
 import com.liferay.portal.kernel.service.WorkflowDefinitionLinkLocalServiceUtil;
 import com.liferay.portal.kernel.theme.ThemeDisplay;
@@ -97,6 +104,10 @@ public class CPDefinitionsDisplayContext
 	}
 
 	public CreationMenu getAccountGroupsCreationMenu() throws PortalException {
+		if (isVisibilityFeatureFlagEnabled() && !hasUpdatePermission()) {
+			return null;
+		}
+
 		return CreationMenuBuilder.addDropdownItem(
 			dropdownItem -> {
 				CPDefinition cpDefinition = getCPDefinition();
@@ -118,6 +129,35 @@ public class CPDefinitionsDisplayContext
 				dropdownItem.setTarget("event");
 			}
 		).build();
+	}
+
+	public List<TabsItem> getAccountGroupsTabsItems() throws PortalException {
+		int accountGroupRelsCount =
+			CProductVisibilityUtil.getAccountGroupRelsCount(
+				getCPDefinition(), null);
+		List<CProductAccount> cProductAccounts =
+			CProductVisibilityUtil.getCProductAccounts(
+				getCPDefinitionId(), null);
+
+		return TabsItemListBuilder.add(
+			tabsItem -> {
+				tabsItem.setActive(true);
+				tabsItem.setLabel(
+					_getTabLabel("account-groups", accountGroupRelsCount));
+			}
+		).add(
+			tabsItem -> tabsItem.setLabel(
+				_getTabLabel("specific-accounts", cProductAccounts.size()))
+		).build();
+	}
+
+	public CreationMenu getAccountRolesCreationMenu() throws PortalException {
+		return _getVisibilityCreationMenu("add-roles", "selectAccountRoles");
+	}
+
+	public CreationMenu getAccountsCreationMenu() throws PortalException {
+		return _getVisibilityCreationMenu(
+			"add-specific-accounts", "selectAccounts");
 	}
 
 	public List<DropdownItem> getBulkActionDropdownItems() {
@@ -440,6 +480,23 @@ public class CPDefinitionsDisplayContext
 			cpRequestHelper.getCompanyId());
 	}
 
+	public CreationMenu getRegularRolesCreationMenu() throws PortalException {
+		return _getVisibilityCreationMenu("add-roles", "selectRegularRoles");
+	}
+
+	public List<TabsItem> getRolesTabsItems() {
+		return TabsItemListBuilder.add(
+			tabsItem -> {
+				tabsItem.setActive(true);
+				tabsItem.setLabel(
+					LanguageUtil.get(httpServletRequest, "account-roles"));
+			}
+		).add(
+			tabsItem -> tabsItem.setLabel(
+				LanguageUtil.get(httpServletRequest, "regular-roles"))
+		).build();
+	}
+
 	public String getUrlTitleMapAsXML() throws PortalException {
 		long cpDefinitionId = getCPDefinitionId();
 
@@ -472,6 +529,12 @@ public class CPDefinitionsDisplayContext
 			CPActionKeys.MANAGE_COMMERCE_PRODUCT_CHANNEL_VISIBILITY);
 	}
 
+	public boolean hasUpdatePermission() throws PortalException {
+		return CommerceCatalogPermission.contains(
+			cpRequestHelper.getPermissionChecker(), getCPDefinition(),
+			ActionKeys.UPDATE);
+	}
+
 	public boolean isSelectedCatalog(CommerceCatalog commerceCatalog)
 		throws PortalException {
 
@@ -482,6 +545,11 @@ public class CPDefinitionsDisplayContext
 		}
 
 		return false;
+	}
+
+	public boolean isVisibilityFeatureFlagEnabled() {
+		return FeatureFlagManagerUtil.isEnabled(
+			cpRequestHelper.getCompanyId(), "LPD-112683");
 	}
 
 	public boolean showConfirmationMessage(CPDefinition cpDefinition)
@@ -510,6 +578,30 @@ public class CPDefinitionsDisplayContext
 		}
 
 		return false;
+	}
+
+	private String _getTabLabel(String key, int count) {
+		return StringBundler.concat(
+			LanguageUtil.get(httpServletRequest, key), " (", count, ")");
+	}
+
+	private CreationMenu _getVisibilityCreationMenu(
+			String label, String eventName)
+		throws PortalException {
+
+		if (!hasUpdatePermission()) {
+			return null;
+		}
+
+		return CreationMenuBuilder.addDropdownItem(
+			dropdownItem -> {
+				dropdownItem.setHref(
+					liferayPortletResponse.getNamespace() + eventName);
+				dropdownItem.setLabel(
+					LanguageUtil.get(httpServletRequest, label));
+				dropdownItem.setTarget("event");
+			}
+		).build();
 	}
 
 	private boolean _isVersioningEnabled() throws PortalException {

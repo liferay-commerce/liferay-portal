@@ -18,6 +18,15 @@ public class CommerceProductFDSNames {
 	public static final String PRODUCT_ACCOUNT_GROUPS =
 		CPPortletKeys.CP_DEFINITIONS + "-productAccountGroups";
 
+	public static final String PRODUCT_ACCOUNT_ROLES =
+		CPPortletKeys.CP_DEFINITIONS + "-productAccountRoles";
+
+	public static final String PRODUCT_ACCOUNTS =
+		CPPortletKeys.CP_DEFINITIONS + "-productAccounts";
+
+	public static final String PRODUCT_ACCOUNTS_ITEM_SELECTOR =
+		CPPortletKeys.CP_DEFINITIONS + "-productAccountsItemSelector";
+
 	public static final String PRODUCT_ATTACHMENTS =
 		CPPortletKeys.CP_DEFINITIONS + "-productAttachments";
 
@@ -57,6 +66,12 @@ public class CommerceProductFDSNames {
 	@Deprecated
 	public static final String PRODUCT_PRICING_CLASSES =
 		CPPortletKeys.CP_DEFINITIONS + "-productPricingClasses";
+
+	public static final String PRODUCT_REGULAR_ROLES =
+		CPPortletKeys.CP_DEFINITIONS + "-productRegularRoles";
+
+	public static final String PRODUCT_ROLES_ITEM_SELECTOR =
+		CPPortletKeys.CP_DEFINITIONS + "-productRolesItemSelector";
 
 	public static final String PRODUCT_UNITS_OF_MEASURE =
 		CPPortletKeys.CP_DEFINITIONS + "-unitsOfMeasure";

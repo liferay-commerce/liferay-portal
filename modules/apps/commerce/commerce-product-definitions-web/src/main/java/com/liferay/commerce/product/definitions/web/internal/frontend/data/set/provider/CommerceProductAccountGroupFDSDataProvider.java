@@ -8,19 +8,18 @@ package com.liferay.commerce.product.definitions.web.internal.frontend.data.set.
 import com.liferay.account.model.AccountGroup;
 import com.liferay.account.service.AccountGroupLocalService;
 import com.liferay.account.service.AccountGroupRelLocalService;
-import com.liferay.account.service.AccountGroupService;
 import com.liferay.commerce.product.definitions.web.internal.constants.CommerceProductFDSNames;
 import com.liferay.commerce.product.definitions.web.internal.model.CProductAccountGroup;
+import com.liferay.commerce.product.definitions.web.internal.util.CProductVisibilityUtil;
 import com.liferay.commerce.product.model.CPDefinition;
 import com.liferay.commerce.product.service.CPDefinitionService;
 import com.liferay.frontend.data.set.provider.FDSDataProvider;
 import com.liferay.frontend.data.set.provider.search.FDSKeywords;
 import com.liferay.frontend.data.set.provider.search.FDSPagination;
 import com.liferay.petra.function.transform.TransformUtil;
-import com.liferay.portal.kernel.dao.orm.QueryUtil;
 import com.liferay.portal.kernel.exception.PortalException;
-import com.liferay.portal.kernel.search.BaseModelSearchResult;
 import com.liferay.portal.kernel.search.Sort;
+import com.liferay.portal.kernel.util.ArrayUtil;
 import com.liferay.portal.kernel.util.ParamUtil;
 
 import jakarta.servlet.http.HttpServletRequest;
@@ -47,22 +46,21 @@ public class CommerceProductAccountGroupFDSDataProvider
 			HttpServletRequest httpServletRequest, Sort sort)
 		throws PortalException {
 
-		List<AccountGroup> accountGroups = _getAccountGroups(
-			httpServletRequest);
+		CPDefinition cpDefinition = _cpDefinitionService.getCPDefinition(
+			ParamUtil.getLong(httpServletRequest, "cpDefinitionId"));
 
-		if (accountGroups.isEmpty()) {
+		long[] accountGroupIds = CProductVisibilityUtil.getAccountGroupIds(
+			cpDefinition.getCompanyId());
+
+		if (ArrayUtil.isEmpty(accountGroupIds)) {
 			return Collections.emptyList();
 		}
 
-		long cpDefinitionId = ParamUtil.getLong(
-			httpServletRequest, "cpDefinitionId");
-
 		return TransformUtil.transform(
 			_accountGroupRelLocalService.getAccountGroupRels(
-				TransformUtil.transformToLongArray(
-					accountGroups, AccountGroup::getAccountGroupId),
-				CPDefinition.class.getName(), cpDefinitionId,
-				fdsKeywords.getKeywords(), fdsPagination.getStartPosition(),
+				accountGroupIds, CPDefinition.class.getName(),
+				cpDefinition.getCPDefinitionId(), fdsKeywords.getKeywords(),
+				fdsPagination.getStartPosition(),
 				fdsPagination.getEndPosition()),
 			accountGroupRel -> {
 				AccountGroup accountGroup =
@@ -80,39 +78,10 @@ public class CommerceProductAccountGroupFDSDataProvider
 			FDSKeywords fdsKeywords, HttpServletRequest httpServletRequest)
 		throws PortalException {
 
-		List<AccountGroup> accountGroups = _getAccountGroups(
-			httpServletRequest);
-
-		if (accountGroups.isEmpty()) {
-			return 0;
-		}
-
-		long cpDefinitionId = ParamUtil.getLong(
-			httpServletRequest, "cpDefinitionId");
-
-		return _accountGroupRelLocalService.getAccountGroupRelsCount(
-			TransformUtil.transformToLongArray(
-				accountGroups, AccountGroup::getAccountGroupId),
-			CPDefinition.class.getName(), cpDefinitionId,
+		return CProductVisibilityUtil.getAccountGroupRelsCount(
+			_cpDefinitionService.getCPDefinition(
+				ParamUtil.getLong(httpServletRequest, "cpDefinitionId")),
 			fdsKeywords.getKeywords());
-	}
-
-	private List<AccountGroup> _getAccountGroups(
-			HttpServletRequest httpServletRequest)
-		throws PortalException {
-
-		long cpDefinitionId = ParamUtil.getLong(
-			httpServletRequest, "cpDefinitionId");
-
-		CPDefinition cpDefinition = _cpDefinitionService.getCPDefinition(
-			cpDefinitionId);
-
-		BaseModelSearchResult<AccountGroup> baseModelSearchResult =
-			_accountGroupService.searchAccountGroups(
-				cpDefinition.getCompanyId(), null, QueryUtil.ALL_POS,
-				QueryUtil.ALL_POS, null);
-
-		return baseModelSearchResult.getBaseModels();
 	}
 
 	@Reference
@@ -120,9 +89,6 @@ public class CommerceProductAccountGroupFDSDataProvider
 
 	@Reference
 	private AccountGroupRelLocalService _accountGroupRelLocalService;
-
-	@Reference
-	private AccountGroupService _accountGroupService;
 
 	@Reference
 	private CPDefinitionService _cpDefinitionService;

@@ -72,6 +72,8 @@ public class PanelTag extends IncludeTag {
 		httpServletRequest.setAttribute(
 			"liferay-commerce:panel:elementClasses", _elementClasses);
 		httpServletRequest.setAttribute(
+			"liferay-commerce:panel:helpMessage", _helpMessage);
+		httpServletRequest.setAttribute(
 			"liferay-commerce:panel:randomNamespace", randomNamespace);
 		httpServletRequest.setAttribute(
 			"liferay-commerce:panel:secondaryActionContext",
@@ -93,6 +95,8 @@ public class PanelTag extends IncludeTag {
 		httpServletRequest.setAttribute(
 			"liferay-commerce:panel:spritemap", _spritemap);
 		httpServletRequest.setAttribute("liferay-commerce:panel:title", _title);
+		httpServletRequest.setAttribute(
+			"liferay-commerce:panel:titleLabel", _titleLabel);
 
 		super.doStartTag();
 
@@ -143,6 +147,10 @@ public class PanelTag extends IncludeTag {
 		return _elementClasses;
 	}
 
+	public String getHelpMessage() {
+		return _helpMessage;
+	}
+
 	public Map<String, Object> getSecondaryActionContext() {
 		return _secondaryActionContext;
 	}
@@ -177,6 +185,10 @@ public class PanelTag extends IncludeTag {
 
 	public String getTitle() {
 		return _title;
+	}
+
+	public String getTitleLabel() {
+		return _titleLabel;
 	}
 
 	public void setActionContext(Map<String, Object> actionContext) {
@@ -221,6 +233,10 @@ public class PanelTag extends IncludeTag {
 
 	public void setElementClasses(String elementClasses) {
 		_elementClasses = elementClasses;
+	}
+
+	public void setHelpMessage(String helpMessage) {
+		_helpMessage = helpMessage;
 	}
 
 	@Override
@@ -268,6 +284,10 @@ public class PanelTag extends IncludeTag {
 		_title = title;
 	}
 
+	public void setTitleLabel(String titleLabel) {
+		_titleLabel = titleLabel;
+	}
+
 	@Override
 	protected void cleanUp() {
 		super.cleanUp();
@@ -283,6 +303,7 @@ public class PanelTag extends IncludeTag {
 		_collapsed = false;
 		_collapsible = false;
 		_elementClasses = null;
+		_helpMessage = null;
 		_secondaryActionContext = null;
 		_secondaryActionIcon = null;
 		_secondaryActionLabel = null;
@@ -292,6 +313,7 @@ public class PanelTag extends IncludeTag {
 		_showMoreURL = null;
 		_spritemap = null;
 		_title = null;
+		_titleLabel = null;
 	}
 
 	@Override
@@ -322,6 +344,7 @@ public class PanelTag extends IncludeTag {
 	private boolean _collapsed;
 	private boolean _collapsible;
 	private String _elementClasses;
+	private String _helpMessage;
 	private Map<String, Object> _secondaryActionContext;
 	private String _secondaryActionIcon;
 	private String _secondaryActionLabel;
@@ -331,5 +354,6 @@ public class PanelTag extends IncludeTag {
 	private String _showMoreURL;
 	private String _spritemap;
 	private String _title;
+	private String _titleLabel;
 
 }
