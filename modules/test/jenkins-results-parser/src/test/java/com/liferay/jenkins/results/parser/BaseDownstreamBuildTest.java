@@ -887,6 +887,25 @@ public class BaseDownstreamBuildTest
 			null, RandomTestUtil.randomString(), false);
 	}
 
+	@Test
+	public void testSaveBuildURLInBuildDatabaseWithCachedBuild() {
+		DownstreamBuildReport downstreamBuildReport = Mockito.mock(
+			DownstreamBuildReport.class);
+		String s3ObjectPath = RandomTestUtil.randomString();
+
+		Mockito.doReturn(
+			s3ObjectPath
+		).when(
+			downstreamBuildReport
+		).getS3ObjectPath();
+
+		_testSaveBuildURLInBuildDatabaseWithCachedBuild(
+			Mockito.mock(DownstreamBuildReport.class), "");
+		_testSaveBuildURLInBuildDatabaseWithCachedBuild(
+			downstreamBuildReport, s3ObjectPath);
+		_testSaveBuildURLInBuildDatabaseWithCachedBuild(null, "");
+	}
+
 	private String _getS3ObjectPathName(
 		WorkspaceGitRepository workspaceGitRepository) {
 
@@ -1042,6 +1061,56 @@ public class BaseDownstreamBuildTest
 		else {
 			Mockito.verifyNoInteractions(buildDatabase);
 		}
+	}
+
+	private void _testSaveBuildURLInBuildDatabaseWithCachedBuild(
+		DownstreamBuildReport downstreamBuildReport,
+		String expectedS3ObjectPath) {
+
+		BaseDownstreamBuild baseDownstreamBuild = Mockito.mock(
+			BaseDownstreamBuild.class);
+
+		Mockito.doCallRealMethod(
+		).when(
+			baseDownstreamBuild
+		).saveBuildURLInBuildDatabase();
+
+		BuildDatabase buildDatabase = Mockito.mock(BuildDatabase.class);
+
+		Mockito.doReturn(
+			buildDatabase
+		).when(
+			baseDownstreamBuild
+		).getBuildDatabase();
+
+		String buildURL = RandomTestUtil.randomString();
+
+		Mockito.doReturn(
+			buildURL
+		).when(
+			baseDownstreamBuild
+		).getBuildURL();
+
+		Mockito.doReturn(
+			downstreamBuildReport
+		).when(
+			baseDownstreamBuild
+		).getCachedDownstreamBuildReport();
+
+		Mockito.doReturn(
+			true
+		).when(
+			baseDownstreamBuild
+		).isBuildCached();
+
+		baseDownstreamBuild.saveBuildURLInBuildDatabase();
+
+		Mockito.verify(
+			buildDatabase
+		).putProperty(
+			BaseBuild.CACHED_BUILD_URLS_PROPERTIES_KEY, buildURL,
+			expectedS3ObjectPath, false
+		);
 	}
 
 }

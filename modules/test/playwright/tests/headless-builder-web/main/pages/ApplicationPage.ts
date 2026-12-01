@@ -5,12 +5,18 @@
 
 import {Locator, Page} from '@playwright/test';
 
+import {formatDateForUI} from '../../../../utils/applyFDSDateTimeRangeFilter';
+
 export class ApplicationPage {
 	readonly addEndpointButton: Locator;
 	readonly addSchemaButton: Locator;
+	readonly applicationDescriptionTextBox: Locator;
 	readonly applicationTitleTextBox: Locator;
+	readonly applicationURLTextBox: Locator;
+	readonly continueWithoutSavingButton: Locator;
 	readonly createButton: Locator;
 	readonly endpointConfigurationSchemaSelector: Locator;
+	readonly endpointDescriptionTextBox: Locator;
 	readonly endpointPathTextBox: Locator;
 	readonly httpMethodButton: Locator;
 	readonly page: Page;
@@ -22,13 +28,23 @@ export class ApplicationPage {
 	constructor(page: Page) {
 		this.addEndpointButton = page.getByLabel('Add API Endpoint');
 		this.addSchemaButton = page.getByLabel('Add New Schema');
+		this.applicationDescriptionTextBox = page.getByPlaceholder(
+			'Add a short description that describes this API.'
+		);
 		this.applicationTitleTextBox = page.getByRole('textbox', {
 			name: 'Enter title.',
+		});
+		this.applicationURLTextBox = page.locator('#modalURLField');
+		this.continueWithoutSavingButton = page.getByRole('button', {
+			name: 'Continue Without Saving',
 		});
 		this.createButton = page.getByRole('button', {name: 'Create'});
 		this.endpointConfigurationSchemaSelector = page.getByLabel(
 			'Response Body Schema',
 			{exact: true}
+		);
+		this.endpointDescriptionTextBox = page.getByLabel(
+			'Add a short description that describes this endpoint.'
 		);
 		this.endpointPathTextBox = page.getByPlaceholder('Enter Path');
 		this.httpMethodButton = page.getByLabel('Method');
@@ -45,6 +61,31 @@ export class ApplicationPage {
 	async configureSchemaOfEndpoint(name: string) {
 		await this.endpointConfigurationSchemaSelector.click();
 		await this.page.getByRole('menuitem', {name}).click();
+	}
+
+	async filterTableByLastUpdated(from: Date, to: Date, chained = false) {
+		await this.page
+			.getByRole('button', {exact: true, name: 'Filter'})
+			.click();
+
+		if (chained) {
+			await this.page
+				.getByRole('button', {exact: true, name: 'Back'})
+				.click();
+		}
+
+		await this.page.getByRole('menuitem', {name: 'Last updated'}).click();
+		await this.page
+			.getByRole('textbox', {name: 'From'})
+			.fill(formatDateForUI(from));
+		await this.page
+			.getByRole('textbox', {name: 'To'})
+			.fill(formatDateForUI(to));
+		await this.page.getByRole('button', {name: 'Add Filter'}).click();
+	}
+
+	getTableRow(text: string) {
+		return this.page.locator('.fds tbody tr', {hasText: text});
 	}
 
 	async goToDetailsTab() {
@@ -75,6 +116,20 @@ export class ApplicationPage {
 	async goToEditEndpoint(path: string) {
 		await this.page.getByRole('button', {name: path}).click();
 		await this.page.waitForLoadState();
+	}
+
+	async openTableRowActions(text: string) {
+		await this.getTableRow(text)
+			.getByRole('button', {name: 'Actions'})
+			.click();
+	}
+
+	async searchTable(keyword: string) {
+		await this.page
+			.locator('.fds')
+			.getByRole('searchbox', {name: 'Search'})
+			.fill(keyword);
+		await this.page.keyboard.press('Enter');
 	}
 
 	async selectEndpointRequestSchema(name: string) {

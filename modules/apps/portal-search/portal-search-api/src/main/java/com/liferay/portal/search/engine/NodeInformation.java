@@ -5,16 +5,25 @@
 
 package com.liferay.portal.search.engine;
 
-import org.osgi.annotation.versioning.ProviderType;
-
 /**
  * @author Bryan Engler
  */
-@ProviderType
-public interface NodeInformation {
+public class NodeInformation {
 
-	public String getName();
+	public NodeInformation(String name, String version) {
+		_name = name;
+		_version = version;
+	}
 
-	public String getVersion();
+	public String getName() {
+		return _name;
+	}
+
+	public String getVersion() {
+		return _version;
+	}
+
+	private final String _name;
+	private final String _version;
 
 }

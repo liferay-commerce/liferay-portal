@@ -34,8 +34,6 @@ import com.liferay.portal.odata.filter.expression.MethodExpression;
 import com.liferay.portal.odata.filter.expression.UnaryExpression;
 import com.liferay.portal.odata.filter.expression.factory.ExpressionFactory;
 import com.liferay.portal.odata.internal.filter.expression.factory.ExpressionFactoryImpl;
-import com.liferay.portal.search.internal.query.NestedFieldQueryHelperImpl;
-import com.liferay.portal.search.query.NestedFieldQueryHelper;
 import com.liferay.portal.test.rule.LiferayUnitTestRule;
 
 import java.text.ParseException;
@@ -84,9 +82,6 @@ public class ExpressionVisitorImplTest {
 		List<BooleanClause<Filter>> booleanClauses =
 			booleanFilter.getMustBooleanClauses();
 
-		Assert.assertEquals(
-			booleanClauses.toString(), 2, booleanClauses.size());
-
 		BooleanClause<Filter> queryBooleanClause1 = booleanClauses.get(0);
 
 		Assert.assertEquals(leftTermFilter, queryBooleanClause1.getClause());
@@ -100,6 +95,9 @@ public class ExpressionVisitorImplTest {
 		Assert.assertEquals(
 			BooleanClauseOccur.MUST,
 			queryBooleanClause2.getBooleanClauseOccur());
+
+		Assert.assertEquals(
+			booleanClauses.toString(), 2, booleanClauses.size());
 	}
 
 	@SuppressWarnings("unchecked")
@@ -141,9 +139,6 @@ public class ExpressionVisitorImplTest {
 		List<BooleanClause<Filter>> booleanClauses =
 			booleanFilter.getMustNotBooleanClauses();
 
-		Assert.assertEquals(
-			booleanClauses.toString(), 1, booleanClauses.size());
-
 		BooleanClause<Filter> queryBooleanClause = booleanClauses.get(0);
 
 		QueryFilter queryFilter = (QueryFilter)queryBooleanClause.getClause();
@@ -154,6 +149,9 @@ public class ExpressionVisitorImplTest {
 
 		Assert.assertEquals(entityField.getName(), queryTerm.getField());
 		Assert.assertEquals("*", queryTerm.getValue());
+
+		Assert.assertEquals(
+			booleanClauses.toString(), 1, booleanClauses.size());
 	}
 
 	@Test
@@ -173,15 +171,15 @@ public class ExpressionVisitorImplTest {
 		List<BooleanClause<Filter>> booleanClauses =
 			booleanFilter.getMustNotBooleanClauses();
 
-		Assert.assertEquals(
-			booleanClauses.toString(), 1, booleanClauses.size());
-
 		BooleanClause<Filter> queryBooleanClause = booleanClauses.get(0);
 
 		ExistsFilter existsFilter =
 			(ExistsFilter)queryBooleanClause.getClause();
 
 		Assert.assertEquals(entityField.getName(), existsFilter.getField());
+
+		Assert.assertEquals(
+			booleanClauses.toString(), 1, booleanClauses.size());
 	}
 
 	@Test
@@ -201,15 +199,15 @@ public class ExpressionVisitorImplTest {
 		List<BooleanClause<Filter>> booleanClauses =
 			booleanFilter.getMustNotBooleanClauses();
 
-		Assert.assertEquals(
-			booleanClauses.toString(), 1, booleanClauses.size());
-
 		BooleanClause<Filter> queryBooleanClause = booleanClauses.get(0);
 
 		ExistsFilter existsFilter =
 			(ExistsFilter)queryBooleanClause.getClause();
 
 		Assert.assertEquals(entityField.getName(), existsFilter.getField());
+
+		Assert.assertEquals(
+			booleanClauses.toString(), 1, booleanClauses.size());
 	}
 
 	@SuppressWarnings("unchecked")
@@ -389,9 +387,6 @@ public class ExpressionVisitorImplTest {
 		List<BooleanClause<Filter>> booleanClauses =
 			booleanFilter.getMustNotBooleanClauses();
 
-		Assert.assertEquals(
-			booleanClauses.toString(), 1, booleanClauses.size());
-
 		BooleanClause<Filter> queryBooleanClause = booleanClauses.get(0);
 
 		Assert.assertEquals(
@@ -406,6 +401,9 @@ public class ExpressionVisitorImplTest {
 
 		Assert.assertEquals(entityField.getName(), queryTerm.getField());
 		Assert.assertEquals(value, queryTerm.getValue());
+
+		Assert.assertEquals(
+			booleanClauses.toString(), 1, booleanClauses.size());
 	}
 
 	@Test
@@ -472,9 +470,6 @@ public class ExpressionVisitorImplTest {
 		List<BooleanClause<Filter>> booleanClauses =
 			booleanFilter.getShouldBooleanClauses();
 
-		Assert.assertEquals(
-			booleanClauses.toString(), 2, booleanClauses.size());
-
 		BooleanClause<Filter> queryBooleanClause1 = booleanClauses.get(0);
 
 		Assert.assertEquals(leftTermFilter, queryBooleanClause1.getClause());
@@ -488,6 +483,9 @@ public class ExpressionVisitorImplTest {
 		Assert.assertEquals(
 			BooleanClauseOccur.SHOULD,
 			queryBooleanClause2.getBooleanClauseOccur());
+
+		Assert.assertEquals(
+			booleanClauses.toString(), 2, booleanClauses.size());
 	}
 
 	@Test
@@ -558,8 +556,7 @@ public class ExpressionVisitorImplTest {
 					return collectionEntityField.getName();
 				}
 
-			},
-			nestedFieldQueryHelper);
+			});
 
 		QueryFilter queryFilter =
 			(QueryFilter)expressionVisitorImpl.visitLambdaFunctionExpression(
@@ -668,8 +665,7 @@ public class ExpressionVisitorImplTest {
 					return entityField1.getName();
 				}
 
-			},
-			nestedFieldQueryHelper);
+			});
 
 		MemberExpression memberExpression =
 			_expressionFactory.createMemberExpression(
@@ -737,8 +733,7 @@ public class ExpressionVisitorImplTest {
 			"yyyyMMddHHmmss");
 
 		ExpressionVisitorImpl expressionVisitorImpl = new ExpressionVisitorImpl(
-			simpleDateFormat, LocaleUtil.getDefault(), _entityModel,
-			nestedFieldQueryHelper);
+			simpleDateFormat, LocaleUtil.getDefault(), _entityModel);
 
 		Date actualDate = simpleDateFormat.parse(
 			(String)expressionVisitorImpl.visitMethodExpression(
@@ -855,19 +850,16 @@ public class ExpressionVisitorImplTest {
 		List<BooleanClause<Filter>> booleanClauses =
 			booleanFilter.getMustNotBooleanClauses();
 
-		Assert.assertEquals(
-			booleanClauses.toString(), 1, booleanClauses.size());
-
 		BooleanClause<Filter> queryBooleanClause = booleanClauses.get(0);
 
 		Assert.assertEquals(filter, queryBooleanClause.getClause());
 		Assert.assertEquals(
 			BooleanClauseOccur.MUST_NOT,
 			queryBooleanClause.getBooleanClauseOccur());
-	}
 
-	protected static final NestedFieldQueryHelper nestedFieldQueryHelper =
-		new NestedFieldQueryHelperImpl();
+		Assert.assertEquals(
+			booleanClauses.toString(), 1, booleanClauses.size());
+	}
 
 	private static final EntityModel _entityModel = new EntityModel() {
 
@@ -908,6 +900,6 @@ public class ExpressionVisitorImplTest {
 	private static final ExpressionVisitorImpl _expressionVisitorImpl =
 		new ExpressionVisitorImpl(
 			new SimpleDateFormat("yyyyMMddHHmmss"), LocaleUtil.getDefault(),
-			_entityModel, nestedFieldQueryHelper);
+			_entityModel);
 
 }

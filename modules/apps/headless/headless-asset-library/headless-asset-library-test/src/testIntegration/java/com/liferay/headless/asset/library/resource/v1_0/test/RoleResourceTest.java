@@ -532,7 +532,7 @@ public class RoleResourceTest extends BaseRoleResourceTestCase {
 					DepotRolesConstants.ASSET_LIBRARY_CONTENT_REVIEWER);
 
 		_assertProblemStatus(
-			"FORBIDDEN",
+			"NOT_FOUND",
 			() -> assignMembersRoleResource.putAssetLibraryUserAccountRolesPage(
 				testDepotEntryGroup.getExternalReferenceCode(),
 				user.getExternalReferenceCode(),
@@ -548,7 +548,7 @@ public class RoleResourceTest extends BaseRoleResourceTestCase {
 		User user = UserTestUtil.addUser(testDepotEntry.getGroupId());
 
 		_assertProblemStatus(
-			"FORBIDDEN",
+			"NOT_FOUND",
 			() -> assignMembersRoleResource.putAssetLibraryUserAccountRolesPage(
 				testDepotEntryGroup.getExternalReferenceCode(),
 				user.getExternalReferenceCode(),
@@ -617,7 +617,7 @@ public class RoleResourceTest extends BaseRoleResourceTestCase {
 			ActionKeys.ASSIGN_USER_ROLES);
 
 		_assertProblemStatus(
-			"FORBIDDEN",
+			"NOT_FOUND",
 			() ->
 				assignUserRolesRoleResource.putAssetLibraryUserAccountRolesPage(
 					testDepotEntryGroup.getExternalReferenceCode(),
@@ -726,14 +726,14 @@ public class RoleResourceTest extends BaseRoleResourceTestCase {
 			_userGroupGroupRoleLocalService.getUserGroupGroupRoles(
 				_userGroup.getUserGroupId(), group.getGroupId());
 
-		Assert.assertEquals(
-			userGroupGroupRoles.toString(), 1, userGroupGroupRoles.size());
-
 		UserGroupGroupRole userGroupGroupRole = userGroupGroupRoles.get(0);
 
 		Assert.assertEquals(
 			assetLibraryMemberServiceBuilderRole.getRoleId(),
 			userGroupGroupRole.getRoleId());
+
+		Assert.assertEquals(
+			userGroupGroupRoles.toString(), 1, userGroupGroupRoles.size());
 	}
 
 	private void _testPutRolesPage(

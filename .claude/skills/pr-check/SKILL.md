@@ -212,6 +212,8 @@ The procedure runs in two passes over the validations, in the order below. The o
 
 1. [Startup Sync Usage](validations/branch/startup-sync-usage.md)
 
+1. [Feature Flag Removal](validations/branch/feature-flag-removal.md)
+
 1. [Service Holder Usage](validations/branch/service-holder-usage.md)
 
 1. [BeanParamUtil Getter](validations/branch/bean-param-util-getter.md)
@@ -225,6 +227,12 @@ The procedure runs in two passes over the validations, in the order below. The o
 1. [Own Bundle Context](validations/branch/own-bundle-context.md)
 
 1. [XML Element Text](validations/branch/xml-element-text.md)
+
+1. [Panel App Portlet ID](validations/branch/panel-app-portlet-id.md)
+
+1. [Reference Collection](validations/branch/reference-collection.md)
+
+1. [Tracker Factory Raw Class](validations/branch/tracker-factory-raw-class.md)
 
 1. [Full Portal Build](validations/portal/full-portal-build.md)
 

@@ -5,6 +5,7 @@
 
 package com.liferay.portal.search.opensearch2.internal.information;
 
+import com.liferay.petra.function.transform.TransformUtil;
 import com.liferay.petra.string.StringBundler;
 import com.liferay.petra.string.StringPool;
 import com.liferay.portal.kernel.log.Log;
@@ -13,11 +14,7 @@ import com.liferay.portal.kernel.util.ArrayUtil;
 import com.liferay.portal.kernel.util.SetUtil;
 import com.liferay.portal.kernel.util.Validator;
 import com.liferay.portal.search.engine.ConnectionInformation;
-import com.liferay.portal.search.engine.ConnectionInformationBuilder;
-import com.liferay.portal.search.engine.ConnectionInformationBuilderFactory;
 import com.liferay.portal.search.engine.NodeInformation;
-import com.liferay.portal.search.engine.NodeInformationBuilder;
-import com.liferay.portal.search.engine.NodeInformationBuilderFactory;
 import com.liferay.portal.search.engine.SearchEngineInformation;
 import com.liferay.portal.search.engine.adapter.SearchEngineAdapter;
 import com.liferay.portal.search.engine.adapter.cluster.HealthClusterRequest;
@@ -30,7 +27,6 @@ import com.liferay.portal.search.opensearch2.internal.connection.OpenSearchConne
 import jakarta.json.JsonObject;
 import jakarta.json.JsonValue;
 
-import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Dictionary;
 import java.util.LinkedList;
@@ -120,6 +116,11 @@ public class OpenSearchSearchEngineInformation
 	}
 
 	@Override
+	public int getIndexMaxResultWindow() {
+		return openSearchConfigurationWrapper.indexMaxResultWindow();
+	}
+
+	@Override
 	public String getNodesString() {
 		try {
 			String clusterNodesString = _getClusterNodesString(
@@ -153,13 +154,6 @@ public class OpenSearchSearchEngineInformation
 
 	@Reference
 	protected ConfigurationAdmin configurationAdmin;
-
-	@Reference
-	protected ConnectionInformationBuilderFactory
-		connectionInformationBuilderFactory;
-
-	@Reference
-	protected NodeInformationBuilderFactory nodeInformationBuilderFactory;
 
 	@Reference
 	protected OpenSearchConfigurationWrapper openSearchConfigurationWrapper;
@@ -210,33 +204,28 @@ public class OpenSearchSearchEngineInformation
 			return;
 		}
 
-		ConnectionInformationBuilder connectionInformationBuilder =
-			connectionInformationBuilderFactory.
-				getConnectionInformationBuilder();
+		ConnectionInformation.Builder builder =
+			new ConnectionInformation.Builder(
+				openSearchConnection.getConnectionId());
 
 		try {
 			_setClusterAndNodeInformation(
-				connectionInformationBuilder,
-				openSearchConnection.getOpenSearchClient());
+				builder, openSearchConnection.getOpenSearchClient());
 		}
 		catch (Exception exception) {
-			connectionInformationBuilder.error(exception.toString());
+			builder.error(exception.toString());
 
 			if (_log.isWarnEnabled()) {
 				_log.warn("Unable to get node information", exception);
 			}
 		}
 
-		connectionInformationBuilder.connectionId(
-			openSearchConnection.getConnectionId());
-
 		try {
 			_setHealthInformation(
-				connectionInformationBuilder,
-				openSearchConnection.getConnectionId());
+				builder, openSearchConnection.getConnectionId());
 		}
 		catch (RuntimeException runtimeException) {
-			connectionInformationBuilder.health("unknown");
+			builder.health("unknown");
 
 			if (_log.isWarnEnabled()) {
 				_log.warn("Unable to get health information", runtimeException);
@@ -244,10 +233,10 @@ public class OpenSearchSearchEngineInformation
 		}
 
 		if (ArrayUtil.isNotEmpty(labels)) {
-			connectionInformationBuilder.labels(SetUtil.fromArray(labels));
+			builder.labels(SetUtil.fromArray(labels));
 		}
 
-		connectionInformationList.add(connectionInformationBuilder.build());
+		connectionInformationList.add(builder.build());
 	}
 
 	private void _addMainConnection(
@@ -273,25 +262,15 @@ public class OpenSearchSearchEngineInformation
 				return StringPool.BLANK;
 			}
 
-			ConnectionInformationBuilder connectionInformationBuilder =
-				connectionInformationBuilderFactory.
-					getConnectionInformationBuilder();
+			JsonObject jsonObject = _getNodesInfoJsonObject(openSearchClient);
 
-			_setClusterAndNodeInformation(
-				connectionInformationBuilder, openSearchClient);
-
-			ConnectionInformation connectionInformation =
-				connectionInformationBuilder.build();
-
-			String clusterName = connectionInformation.getClusterName();
-
-			List<NodeInformation> nodeInformations =
-				connectionInformation.getNodeInformationList();
+			List<NodeInformation> nodeInformations = _getNodeInformations(
+				jsonObject);
 
 			StringBundler sb = new StringBundler(
 				(nodeInformations.size() * 6) + 4);
 
-			sb.append(clusterName);
+			sb.append(jsonObject.getString("cluster_name", StringPool.BLANK));
 			sb.append(StringPool.COLON);
 			sb.append(StringPool.SPACE);
 			sb.append(StringPool.OPEN_BRACKET);
@@ -320,6 +299,25 @@ public class OpenSearchSearchEngineInformation
 		}
 	}
 
+	private List<NodeInformation> _getNodeInformations(JsonObject jsonObject) {
+		JsonObject nodesJsonObject = jsonObject.getJsonObject("nodes");
+
+		if (nodesJsonObject == null) {
+			return Collections.emptyList();
+		}
+
+		return TransformUtil.transform(
+			nodesJsonObject.keySet(),
+			nodeId -> {
+				JsonObject nodeJsonObject = nodesJsonObject.getJsonObject(
+					nodeId);
+
+				return new NodeInformation(
+					nodeJsonObject.getString("name", StringPool.BLANK),
+					nodeJsonObject.getString("version", StringPool.BLANK));
+			});
+	}
+
 	private JsonObject _getNodesInfoJsonObject(
 			OpenSearchClient openSearchClient)
 		throws Exception {
@@ -340,44 +338,22 @@ public class OpenSearchSearchEngineInformation
 	}
 
 	private void _setClusterAndNodeInformation(
-			ConnectionInformationBuilder connectionInformationBuilder,
+			ConnectionInformation.Builder builder,
 			OpenSearchClient openSearchClient)
 		throws Exception {
-
-		List<NodeInformation> nodeInformationList = new ArrayList<>();
 
 		JsonObject jsonObject = _getNodesInfoJsonObject(openSearchClient);
 
 		String clusterName = jsonObject.getString(
 			"cluster_name", StringPool.BLANK);
 
-		connectionInformationBuilder.clusterName(clusterName);
+		builder.clusterName(clusterName);
 
-		JsonObject nodesJsonObject = jsonObject.getJsonObject("nodes");
-
-		if (nodesJsonObject != null) {
-			for (String nodeId : nodesJsonObject.keySet()) {
-				JsonObject nodeJsonObject = nodesJsonObject.getJsonObject(
-					nodeId);
-
-				NodeInformationBuilder nodeInformationBuilder =
-					nodeInformationBuilderFactory.getNodeInformationBuilder();
-
-				nodeInformationBuilder.name(
-					nodeJsonObject.getString("name", StringPool.BLANK));
-				nodeInformationBuilder.version(
-					nodeJsonObject.getString("version", StringPool.BLANK));
-
-				nodeInformationList.add(nodeInformationBuilder.build());
-			}
-		}
-
-		connectionInformationBuilder.nodeInformationList(nodeInformationList);
+		builder.nodeInformationList(_getNodeInformations(jsonObject));
 	}
 
 	private void _setHealthInformation(
-		ConnectionInformationBuilder connectionInformationBuilder,
-		String connectionId) {
+		ConnectionInformation.Builder builder, String connectionId) {
 
 		HealthClusterRequest healthClusterRequest = new HealthClusterRequest();
 
@@ -387,7 +363,7 @@ public class OpenSearchSearchEngineInformation
 		HealthClusterResponse healthClusterResponse =
 			searchEngineAdapter.execute(healthClusterRequest);
 
-		connectionInformationBuilder.health(
+		builder.health(
 			String.valueOf(healthClusterResponse.getClusterHealthStatus()));
 	}
 

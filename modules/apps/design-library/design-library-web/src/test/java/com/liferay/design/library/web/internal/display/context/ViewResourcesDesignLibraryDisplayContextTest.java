@@ -174,10 +174,6 @@ public class ViewResourcesDesignLibraryDisplayContextTest {
 			_viewResourcesDesignLibraryDisplayContext.
 				getBulkActionDropdownItems();
 
-		Assert.assertEquals(
-			bulkActionDropdownItems.toString(), 1,
-			bulkActionDropdownItems.size());
-
 		DropdownItem dropdownItem = bulkActionDropdownItems.get(0);
 
 		Assert.assertEquals("trash", dropdownItem.get("icon"));
@@ -188,6 +184,10 @@ public class ViewResourcesDesignLibraryDisplayContextTest {
 
 		Assert.assertEquals("delete", data.get("id"));
 		Assert.assertNull(data.get("method"));
+
+		Assert.assertEquals(
+			bulkActionDropdownItems.toString(), 1,
+			bulkActionDropdownItems.size());
 	}
 
 	@Test
@@ -204,10 +204,6 @@ public class ViewResourcesDesignLibraryDisplayContextTest {
 			_viewResourcesDesignLibraryDisplayContext.
 				getFDSActionDropdownItems();
 
-		Assert.assertEquals(
-			fdsActionDropdownItems.toString(), 1,
-			fdsActionDropdownItems.size());
-
 		Map<String, Object> visibilityFilters = _getVisibilityFilters(
 			fdsActionDropdownItems.get(0));
 
@@ -216,6 +212,10 @@ public class ViewResourcesDesignLibraryDisplayContextTest {
 		Assert.assertFalse(
 			visibilityFilters.toString(),
 			visibilityFilters.containsKey("type"));
+
+		Assert.assertEquals(
+			fdsActionDropdownItems.toString(), 1,
+			fdsActionDropdownItems.size());
 
 		_testGetFDSActionDropdownItemsWithModule();
 	}
@@ -254,19 +254,20 @@ public class ViewResourcesDesignLibraryDisplayContextTest {
 
 		List<Map<String, Object>> resourceTypes = _getResourceTypes();
 
-		Assert.assertEquals(resourceTypes.toString(), 1, resourceTypes.size());
-
 		Map<String, Object> resourceType = resourceTypes.get(0);
 
 		Assert.assertEquals("style-book-color", resourceType.get("color"));
 		Assert.assertNull(resourceType.get("creationItems"));
-		Assert.assertNull(resourceType.get("creationItemsGroupLabel"));
+		Assert.assertNull(resourceType.get("creationItemsCategoryKey"));
+		Assert.assertNull(resourceType.get("creationItemsSubmenuLabel"));
 		Assert.assertEquals("edit", resourceType.get("defaultActionId"));
 		Assert.assertEquals(_CLASS_NAME_3, resourceType.get("entryClassName"));
 		Assert.assertEquals("style-book", resourceType.get("key"));
 		Assert.assertEquals("style-book-label", resourceType.get("label"));
 		Assert.assertEquals("style-book-icon", resourceType.get("symbol"));
 		Assert.assertNull(resourceType.get("type"));
+
+		Assert.assertEquals(resourceTypes.toString(), 1, resourceTypes.size());
 	}
 
 	@Test
@@ -292,8 +293,6 @@ public class ViewResourcesDesignLibraryDisplayContextTest {
 		List<Map<String, Object>> creationItems =
 			(List<Map<String, Object>>)resourceType.get("creationItems");
 
-		Assert.assertEquals(creationItems.toString(), 2, creationItems.size());
-
 		Map<String, Object> creationItem1 = creationItems.get(0);
 
 		Assert.assertFalse(creationItem1.containsKey("href"));
@@ -315,9 +314,14 @@ public class ViewResourcesDesignLibraryDisplayContextTest {
 		Assert.assertFalse(creationItem2.containsKey("module"));
 		Assert.assertFalse(creationItem2.containsKey("moduleProps"));
 
+		Assert.assertEquals(creationItems.toString(), 2, creationItems.size());
+
 		Assert.assertEquals(
-			"style-book-creation-items-group-label",
-			resourceType.get("creationItemsGroupLabel"));
+			"style-book-creation-items-category-key",
+			resourceType.get("creationItemsCategoryKey"));
+		Assert.assertEquals(
+			"style-book-creation-items-submenu-label",
+			resourceType.get("creationItemsSubmenuLabel"));
 	}
 
 	@Test
@@ -577,10 +581,16 @@ public class ViewResourcesDesignLibraryDisplayContextTest {
 		);
 
 		Mockito.when(
-			designLibraryResourceTypeContributor.getCreationItemsGroupLabel(
+			designLibraryResourceTypeContributor.getCreationItemsCategoryKey()
+		).thenReturn(
+			key + "-creation-items-category-key"
+		);
+
+		Mockito.when(
+			designLibraryResourceTypeContributor.getCreationItemsSubmenuLabel(
 				Mockito.any(Locale.class))
 		).thenReturn(
-			key + "-creation-items-group-label"
+			key + "-creation-items-submenu-label"
 		);
 
 		Mockito.when(

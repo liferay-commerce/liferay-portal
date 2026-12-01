@@ -17,8 +17,6 @@ import com.liferay.asset.list.constants.AssetListConstants;
 import com.liferay.asset.list.model.AssetListEntry;
 import com.liferay.asset.list.service.AssetListEntryLocalService;
 import com.liferay.asset.list.service.AssetListEntryLocalServiceUtil;
-import com.liferay.asset.test.util.asset.renderer.factory.TestAssetRendererFactory;
-import com.liferay.asset.util.AssetRendererFactoryClassProvider;
 import com.liferay.depot.util.SiteConnectedGroupGroupProviderUtil;
 import com.liferay.info.search.InfoSearchClassMapperRegistry;
 import com.liferay.item.selector.ItemSelector;
@@ -50,8 +48,10 @@ import com.liferay.portal.kernel.util.WebKeys;
 import com.liferay.portal.test.log.LogCapture;
 import com.liferay.portal.test.log.LogEntry;
 import com.liferay.portal.test.log.LoggerTestUtil;
+import com.liferay.portal.test.rule.FeatureFlag;
 import com.liferay.portal.test.rule.LiferayUnitTestRule;
 import com.liferay.segments.configuration.provider.SegmentsConfigurationProvider;
+import com.liferay.segments.constants.SegmentsEntryConstants;
 import com.liferay.staging.StagingGroupHelper;
 import com.liferay.staging.StagingGroupHelperUtil;
 
@@ -77,7 +77,6 @@ import org.junit.Test;
 import org.mockito.AdditionalMatchers;
 import org.mockito.MockedStatic;
 import org.mockito.Mockito;
-import org.mockito.stubbing.Answer;
 
 import org.osgi.framework.BundleContext;
 import org.osgi.framework.FrameworkUtil;
@@ -161,10 +160,6 @@ public class EditAssetListDisplayContextTest {
 		JSONArray assetEntryTypesJSONArray =
 			editAssetListDisplayContext.getAssetEntryTypesJSONArray();
 
-		Assert.assertEquals(
-			assetEntryTypesJSONArray.toString(), 1,
-			assetEntryTypesJSONArray.length());
-
 		JSONObject assetEntryTypeJSONObject =
 			assetEntryTypesJSONArray.getJSONObject(0);
 
@@ -176,6 +171,10 @@ public class EditAssetListDisplayContextTest {
 				assetEntryTypeJSONObject.getJSONArray("groupIds")));
 		Assert.assertEquals(
 			expectedLabel, assetEntryTypeJSONObject.getString("label"));
+
+		Assert.assertEquals(
+			assetEntryTypesJSONArray.toString(), 1,
+			assetEntryTypesJSONArray.length());
 	}
 
 	@Test
@@ -436,8 +435,6 @@ public class EditAssetListDisplayContextTest {
 			List<Map<String, Object>> filterMaps =
 				editAssetListDisplayContext.getFilterMaps();
 
-			Assert.assertEquals(filterMaps.toString(), 3, filterMaps.size());
-
 			Map<String, Object> filterMap = filterMaps.get(0);
 
 			Assert.assertEquals(
@@ -472,6 +469,8 @@ public class EditAssetListDisplayContextTest {
 			Assert.assertEquals(
 				objectFieldValueJSONArray.toString(),
 				String.valueOf(filterMap.get("value")));
+
+			Assert.assertEquals(filterMaps.toString(), 3, filterMaps.size());
 		}
 	}
 
@@ -536,12 +535,12 @@ public class EditAssetListDisplayContextTest {
 			List<Map<String, Object>> filterMaps =
 				editAssetListDisplayContext.getFilterMaps();
 
-			Assert.assertEquals(filterMaps.toString(), 1, filterMaps.size());
-
 			Map<String, Object> filterMap = filterMaps.get(0);
 
 			Assert.assertEquals("keywords", filterMap.get("propertyName"));
 			Assert.assertEquals(keywords, filterMap.get("value"));
+
+			Assert.assertEquals(filterMaps.toString(), 1, filterMaps.size());
 		}
 	}
 
@@ -593,8 +592,6 @@ public class EditAssetListDisplayContextTest {
 			List<Map<String, Object>> filterMaps =
 				editAssetListDisplayContext.getFilterMaps();
 
-			Assert.assertEquals(filterMaps.toString(), 2, filterMaps.size());
-
 			Map<String, Object> filterMap = filterMaps.get(0);
 
 			Assert.assertEquals(
@@ -605,15 +602,17 @@ public class EditAssetListDisplayContextTest {
 
 			Assert.assertEquals(keywords, filterMap.get("value"));
 
-			List<LogEntry> logEntries = logCapture.getLogEntries();
+			Assert.assertEquals(filterMaps.toString(), 2, filterMaps.size());
 
-			Assert.assertEquals(logEntries.toString(), 1, logEntries.size());
+			List<LogEntry> logEntries = logCapture.getLogEntries();
 
 			LogEntry logEntry = logEntries.get(0);
 
 			Assert.assertTrue(
 				StringUtil.startsWith(
 					logEntry.getMessage(), "Unable to resolve filter "));
+
+			Assert.assertEquals(logEntries.toString(), 1, logEntries.size());
 		}
 	}
 
@@ -760,6 +759,34 @@ public class EditAssetListDisplayContextTest {
 		}
 	}
 
+	@FeatureFlag("LPD-78863")
+	@Test
+	public void testIsSegmentsEntryDeprecated() {
+		EditAssetListDisplayContext editAssetListDisplayContext =
+			_getEditAssetListDisplayContext(new UnicodeProperties());
+
+		Assert.assertTrue(
+			editAssetListDisplayContext.isSegmentsEntryDeprecated(
+				RandomTestUtil.randomLong()));
+		Assert.assertFalse(
+			editAssetListDisplayContext.isSegmentsEntryDeprecated(
+				SegmentsEntryConstants.ID_DEFAULT));
+	}
+
+	@FeatureFlag(enable = false, value = "LPD-78863")
+	@Test
+	public void testIsSegmentsEntryDeprecatedWhenFeatureFlagIsDisabled() {
+		EditAssetListDisplayContext editAssetListDisplayContext =
+			_getEditAssetListDisplayContext(new UnicodeProperties());
+
+		Assert.assertFalse(
+			editAssetListDisplayContext.isSegmentsEntryDeprecated(
+				RandomTestUtil.randomLong()));
+		Assert.assertFalse(
+			editAssetListDisplayContext.isSegmentsEntryDeprecated(
+				SegmentsEntryConstants.ID_DEFAULT));
+	}
+
 	private AssetCategory _getAssetCategory(long categoryId, String title) {
 		AssetCategory assetCategory = Mockito.mock(AssetCategory.class);
 
@@ -781,19 +808,7 @@ public class EditAssetListDisplayContextTest {
 	private EditAssetListDisplayContext _getEditAssetListDisplayContext(
 		UnicodeProperties unicodeProperties) {
 
-		AssetRendererFactoryClassProvider assetRendererFactoryClassProvider =
-			Mockito.mock(AssetRendererFactoryClassProvider.class);
-
-		Mockito.when(
-			assetRendererFactoryClassProvider.getClass(
-				Mockito.any(AssetRendererFactory.class))
-		).thenAnswer(
-			(Answer<Class<? extends AssetRendererFactory<?>>>)
-				invocationOnMock -> TestAssetRendererFactory.class
-		);
-
 		return new EditAssetListDisplayContext(
-			assetRendererFactoryClassProvider,
 			Mockito.mock(InfoSearchClassMapperRegistry.class),
 			Mockito.mock(ItemSelector.class),
 			Mockito.mock(ObjectDefinitionLocalService.class), _portletRequest,

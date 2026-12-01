@@ -10,7 +10,7 @@
  */
 
 module.exports = {
-	hash: '5f153e06c8dc9583eee15e6af29e816b272cef5d4463b08adcb34e24c7b0a953',
+	hash: '925a65c9037cfa3a5b919b1dcab79d3ac5d43d65a1d40048859f630fe9376977',
 	imports: {
 		'@liferay/accessibility-menu-web': [],
 		'@liferay/accessibility-settings-state-web': [],
@@ -214,7 +214,6 @@ module.exports = {
 			'react-dom-18/client',
 		],
 		'@liferay/frontend-js-state-web': ['./react'],
-		'@liferay/frontend-js-walkthrough-sample-web': [],
 		'@liferay/frontend-js-walkthrough-web': [],
 		'@liferay/frontend-taglib': [],
 		'@liferay/frontend-theme-dialect-style-guide-sample-web': [],
@@ -436,7 +435,6 @@ module.exports = {
 		'frontend-js-web': ['./auto_fields', './legacy'],
 		'frontend-taglib-clay': [],
 		'frontend-taglib-clay-sample-web': [],
-		'frontend-taglib-clay-test-alert-toast-sample-web': [],
 		'frontend-theme-classic-style-guide-sample-web': [],
 		'headless-discovery-web': [],
 		'invitation-invite-members-web': [],

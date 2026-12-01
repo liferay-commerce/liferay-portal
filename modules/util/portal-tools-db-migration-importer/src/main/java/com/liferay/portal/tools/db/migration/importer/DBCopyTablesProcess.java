@@ -350,6 +350,13 @@ public class DBCopyTablesProcess {
 								" because index ",
 								matchingIndexMetadata.getIndexName(),
 								" already exists on the same columns"));
+
+						_customColumnInfos.add(
+							StringBundler.concat(
+								"custom index ", tableName, ".", indexName,
+								": was not migrated because nonunique index ",
+								matchingIndexMetadata.getIndexName(),
+								" already exists on the same columns"));
 					}
 
 					continue;
@@ -367,6 +374,12 @@ public class DBCopyTablesProcess {
 							"Unable to create index ", indexName, " on table ",
 							tableName, _partitionMessage,
 							" because one of its columns is an expression"));
+
+					_customColumnInfos.add(
+						StringBundler.concat(
+							"custom index ", tableName, ".", indexName,
+							": was not migrated because one of its columns is ",
+							"an expression"));
 
 					continue;
 				}
@@ -388,6 +401,11 @@ public class DBCopyTablesProcess {
 							"than ", _POSTGRESQL_NAME_MAX_LENGTH,
 							" bytes or a relation with the same name already ",
 							"exists"));
+
+					_customColumnInfos.add(
+						StringBundler.concat(
+							"custom index ", tableName, ".", indexName,
+							": was renamed to ", targetIndexName));
 				}
 
 				List<String> indexColumnSQLs = new ArrayList<>();
@@ -438,6 +456,12 @@ public class DBCopyTablesProcess {
 							tableName, _partitionMessage, ": ",
 							sqlException.getMessage()));
 
+					_customColumnInfos.add(
+						StringBundler.concat(
+							"custom index ", tableName, ".", indexName,
+							": was not migrated because ",
+							_getFirstLine(sqlException)));
+
 					continue;
 				}
 
@@ -449,6 +473,14 @@ public class DBCopyTablesProcess {
 							"index ", indexName, " on table ", tableName,
 							_partitionMessage, " as a ", uniqueSQL,
 							"btree index on (", indexColumnsSQL, ")"));
+
+					_customColumnInfos.add(
+						StringBundler.concat(
+							"custom index ", tableName, ".", indexName, ": ",
+							(indexType == null) ? "" :
+								"source " + indexType + ", ",
+							"was created as ", uniqueSQL, "btree on (",
+							indexColumnsSQL, ")"));
 				}
 
 				targetIndexMetadatas.add(indexMetadata);
@@ -503,6 +535,12 @@ public class DBCopyTablesProcess {
 							"Unable to add primary key to table ",
 							customTableName, _partitionMessage, ": ",
 							sqlException.getMessage()));
+
+					_customColumnInfos.add(
+						StringBundler.concat(
+							"custom table ", customTableName,
+							": primary key was not migrated because ",
+							_getFirstLine(sqlException)));
 				}
 			}
 		}
@@ -528,8 +566,15 @@ public class DBCopyTablesProcess {
 			columnName -> !sourceColumnNamesSet.contains(columnName));
 
 		String selectSQL = StringBundler.concat(
-			"select ", StringUtil.merge(sourceColumnNames), " from ",
-			sourceTableName);
+			"select ",
+			StringUtil.merge(
+				ListUtil.toList(
+					sourceColumnNames,
+					sourceColumnName -> _getQuotedName(
+						sourceColumnName, _sourceIdentifierQuoteString)),
+				", "),
+			" from ",
+			_getQuotedName(sourceTableName, _sourceIdentifierQuoteString));
 		String insertSQL = StringBundler.concat(
 			"insert into ", _getQuotedName(targetTableName), " (",
 			StringUtil.merge(
@@ -929,6 +974,22 @@ public class DBCopyTablesProcess {
 			", created as ", columnType);
 	}
 
+	private String _getFirstLine(SQLException sqlException) {
+		String message = sqlException.getMessage();
+
+		if (message == null) {
+			return String.valueOf(sqlException);
+		}
+
+		int index = message.indexOf(CharPool.NEW_LINE);
+
+		if (index == -1) {
+			return message;
+		}
+
+		return message.substring(0, index);
+	}
+
 	private List<IndexMetadata> _getIndexMetadatas(Connection connection)
 		throws SQLException {
 
@@ -1215,10 +1276,16 @@ public class DBCopyTablesProcess {
 	}
 
 	private String _getQuotedName(String name) {
+		return _getQuotedName(name, StringPool.QUOTE);
+	}
+
+	private String _getQuotedName(String name, String identifierQuoteString) {
 		return StringBundler.concat(
-			StringPool.QUOTE,
-			StringUtil.replace(name, CharPool.QUOTE, StringPool.DOUBLE_QUOTE),
-			StringPool.QUOTE);
+			identifierQuoteString,
+			StringUtil.replace(
+				name, identifierQuoteString,
+				identifierQuoteString + identifierQuoteString),
+			identifierQuoteString);
 	}
 
 	private String _getSanitizedString(String value) {
@@ -1302,6 +1369,9 @@ public class DBCopyTablesProcess {
 
 		try (Connection connection = _sourceDataSource.getConnection()) {
 			DatabaseMetaData databaseMetaData = connection.getMetaData();
+
+			_sourceIdentifierQuoteString =
+				databaseMetaData.getIdentifierQuoteString();
 
 			String databaseProductName =
 				databaseMetaData.getDatabaseProductName();
@@ -1470,6 +1540,7 @@ public class DBCopyTablesProcess {
 		new TreeMap<>(String.CASE_INSENSITIVE_ORDER);
 	private final Map<String, Integer> _sourceColumnsType = new HashMap<>();
 	private final DataSource _sourceDataSource;
+	private String _sourceIdentifierQuoteString;
 	private final Map<String, List<String>> _targetColumnNamesMap =
 		new TreeMap<>(String.CASE_INSENSITIVE_ORDER);
 	private final Map<String, Integer> _targetColumnsType = new HashMap<>();

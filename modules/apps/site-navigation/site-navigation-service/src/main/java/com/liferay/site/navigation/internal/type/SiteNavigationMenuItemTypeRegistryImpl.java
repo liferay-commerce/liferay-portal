@@ -5,9 +5,6 @@
 
 package com.liferay.site.navigation.internal.type;
 
-import com.liferay.osgi.service.tracker.collections.list.ServiceTrackerList;
-import com.liferay.osgi.service.tracker.collections.list.ServiceTrackerListFactory;
-import com.liferay.osgi.service.tracker.collections.map.PropertyServiceReferenceComparator;
 import com.liferay.osgi.service.tracker.collections.map.ServiceTrackerMap;
 import com.liferay.osgi.service.tracker.collections.map.ServiceTrackerMapFactory;
 import com.liferay.site.navigation.model.SiteNavigationMenuItem;
@@ -45,27 +42,11 @@ public class SiteNavigationMenuItemTypeRegistryImpl
 
 	@Override
 	public List<SiteNavigationMenuItemType> getSiteNavigationMenuItemTypes() {
-		return _serviceTrackerList.toList();
-	}
-
-	@Override
-	public String[] getTypes() {
-		List<String> types = new ArrayList<>();
-
-		for (SiteNavigationMenuItemType siteNavigationMenuItemType :
-				_serviceTrackerList) {
-
-			types.add(siteNavigationMenuItemType.getType());
-		}
-
-		return types.toArray(new String[0]);
+		return new ArrayList<>(_serviceTrackerMap.values());
 	}
 
 	@Activate
 	protected void activate(BundleContext bundleContext) {
-		_serviceTrackerList = ServiceTrackerListFactory.open(
-			bundleContext, SiteNavigationMenuItemType.class,
-			new PropertyServiceReferenceComparator<>("service.ranking"));
 		_serviceTrackerMap = ServiceTrackerMapFactory.openSingleValueMap(
 			bundleContext, SiteNavigationMenuItemType.class,
 			"site.navigation.menu.item.type");
@@ -73,11 +54,9 @@ public class SiteNavigationMenuItemTypeRegistryImpl
 
 	@Deactivate
 	protected void deactivate() {
-		_serviceTrackerList.close();
 		_serviceTrackerMap.close();
 	}
 
-	private ServiceTrackerList<SiteNavigationMenuItemType> _serviceTrackerList;
 	private volatile ServiceTrackerMap<String, SiteNavigationMenuItemType>
 		_serviceTrackerMap;
 

@@ -14,7 +14,6 @@ import com.liferay.petra.string.StringPool;
 import com.liferay.portal.configuration.metatype.bnd.util.ConfigurableUtil;
 import com.liferay.portal.json.JSONFactoryImpl;
 import com.liferay.portal.kernel.module.util.SystemBundleUtil;
-import com.liferay.portal.kernel.service.CompanyLocalService;
 import com.liferay.portal.kernel.test.ReflectionTestUtil;
 import com.liferay.portal.kernel.test.util.RandomTestUtil;
 import com.liferay.portal.kernel.util.StringUtil;
@@ -48,7 +47,7 @@ import org.osgi.framework.FrameworkUtil;
 public class CompanyIdIndexNameBuilderTest {
 
 	@ClassRule
-	public static LiferayUnitTestRule liferayUnitTestRule =
+	public static final LiferayUnitTestRule liferayUnitTestRule =
 		LiferayUnitTestRule.INSTANCE;
 
 	@BeforeClass
@@ -132,12 +131,12 @@ public class CompanyIdIndexNameBuilderTest {
 
 	@Test(expected = ElasticsearchException.class)
 	public void testIndexNamePrefixInvalidIndexName() throws Exception {
-		createIndices(StringPool.SLASH, 0);
+		_createIndices(0, StringPool.SLASH);
 	}
 
 	@Test
 	public void testIndexNamePrefixNull() throws Exception {
-		_assertIndexNamePrefix(null, StringPool.BLANK);
+		_assertIndexNamePrefix(StringPool.BLANK, null);
 	}
 
 	@Test
@@ -145,13 +144,13 @@ public class CompanyIdIndexNameBuilderTest {
 		String string = RandomTestUtil.randomString();
 
 		_assertIndexNamePrefix(
-			StringPool.TAB + string + StringPool.SPACE,
-			StringUtil.toLowerCase(string));
+			StringUtil.toLowerCase(string),
+			StringPool.TAB + string + StringPool.SPACE);
 	}
 
 	@Test
 	public void testIndexNamePrefixUppercase() throws Exception {
-		_assertIndexNamePrefix("UPPERCASE", "uppercase");
+		_assertIndexNamePrefix("uppercase", "UPPERCASE");
 	}
 
 	protected ElasticsearchConfigurationWrapper
@@ -182,7 +181,23 @@ public class CompanyIdIndexNameBuilderTest {
 		return elasticsearchConnectionManager;
 	}
 
-	protected void createIndices(String indexNamePrefix, long companyId)
+	private void _assertIndexNamePrefix(
+			String expectedIndexNamePrefix, String indexNamePrefix)
+		throws Exception {
+
+		long companyId = RandomTestUtil.randomLong();
+
+		_createIndices(companyId, indexNamePrefix);
+
+		String expectedIndexName = expectedIndexNamePrefix + companyId;
+
+		GetIndexResponse getIndexResponse = _elasticsearchFixture.getIndex(
+			expectedIndexName);
+
+		Assert.assertTrue(getIndexResponse.get(expectedIndexName) != null);
+	}
+
+	private void _createIndices(long companyId, String indexNamePrefix)
 		throws Exception {
 
 		CompanyIdIndexNameBuilder companyIdIndexNameBuilder =
@@ -213,30 +228,13 @@ public class CompanyIdIndexNameBuilderTest {
 			SystemBundleUtil.getBundleContext());
 
 		_indexFactory = new IndexFactory(
-			_companyIndexHelper, Mockito.mock(CompanyLocalService.class),
-			createElasticsearchConfigurationWrapper(),
+			_companyIndexHelper, createElasticsearchConfigurationWrapper(),
 			createElasticsearchConnectionManager());
 
 		ElasticsearchClient elasticsearchClient =
 			_elasticsearchFixture.getElasticsearchClient();
 
 		_indexFactory.initializeIndex(companyId, elasticsearchClient.indices());
-	}
-
-	private void _assertIndexNamePrefix(
-			String indexNamePrefix, String expectedIndexNamePrefix)
-		throws Exception {
-
-		long companyId = RandomTestUtil.randomLong();
-
-		createIndices(indexNamePrefix, companyId);
-
-		String expectedIndexName = expectedIndexNamePrefix + companyId;
-
-		GetIndexResponse getIndexResponse = _elasticsearchFixture.getIndex(
-			expectedIndexName);
-
-		Assert.assertTrue(getIndexResponse.get(expectedIndexName) != null);
 	}
 
 	private SearchEngineInformation _createSearchEngineInformation() {
