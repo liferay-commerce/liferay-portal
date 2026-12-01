@@ -11,6 +11,7 @@ import com.liferay.commerce.currency.test.util.CommerceCurrencyTestUtil;
 import com.liferay.commerce.model.CommerceAddress;
 import com.liferay.commerce.model.CommerceOrder;
 import com.liferay.commerce.model.CommerceShipment;
+import com.liferay.commerce.model.CommerceShippingMethod;
 import com.liferay.commerce.product.model.CommerceChannel;
 import com.liferay.commerce.service.CommerceAddressLocalService;
 import com.liferay.commerce.service.CommerceShipmentLocalServiceUtil;
@@ -104,6 +105,7 @@ public class ShipmentResourceTest extends BaseShipmentResourceTestCase {
 		super.testPostShipment();
 
 		_testPostShipmentWithMoreExternalReferenceCodes();
+		_testPostShipmentWithShippingMethodExternalReferenceCode();
 	}
 
 	@Override
@@ -352,6 +354,45 @@ public class ShipmentResourceTest extends BaseShipmentResourceTestCase {
 		Assert.assertEquals(
 			randomShippingAddress.getExternalReferenceCode(),
 			getShippingAddress.getExternalReferenceCode());
+		Assert.assertEquals(
+			randomShippingAddress.getExternalReferenceCode(),
+			postShipment.getShippingAddressExternalReferenceCode());
+	}
+
+	private void _testPostShipmentWithShippingMethodExternalReferenceCode()
+		throws Exception {
+
+		Shipment randomShipment = randomShipment();
+
+		randomShipment.setShippingMethodExternalReferenceCode(
+			RandomTestUtil.randomString());
+
+		assertHttpResponseStatusCode(
+			404, shipmentResource.postShipmentHttpResponse(randomShipment));
+		Assert.assertNull(
+			CommerceShipmentLocalServiceUtil.
+				fetchCommerceShipmentByExternalReferenceCode(
+					randomShipment.getExternalReferenceCode(),
+					testCompany.getCompanyId()));
+
+		CommerceShippingMethod commerceShippingMethod =
+			CommerceTestUtil.addCommerceShippingMethod(
+				_user.getUserId(), _commerceChannel.getGroupId(),
+				RandomTestUtil.randomLocaleStringMap(),
+				RandomTestUtil.randomLocaleStringMap(), true,
+				RandomTestUtil.randomString());
+
+		randomShipment.setShippingMethodExternalReferenceCode(
+			commerceShippingMethod.getExternalReferenceCode());
+
+		Shipment postShipment = shipmentResource.postShipment(randomShipment);
+
+		Assert.assertEquals(
+			commerceShippingMethod.getExternalReferenceCode(),
+			postShipment.getShippingMethodExternalReferenceCode());
+		Assert.assertEquals(
+			Long.valueOf(commerceShippingMethod.getCommerceShippingMethodId()),
+			postShipment.getShippingMethodId());
 	}
 
 	private void _testPutShipmentByExternalReferenceCodeWithNonexistentOrderExternalReferenceCode()

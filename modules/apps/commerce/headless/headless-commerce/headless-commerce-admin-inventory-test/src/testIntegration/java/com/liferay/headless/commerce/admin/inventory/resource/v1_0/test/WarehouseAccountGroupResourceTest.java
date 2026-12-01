@@ -117,6 +117,14 @@ public class WarehouseAccountGroupResourceTest
 	}
 
 	@Override
+	@Test
+	public void testPostWarehouseIdWarehouseAccountGroup() throws Exception {
+		super.testPostWarehouseIdWarehouseAccountGroup();
+
+		_testPostWarehouseIdWarehouseAccountGroupWithAccountGroupExternalReferenceCode();
+	}
+
+	@Override
 	protected WarehouseAccountGroup randomWarehouseAccountGroup()
 		throws Exception {
 
@@ -228,6 +236,23 @@ public class WarehouseAccountGroupResourceTest
 			postWarehouseAccountGroup.getWarehouseAccountGroupId());
 
 		return postWarehouseAccountGroup;
+	}
+
+	private void _testPostWarehouseIdWarehouseAccountGroupWithAccountGroupExternalReferenceCode()
+		throws Exception {
+
+		WarehouseAccountGroup randomWarehouseAccountGroup =
+			randomWarehouseAccountGroup();
+
+		randomWarehouseAccountGroup.setAccountGroupId((Long)null);
+
+		WarehouseAccountGroup postWarehouseAccountGroup =
+			testPostWarehouseIdWarehouseAccountGroup_addWarehouseAccountGroup(
+				randomWarehouseAccountGroup);
+
+		Assert.assertEquals(
+			randomWarehouseAccountGroup.getAccountGroupExternalReferenceCode(),
+			postWarehouseAccountGroup.getAccountGroupExternalReferenceCode());
 	}
 
 	@DeleteAfterTestRun
