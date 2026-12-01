@@ -375,6 +375,9 @@ public class OrderDTOConverter implements DTOConverter<CommerceOrder, Order> {
 				setShippingMethod(
 					() -> _getShippingMethodEngineKey(
 						commerceOrder.getCommerceShippingMethod()));
+				setShippingMethodExternalReferenceCode(
+					() -> _getShippingMethodExternalReferenceCode(
+						commerceOrder.getCommerceShippingMethod()));
 				setShippingOption(commerceOrder::getShippingOptionName);
 				setShippingWithTaxAmountFormatted(
 					() -> {
@@ -938,6 +941,16 @@ public class OrderDTOConverter implements DTOConverter<CommerceOrder, Order> {
 		}
 
 		return commerceShippingMethod.getEngineKey();
+	}
+
+	private String _getShippingMethodExternalReferenceCode(
+		CommerceShippingMethod commerceShippingMethod) {
+
+		if (commerceShippingMethod == null) {
+			return null;
+		}
+
+		return commerceShippingMethod.getExternalReferenceCode();
 	}
 
 	private Status _toStatus(

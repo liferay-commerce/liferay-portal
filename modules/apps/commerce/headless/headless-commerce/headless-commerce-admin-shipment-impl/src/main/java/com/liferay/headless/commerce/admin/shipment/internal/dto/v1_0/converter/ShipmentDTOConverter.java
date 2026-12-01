@@ -6,7 +6,9 @@
 package com.liferay.headless.commerce.admin.shipment.internal.dto.v1_0.converter;
 
 import com.liferay.commerce.constants.CommerceShipmentConstants;
+import com.liferay.commerce.model.CommerceAddress;
 import com.liferay.commerce.model.CommerceShipment;
+import com.liferay.commerce.model.CommerceShippingMethod;
 import com.liferay.commerce.service.CommerceShipmentLocalService;
 import com.liferay.headless.commerce.admin.shipment.dto.v1_0.Shipment;
 import com.liferay.headless.commerce.admin.shipment.dto.v1_0.Status;
@@ -64,8 +66,30 @@ public class ShipmentDTOConverter
 					commerceShipment::getExternalReferenceCode);
 				setId(commerceShipment::getCommerceShipmentId);
 				setModifiedDate(commerceShipment::getModifiedDate);
+				setShippingAddressExternalReferenceCode(
+					() -> {
+						CommerceAddress commerceAddress =
+							commerceShipment.fetchCommerceAddress();
+
+						if (commerceAddress == null) {
+							return null;
+						}
+
+						return commerceAddress.getExternalReferenceCode();
+					});
 				setShippingAddressId(commerceShipment::getCommerceAddressId);
 				setShippingDate(commerceShipment::getShippingDate);
+				setShippingMethodExternalReferenceCode(
+					() -> {
+						CommerceShippingMethod commerceShippingMethod =
+							commerceShipment.fetchCommerceShippingMethod();
+
+						if (commerceShippingMethod == null) {
+							return null;
+						}
+
+						return commerceShippingMethod.getExternalReferenceCode();
+					});
 				setShippingMethodId(
 					commerceShipment::getCommerceShippingMethodId);
 				setShippingOptionName(commerceShipment::getShippingOptionName);

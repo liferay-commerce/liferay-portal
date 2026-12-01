@@ -79,6 +79,27 @@ public class AccountChannelShippingOptionDTOConverter
 					() ->
 						commerceShippingOptionAccountEntryRel.
 							getCommerceShippingOptionAccountEntryRelId());
+				setShippingMethodExternalReferenceCode(
+					() -> {
+						CommerceChannel commerceChannel =
+							_commerceChannelLocalService.getCommerceChannel(
+								commerceShippingOptionAccountEntryRel.
+									getCommerceChannelId());
+
+						CommerceShippingMethod commerceShippingMethod =
+							_commerceShippingMethodLocalService.
+								fetchCommerceShippingMethod(
+									commerceChannel.getGroupId(),
+									commerceShippingOptionAccountEntryRel.
+										getCommerceShippingMethodKey());
+
+						if (commerceShippingMethod == null) {
+							return null;
+						}
+
+						return commerceShippingMethod.
+							getExternalReferenceCode();
+					});
 				setShippingMethodId(
 					() -> {
 						CommerceChannel commerceChannel =
