@@ -55,8 +55,6 @@ public class PinResourceTest extends BasePinResourceTestCase {
 
 	@Override
 	protected Pin testDeletePin_addPin() throws Exception {
-		CProduct cProduct = _addCProduct();
-
 		Pin pin = randomPin();
 
 		pin.setMappedProduct(
@@ -68,6 +66,8 @@ public class PinResourceTest extends BasePinResourceTestCase {
 					type = MappedProduct.Type.EXTERNAL;
 				}
 			});
+
+		CProduct cProduct = _addCProduct();
 
 		return pinResource.postProductIdPin(cProduct.getCProductId(), pin);
 	}
