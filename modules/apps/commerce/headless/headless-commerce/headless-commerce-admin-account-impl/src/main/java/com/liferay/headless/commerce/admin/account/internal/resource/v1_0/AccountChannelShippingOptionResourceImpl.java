@@ -144,13 +144,12 @@ public class AccountChannelShippingOptionResourceImpl
 				_commerceShippingOptionAccountEntryRelService.
 					getCommerceShippingOptionAccountEntryRel(id);
 
-		CommerceChannel commerceChannel =
-			_commerceChannelLocalService.getCommerceChannel(
-				commerceShippingOptionAccountEntryRel.getCommerceChannelId());
-
 		CommerceShippingMethod commerceShippingMethod =
 			_getCommerceShippingMethod(
-				accountChannelShippingOption, commerceChannel);
+				accountChannelShippingOption,
+				_commerceChannelLocalService.getCommerceChannel(
+					commerceShippingOptionAccountEntryRel.
+						getCommerceChannelId()));
 
 		CommerceShippingFixedOption commerceShippingFixedOption =
 			_commerceShippingFixedOptionLocalService.

@@ -795,9 +795,8 @@ public class ChannelResourceTest extends BaseChannelResourceTestCase {
 		randomChannel.setSiteExternalReferenceCode(
 			_group.getExternalReferenceCode());
 
-		Channel putChannel =
-			channelResource.putChannelByExternalReferenceCode(
-				postChannel.getExternalReferenceCode(), randomChannel);
+		Channel putChannel = channelResource.putChannelByExternalReferenceCode(
+			postChannel.getExternalReferenceCode(), randomChannel);
 
 		Assert.assertEquals(
 			_group.getExternalReferenceCode(),

@@ -436,11 +436,13 @@ public class ReplenishmentItemResourceTest
 		randomReplenishmentItem.setWarehouseId(RandomTestUtil.randomLong());
 
 		ReplenishmentItem putReplenishmentItem =
-			replenishmentItemResource.putReplenishmentItemByExternalReferenceCode(
-				randomReplenishmentItem.getExternalReferenceCode(),
-				randomReplenishmentItem);
+			replenishmentItemResource.
+				putReplenishmentItemByExternalReferenceCode(
+					randomReplenishmentItem.getExternalReferenceCode(),
+					randomReplenishmentItem);
 
-		Assert.assertEquals(_cpInstance.getSku(), putReplenishmentItem.getSku());
+		Assert.assertEquals(
+			_cpInstance.getSku(), putReplenishmentItem.getSku());
 		Assert.assertEquals(
 			_cpInstance.getExternalReferenceCode(),
 			putReplenishmentItem.getSkuExternalReferenceCode());

@@ -354,6 +354,7 @@ public class ShipmentResourceTest extends BaseShipmentResourceTestCase {
 		Assert.assertEquals(
 			randomShippingAddress.getExternalReferenceCode(),
 			getShippingAddress.getExternalReferenceCode());
+
 		Assert.assertEquals(
 			randomShippingAddress.getExternalReferenceCode(),
 			postShipment.getShippingAddressExternalReferenceCode());

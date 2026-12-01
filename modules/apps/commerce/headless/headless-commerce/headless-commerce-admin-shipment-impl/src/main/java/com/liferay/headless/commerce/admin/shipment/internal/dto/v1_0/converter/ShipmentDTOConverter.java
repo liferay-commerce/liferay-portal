@@ -88,7 +88,8 @@ public class ShipmentDTOConverter
 							return null;
 						}
 
-						return commerceShippingMethod.getExternalReferenceCode();
+						return commerceShippingMethod.
+							getExternalReferenceCode();
 					});
 				setShippingMethodId(
 					commerceShipment::getCommerceShippingMethodId);
