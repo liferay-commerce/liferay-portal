@@ -16,6 +16,7 @@ import com.liferay.commerce.constants.CommercePortletKeys;
 import com.liferay.commerce.context.CommerceContextFactory;
 import com.liferay.commerce.currency.model.CommerceCurrency;
 import com.liferay.commerce.exception.NoSuchOrderException;
+import com.liferay.commerce.exception.NoSuchShippingMethodException;
 import com.liferay.commerce.model.CommerceAddress;
 import com.liferay.commerce.model.CommerceOrder;
 import com.liferay.commerce.model.CommerceOrderItem;
@@ -50,6 +51,7 @@ import com.liferay.headless.commerce.core.util.CommerceCurrencyUtil;
 import com.liferay.headless.commerce.core.util.DateConfig;
 import com.liferay.headless.commerce.core.util.ExpandoUtil;
 import com.liferay.petra.function.UnsafeFunction;
+import com.liferay.petra.string.StringBundler;
 import com.liferay.petra.string.StringPool;
 import com.liferay.portal.kernel.dao.orm.QueryUtil;
 import com.liferay.portal.kernel.model.User;
@@ -387,8 +389,7 @@ public class OrderResourceImpl
 		long commerceShippingMethodId = 0;
 
 		CommerceShippingMethod commerceShippingMethod =
-			_commerceShippingMethodService.fetchCommerceShippingMethod(
-				commerceChannel.getGroupId(), order.getShippingMethod());
+			_getCommerceShippingMethod(commerceChannel.getGroupId(), order);
 
 		if (commerceShippingMethod != null) {
 			commerceShippingMethodId =
@@ -595,6 +596,37 @@ public class OrderResourceImpl
 		}
 
 		return commerceOrderType.getCommerceOrderTypeId();
+	}
+
+	private CommerceShippingMethod _getCommerceShippingMethod(
+			long groupId, Order order)
+		throws Exception {
+
+		String shippingMethodExternalReferenceCode =
+			order.getShippingMethodExternalReferenceCode();
+
+		if (Validator.isNull(shippingMethodExternalReferenceCode)) {
+			return _commerceShippingMethodService.fetchCommerceShippingMethod(
+				groupId, order.getShippingMethod());
+		}
+
+		CommerceShippingMethod commerceShippingMethod =
+			_commerceShippingMethodService.
+				fetchCommerceShippingMethodByExternalReferenceCode(
+					shippingMethodExternalReferenceCode,
+					contextCompany.getCompanyId());
+
+		if ((commerceShippingMethod == null) ||
+			(commerceShippingMethod.getGroupId() != groupId)) {
+
+			throw new NoSuchShippingMethodException(
+				StringBundler.concat(
+					"Unable to find shipping method with external reference ",
+					"code ", shippingMethodExternalReferenceCode, " in group ",
+					groupId));
+		}
+
+		return commerceShippingMethod;
 	}
 
 	private Map<String, Serializable> _getExpandoBridgeAttributes(
@@ -835,8 +867,7 @@ public class OrderResourceImpl
 			commerceOrder.getCommerceShippingMethodId();
 
 		CommerceShippingMethod commerceShippingMethod =
-			_commerceShippingMethodService.fetchCommerceShippingMethod(
-				commerceOrder.getGroupId(), order.getShippingMethod());
+			_getCommerceShippingMethod(commerceOrder.getGroupId(), order);
 
 		if (commerceShippingMethod != null) {
 			commerceShippingMethodId =
