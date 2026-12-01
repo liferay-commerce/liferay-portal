@@ -49,6 +49,11 @@ Map<String, String> contextParams = HashMapBuilder.<String, String>put(
 
 	<c:choose>
 		<c:when test="<%= cpDefinitionsDisplayContext.isVisibilityFeatureFlagEnabled() %>">
+
+			<%
+			boolean updatePermission = cpDefinitionsDisplayContext.hasUpdatePermission();
+			%>
+
 			<commerce-ui:panel
 				bodyClasses="p-0"
 				collapsed="<%= !cpDefinition.isAccountGroupFilterEnabled() %>"
@@ -86,8 +91,8 @@ Map<String, String> contextParams = HashMapBuilder.<String, String>put(
 			<commerce-ui:panel
 				bodyClasses="p-0"
 				collapsed="<%= !cpDefinition.isRoleFilterEnabled() %>"
-				collapseLabel='<%= LanguageUtil.get(request, "filter") %>'
-				collapseSwitchName='<%= liferayPortletResponse.getNamespace() + "roleFilterEnabled" %>'
+				collapseLabel='<%= updatePermission ? LanguageUtil.get(request, "filter") : null %>'
+				collapseSwitchName='<%= updatePermission ? liferayPortletResponse.getNamespace() + "roleFilterEnabled" : null %>'
 				elementClasses="overflow-hidden"
 				helpMessage='<%= LanguageUtil.get(request, "visible-to-users-with-any-of-these-roles-or-account-roles.-applies-on-top-of-channels-and-account-groups") %>'
 				title='<%= LanguageUtil.get(request, "roles") %>'

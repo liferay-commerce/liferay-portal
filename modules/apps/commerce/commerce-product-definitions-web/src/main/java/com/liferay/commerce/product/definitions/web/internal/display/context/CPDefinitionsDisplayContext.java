@@ -12,6 +12,7 @@ import com.liferay.commerce.frontend.model.HeaderActionModel;
 import com.liferay.commerce.product.configuration.CProductVersionConfiguration;
 import com.liferay.commerce.product.constants.CPActionKeys;
 import com.liferay.commerce.product.definitions.web.internal.model.CProductAccount;
+import com.liferay.commerce.product.definitions.web.internal.security.permission.resource.CommerceCatalogPermission;
 import com.liferay.commerce.product.definitions.web.internal.util.CProductVisibilityUtil;
 import com.liferay.commerce.product.display.context.BaseCPDefinitionsDisplayContext;
 import com.liferay.commerce.product.model.CPDefinition;
@@ -46,6 +47,7 @@ import com.liferay.portal.kernel.portlet.PortletProvider;
 import com.liferay.portal.kernel.portlet.PortletProviderUtil;
 import com.liferay.portal.kernel.portlet.PortletURLFactoryUtil;
 import com.liferay.portal.kernel.portlet.url.builder.PortletURLBuilder;
+import com.liferay.portal.kernel.security.permission.ActionKeys;
 import com.liferay.portal.kernel.security.permission.resource.PortletResourcePermission;
 import com.liferay.portal.kernel.service.WorkflowDefinitionLinkLocalServiceUtil;
 import com.liferay.portal.kernel.theme.ThemeDisplay;
@@ -102,6 +104,10 @@ public class CPDefinitionsDisplayContext
 	}
 
 	public CreationMenu getAccountGroupsCreationMenu() throws PortalException {
+		if (isVisibilityFeatureFlagEnabled() && !hasUpdatePermission()) {
+			return null;
+		}
+
 		return CreationMenuBuilder.addDropdownItem(
 			dropdownItem -> {
 				CPDefinition cpDefinition = getCPDefinition();
@@ -145,11 +151,11 @@ public class CPDefinitionsDisplayContext
 		).build();
 	}
 
-	public CreationMenu getAccountRolesCreationMenu() {
+	public CreationMenu getAccountRolesCreationMenu() throws PortalException {
 		return _getVisibilityCreationMenu("add-roles", "selectAccountRoles");
 	}
 
-	public CreationMenu getAccountsCreationMenu() {
+	public CreationMenu getAccountsCreationMenu() throws PortalException {
 		return _getVisibilityCreationMenu(
 			"add-specific-accounts", "selectAccounts");
 	}
@@ -474,7 +480,7 @@ public class CPDefinitionsDisplayContext
 			cpRequestHelper.getCompanyId());
 	}
 
-	public CreationMenu getRegularRolesCreationMenu() {
+	public CreationMenu getRegularRolesCreationMenu() throws PortalException {
 		return _getVisibilityCreationMenu("add-roles", "selectRegularRoles");
 	}
 
@@ -521,6 +527,12 @@ public class CPDefinitionsDisplayContext
 		return _portletResourcePermission.contains(
 			themeDisplay.getPermissionChecker(), themeDisplay.getScopeGroupId(),
 			CPActionKeys.MANAGE_COMMERCE_PRODUCT_CHANNEL_VISIBILITY);
+	}
+
+	public boolean hasUpdatePermission() throws PortalException {
+		return CommerceCatalogPermission.contains(
+			cpRequestHelper.getPermissionChecker(), getCPDefinition(),
+			ActionKeys.UPDATE);
 	}
 
 	public boolean isSelectedCatalog(CommerceCatalog commerceCatalog)
@@ -574,7 +586,12 @@ public class CPDefinitionsDisplayContext
 	}
 
 	private CreationMenu _getVisibilityCreationMenu(
-		String label, String eventName) {
+			String label, String eventName)
+		throws PortalException {
+
+		if (!hasUpdatePermission()) {
+			return null;
+		}
 
 		return CreationMenuBuilder.addDropdownItem(
 			dropdownItem -> {
