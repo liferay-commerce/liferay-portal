@@ -1496,6 +1496,32 @@ public class Order implements Cloneable, Serializable {
 
 	protected String shippingMethod;
 
+	public String getShippingMethodExternalReferenceCode() {
+		return shippingMethodExternalReferenceCode;
+	}
+
+	public void setShippingMethodExternalReferenceCode(
+		String shippingMethodExternalReferenceCode) {
+
+		this.shippingMethodExternalReferenceCode =
+			shippingMethodExternalReferenceCode;
+	}
+
+	public void setShippingMethodExternalReferenceCode(
+		UnsafeSupplier<String, Exception>
+			shippingMethodExternalReferenceCodeUnsafeSupplier) {
+
+		try {
+			shippingMethodExternalReferenceCode =
+				shippingMethodExternalReferenceCodeUnsafeSupplier.get();
+		}
+		catch (Exception e) {
+			throw new RuntimeException(e);
+		}
+	}
+
+	protected String shippingMethodExternalReferenceCode;
+
 	public String getShippingOption() {
 		return shippingOption;
 	}
@@ -2654,4 +2680,4 @@ public class Order implements Cloneable, Serializable {
 	}
 
 }
-// LIFERAY-REST-BUILDER-HASH:-647792953
+// LIFERAY-REST-BUILDER-HASH:1174277878

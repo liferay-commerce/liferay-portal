@@ -156,6 +156,31 @@ public class Payment implements Cloneable, Serializable {
 
 	protected String cancelURL;
 
+	public String getChannelExternalReferenceCode() {
+		return channelExternalReferenceCode;
+	}
+
+	public void setChannelExternalReferenceCode(
+		String channelExternalReferenceCode) {
+
+		this.channelExternalReferenceCode = channelExternalReferenceCode;
+	}
+
+	public void setChannelExternalReferenceCode(
+		UnsafeSupplier<String, Exception>
+			channelExternalReferenceCodeUnsafeSupplier) {
+
+		try {
+			channelExternalReferenceCode =
+				channelExternalReferenceCodeUnsafeSupplier.get();
+		}
+		catch (Exception e) {
+			throw new RuntimeException(e);
+		}
+	}
+
+	protected String channelExternalReferenceCode;
+
 	public Long getChannelId() {
 		return channelId;
 	}
@@ -538,6 +563,32 @@ public class Payment implements Cloneable, Serializable {
 
 	protected String redirectURL;
 
+	public String getRelatedItemExternalReferenceCode() {
+		return relatedItemExternalReferenceCode;
+	}
+
+	public void setRelatedItemExternalReferenceCode(
+		String relatedItemExternalReferenceCode) {
+
+		this.relatedItemExternalReferenceCode =
+			relatedItemExternalReferenceCode;
+	}
+
+	public void setRelatedItemExternalReferenceCode(
+		UnsafeSupplier<String, Exception>
+			relatedItemExternalReferenceCodeUnsafeSupplier) {
+
+		try {
+			relatedItemExternalReferenceCode =
+				relatedItemExternalReferenceCodeUnsafeSupplier.get();
+		}
+		catch (Exception e) {
+			throw new RuntimeException(e);
+		}
+	}
+
+	protected String relatedItemExternalReferenceCode;
+
 	public Long getRelatedItemId() {
 		return relatedItemId;
 	}
@@ -694,4 +745,4 @@ public class Payment implements Cloneable, Serializable {
 	}
 
 }
-// LIFERAY-REST-BUILDER-HASH:-2089370623
+// LIFERAY-REST-BUILDER-HASH:-817353488

@@ -221,6 +221,7 @@ public abstract class BasePaymentResourceTestCase {
 		payment.setAuthor(regex);
 		payment.setCallbackURL(regex);
 		payment.setCancelURL(regex);
+		payment.setChannelExternalReferenceCode(regex);
 		payment.setComment(regex);
 		payment.setCurrencyCode(regex);
 		payment.setCurrencyExternalReferenceCode(regex);
@@ -231,6 +232,7 @@ public abstract class BasePaymentResourceTestCase {
 		payment.setPaymentIntegrationKey(regex);
 		payment.setReasonKey(regex);
 		payment.setRedirectURL(regex);
+		payment.setRelatedItemExternalReferenceCode(regex);
 		payment.setRelatedItemName(regex);
 		payment.setRelatedItemNameLabel(regex);
 		payment.setTransactionCode(regex);
@@ -246,6 +248,7 @@ public abstract class BasePaymentResourceTestCase {
 		Assert.assertEquals(regex, payment.getAuthor());
 		Assert.assertEquals(regex, payment.getCallbackURL());
 		Assert.assertEquals(regex, payment.getCancelURL());
+		Assert.assertEquals(regex, payment.getChannelExternalReferenceCode());
 		Assert.assertEquals(regex, payment.getComment());
 		Assert.assertEquals(regex, payment.getCurrencyCode());
 		Assert.assertEquals(regex, payment.getCurrencyExternalReferenceCode());
@@ -256,6 +259,8 @@ public abstract class BasePaymentResourceTestCase {
 		Assert.assertEquals(regex, payment.getPaymentIntegrationKey());
 		Assert.assertEquals(regex, payment.getReasonKey());
 		Assert.assertEquals(regex, payment.getRedirectURL());
+		Assert.assertEquals(
+			regex, payment.getRelatedItemExternalReferenceCode());
 		Assert.assertEquals(regex, payment.getRelatedItemName());
 		Assert.assertEquals(regex, payment.getRelatedItemNameLabel());
 		Assert.assertEquals(regex, payment.getTransactionCode());
@@ -1869,6 +1874,17 @@ public abstract class BasePaymentResourceTestCase {
 				continue;
 			}
 
+			if (Objects.equals(
+					"channelExternalReferenceCode",
+					additionalAssertFieldName)) {
+
+				if (payment.getChannelExternalReferenceCode() == null) {
+					valid = false;
+				}
+
+				continue;
+			}
+
 			if (Objects.equals("channelId", additionalAssertFieldName)) {
 				if (payment.getChannelId() == null) {
 					valid = false;
@@ -2010,6 +2026,17 @@ public abstract class BasePaymentResourceTestCase {
 
 			if (Objects.equals("redirectURL", additionalAssertFieldName)) {
 				if (payment.getRedirectURL() == null) {
+					valid = false;
+				}
+
+				continue;
+			}
+
+			if (Objects.equals(
+					"relatedItemExternalReferenceCode",
+					additionalAssertFieldName)) {
+
+				if (payment.getRelatedItemExternalReferenceCode() == null) {
 					valid = false;
 				}
 
@@ -2248,6 +2275,20 @@ public abstract class BasePaymentResourceTestCase {
 				continue;
 			}
 
+			if (Objects.equals(
+					"channelExternalReferenceCode",
+					additionalAssertFieldName)) {
+
+				if (!Objects.deepEquals(
+						payment1.getChannelExternalReferenceCode(),
+						payment2.getChannelExternalReferenceCode())) {
+
+					return false;
+				}
+
+				continue;
+			}
+
 			if (Objects.equals("channelId", additionalAssertFieldName)) {
 				if (!Objects.deepEquals(
 						payment1.getChannelId(), payment2.getChannelId())) {
@@ -2439,6 +2480,20 @@ public abstract class BasePaymentResourceTestCase {
 			if (Objects.equals("redirectURL", additionalAssertFieldName)) {
 				if (!Objects.deepEquals(
 						payment1.getRedirectURL(), payment2.getRedirectURL())) {
+
+					return false;
+				}
+
+				continue;
+			}
+
+			if (Objects.equals(
+					"relatedItemExternalReferenceCode",
+					additionalAssertFieldName)) {
+
+				if (!Objects.deepEquals(
+						payment1.getRelatedItemExternalReferenceCode(),
+						payment2.getRelatedItemExternalReferenceCode())) {
 
 					return false;
 				}
@@ -2769,6 +2824,52 @@ public abstract class BasePaymentResourceTestCase {
 
 		if (entityFieldName.equals("cancelURL")) {
 			Object object = payment.getCancelURL();
+
+			String value = String.valueOf(object);
+
+			if (operator.equals("contains")) {
+				sb = new StringBundler();
+
+				sb.append("contains(");
+				sb.append(entityFieldName);
+				sb.append(",'");
+
+				if ((object != null) && (value.length() > 2)) {
+					sb.append(value.substring(1, value.length() - 1));
+				}
+				else {
+					sb.append(value);
+				}
+
+				sb.append("')");
+			}
+			else if (operator.equals("startswith")) {
+				sb = new StringBundler();
+
+				sb.append("startswith(");
+				sb.append(entityFieldName);
+				sb.append(",'");
+
+				if ((object != null) && (value.length() > 1)) {
+					sb.append(value.substring(0, value.length() - 1));
+				}
+				else {
+					sb.append(value);
+				}
+
+				sb.append("')");
+			}
+			else {
+				sb.append("'");
+				sb.append(value);
+				sb.append("'");
+			}
+
+			return sb.toString();
+		}
+
+		if (entityFieldName.equals("channelExternalReferenceCode")) {
+			Object object = payment.getChannelExternalReferenceCode();
 
 			String value = String.valueOf(object);
 
@@ -3339,6 +3440,52 @@ public abstract class BasePaymentResourceTestCase {
 			return sb.toString();
 		}
 
+		if (entityFieldName.equals("relatedItemExternalReferenceCode")) {
+			Object object = payment.getRelatedItemExternalReferenceCode();
+
+			String value = String.valueOf(object);
+
+			if (operator.equals("contains")) {
+				sb = new StringBundler();
+
+				sb.append("contains(");
+				sb.append(entityFieldName);
+				sb.append(",'");
+
+				if ((object != null) && (value.length() > 2)) {
+					sb.append(value.substring(1, value.length() - 1));
+				}
+				else {
+					sb.append(value);
+				}
+
+				sb.append("')");
+			}
+			else if (operator.equals("startswith")) {
+				sb = new StringBundler();
+
+				sb.append("startswith(");
+				sb.append(entityFieldName);
+				sb.append(",'");
+
+				if ((object != null) && (value.length() > 1)) {
+					sb.append(value.substring(0, value.length() - 1));
+				}
+				else {
+					sb.append(value);
+				}
+
+				sb.append("')");
+			}
+			else {
+				sb.append("'");
+				sb.append(value);
+				sb.append("'");
+			}
+
+			return sb.toString();
+		}
+
 		if (entityFieldName.equals("relatedItemId")) {
 			throw new IllegalArgumentException(
 				"Invalid entity field " + entityFieldName);
@@ -3588,6 +3735,8 @@ public abstract class BasePaymentResourceTestCase {
 					RandomTestUtil.randomString());
 				cancelURL = StringUtil.toLowerCase(
 					RandomTestUtil.randomString());
+				channelExternalReferenceCode = StringUtil.toLowerCase(
+					RandomTestUtil.randomString());
 				channelId = RandomTestUtil.randomLong();
 				comment = StringUtil.toLowerCase(RandomTestUtil.randomString());
 				createDate = RandomTestUtil.nextDate();
@@ -3611,6 +3760,8 @@ public abstract class BasePaymentResourceTestCase {
 				reasonKey = StringUtil.toLowerCase(
 					RandomTestUtil.randomString());
 				redirectURL = StringUtil.toLowerCase(
+					RandomTestUtil.randomString());
+				relatedItemExternalReferenceCode = StringUtil.toLowerCase(
 					RandomTestUtil.randomString());
 				relatedItemId = RandomTestUtil.randomLong();
 				relatedItemName = StringUtil.toLowerCase(
@@ -3892,4 +4043,4 @@ public abstract class BasePaymentResourceTestCase {
 		_vulcanCRUDItemDelegateBuilderRegistry;
 
 }
-// LIFERAY-REST-BUILDER-HASH:-1729839546
+// LIFERAY-REST-BUILDER-HASH:1873258542

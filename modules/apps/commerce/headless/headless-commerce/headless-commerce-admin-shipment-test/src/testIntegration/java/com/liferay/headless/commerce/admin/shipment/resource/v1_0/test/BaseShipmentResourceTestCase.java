@@ -220,6 +220,8 @@ public abstract class BaseShipmentResourceTestCase {
 		shipment.setCarrier(regex);
 		shipment.setExternalReferenceCode(regex);
 		shipment.setOrderExternalReferenceCode(regex);
+		shipment.setShippingAddressExternalReferenceCode(regex);
+		shipment.setShippingMethodExternalReferenceCode(regex);
 		shipment.setShippingOptionName(regex);
 		shipment.setTrackingNumber(regex);
 		shipment.setTrackingURL(regex);
@@ -234,6 +236,10 @@ public abstract class BaseShipmentResourceTestCase {
 		Assert.assertEquals(regex, shipment.getCarrier());
 		Assert.assertEquals(regex, shipment.getExternalReferenceCode());
 		Assert.assertEquals(regex, shipment.getOrderExternalReferenceCode());
+		Assert.assertEquals(
+			regex, shipment.getShippingAddressExternalReferenceCode());
+		Assert.assertEquals(
+			regex, shipment.getShippingMethodExternalReferenceCode());
 		Assert.assertEquals(regex, shipment.getShippingOptionName());
 		Assert.assertEquals(regex, shipment.getTrackingNumber());
 		Assert.assertEquals(regex, shipment.getTrackingURL());
@@ -2050,6 +2056,19 @@ public abstract class BaseShipmentResourceTestCase {
 			}
 
 			if (Objects.equals(
+					"shippingAddressExternalReferenceCode",
+					additionalAssertFieldName)) {
+
+				if (shipment.getShippingAddressExternalReferenceCode() ==
+						null) {
+
+					valid = false;
+				}
+
+				continue;
+			}
+
+			if (Objects.equals(
 					"shippingAddressId", additionalAssertFieldName)) {
 
 				if (shipment.getShippingAddressId() == null) {
@@ -2061,6 +2080,17 @@ public abstract class BaseShipmentResourceTestCase {
 
 			if (Objects.equals("shippingDate", additionalAssertFieldName)) {
 				if (shipment.getShippingDate() == null) {
+					valid = false;
+				}
+
+				continue;
+			}
+
+			if (Objects.equals(
+					"shippingMethodExternalReferenceCode",
+					additionalAssertFieldName)) {
+
+				if (shipment.getShippingMethodExternalReferenceCode() == null) {
 					valid = false;
 				}
 
@@ -2378,6 +2408,20 @@ public abstract class BaseShipmentResourceTestCase {
 			}
 
 			if (Objects.equals(
+					"shippingAddressExternalReferenceCode",
+					additionalAssertFieldName)) {
+
+				if (!Objects.deepEquals(
+						shipment1.getShippingAddressExternalReferenceCode(),
+						shipment2.getShippingAddressExternalReferenceCode())) {
+
+					return false;
+				}
+
+				continue;
+			}
+
+			if (Objects.equals(
 					"shippingAddressId", additionalAssertFieldName)) {
 
 				if (!Objects.deepEquals(
@@ -2394,6 +2438,20 @@ public abstract class BaseShipmentResourceTestCase {
 				if (!Objects.deepEquals(
 						shipment1.getShippingDate(),
 						shipment2.getShippingDate())) {
+
+					return false;
+				}
+
+				continue;
+			}
+
+			if (Objects.equals(
+					"shippingMethodExternalReferenceCode",
+					additionalAssertFieldName)) {
+
+				if (!Objects.deepEquals(
+						shipment1.getShippingMethodExternalReferenceCode(),
+						shipment2.getShippingMethodExternalReferenceCode())) {
 
 					return false;
 				}
@@ -2834,6 +2892,52 @@ public abstract class BaseShipmentResourceTestCase {
 				"Invalid entity field " + entityFieldName);
 		}
 
+		if (entityFieldName.equals("shippingAddressExternalReferenceCode")) {
+			Object object = shipment.getShippingAddressExternalReferenceCode();
+
+			String value = String.valueOf(object);
+
+			if (operator.equals("contains")) {
+				sb = new StringBundler();
+
+				sb.append("contains(");
+				sb.append(entityFieldName);
+				sb.append(",'");
+
+				if ((object != null) && (value.length() > 2)) {
+					sb.append(value.substring(1, value.length() - 1));
+				}
+				else {
+					sb.append(value);
+				}
+
+				sb.append("')");
+			}
+			else if (operator.equals("startswith")) {
+				sb = new StringBundler();
+
+				sb.append("startswith(");
+				sb.append(entityFieldName);
+				sb.append(",'");
+
+				if ((object != null) && (value.length() > 1)) {
+					sb.append(value.substring(0, value.length() - 1));
+				}
+				else {
+					sb.append(value);
+				}
+
+				sb.append("')");
+			}
+			else {
+				sb.append("'");
+				sb.append(value);
+				sb.append("'");
+			}
+
+			return sb.toString();
+		}
+
 		if (entityFieldName.equals("shippingAddressId")) {
 			throw new IllegalArgumentException(
 				"Invalid entity field " + entityFieldName);
@@ -2863,6 +2967,52 @@ public abstract class BaseShipmentResourceTestCase {
 				sb.append(" ");
 
 				sb.append(_format.format(shipment.getShippingDate()));
+			}
+
+			return sb.toString();
+		}
+
+		if (entityFieldName.equals("shippingMethodExternalReferenceCode")) {
+			Object object = shipment.getShippingMethodExternalReferenceCode();
+
+			String value = String.valueOf(object);
+
+			if (operator.equals("contains")) {
+				sb = new StringBundler();
+
+				sb.append("contains(");
+				sb.append(entityFieldName);
+				sb.append(",'");
+
+				if ((object != null) && (value.length() > 2)) {
+					sb.append(value.substring(1, value.length() - 1));
+				}
+				else {
+					sb.append(value);
+				}
+
+				sb.append("')");
+			}
+			else if (operator.equals("startswith")) {
+				sb = new StringBundler();
+
+				sb.append("startswith(");
+				sb.append(entityFieldName);
+				sb.append(",'");
+
+				if ((object != null) && (value.length() > 1)) {
+					sb.append(value.substring(0, value.length() - 1));
+				}
+				else {
+					sb.append(value);
+				}
+
+				sb.append("')");
+			}
+			else {
+				sb.append("'");
+				sb.append(value);
+				sb.append("'");
 			}
 
 			return sb.toString();
@@ -3120,8 +3270,12 @@ public abstract class BaseShipmentResourceTestCase {
 				orderExternalReferenceCode = StringUtil.toLowerCase(
 					RandomTestUtil.randomString());
 				orderId = RandomTestUtil.randomLong();
+				shippingAddressExternalReferenceCode = StringUtil.toLowerCase(
+					RandomTestUtil.randomString());
 				shippingAddressId = RandomTestUtil.randomLong();
 				shippingDate = RandomTestUtil.nextDate();
+				shippingMethodExternalReferenceCode = StringUtil.toLowerCase(
+					RandomTestUtil.randomString());
 				shippingMethodId = RandomTestUtil.randomLong();
 				shippingOptionName = StringUtil.toLowerCase(
 					RandomTestUtil.randomString());
@@ -3401,4 +3555,4 @@ public abstract class BaseShipmentResourceTestCase {
 		_vulcanCRUDItemDelegateBuilderRegistry;
 
 }
-// LIFERAY-REST-BUILDER-HASH:-1330779452
+// LIFERAY-REST-BUILDER-HASH:-1709125040
