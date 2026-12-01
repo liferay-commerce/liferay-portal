@@ -82,6 +82,45 @@ Map<String, String> contextParams = HashMapBuilder.<String, String>put(
 					</clay:tabs-panel>
 				</clay:tabs>
 			</commerce-ui:panel>
+
+			<commerce-ui:panel
+				bodyClasses="p-0"
+				collapsed="<%= !cpDefinition.isRoleFilterEnabled() %>"
+				collapseLabel='<%= LanguageUtil.get(request, "filter") %>'
+				collapseSwitchName='<%= liferayPortletResponse.getNamespace() + "roleFilterEnabled" %>'
+				elementClasses="overflow-hidden"
+				helpMessage='<%= LanguageUtil.get(request, "visible-to-users-with-any-of-these-roles-or-account-roles.-applies-on-top-of-channels-and-account-groups") %>'
+				title='<%= LanguageUtil.get(request, "roles") %>'
+				titleLabel='<%= LanguageUtil.get(request, "new") %>'
+			>
+				<clay:tabs
+					tabsItems="<%= cpDefinitionsDisplayContext.getRolesTabsItems() %>"
+				>
+					<clay:tabs-panel>
+						<frontend-data-set:classic-display
+							contextParams='<%=
+								HashMapBuilder.<String, String>putAll(
+									contextParams
+								).put(
+									"roleType", "account"
+								).build()
+							%>'
+							dataProviderKey="<%= CommerceProductFDSNames.PRODUCT_ACCOUNT_ROLES %>"
+							formName="fm"
+							id="<%= CommerceProductFDSNames.PRODUCT_ACCOUNT_ROLES %>"
+						/>
+					</clay:tabs-panel>
+
+					<clay:tabs-panel>
+						<frontend-data-set:classic-display
+							contextParams="<%= contextParams %>"
+							dataProviderKey="<%= CommerceProductFDSNames.PRODUCT_REGULAR_ROLES %>"
+							formName="fm"
+							id="<%= CommerceProductFDSNames.PRODUCT_REGULAR_ROLES %>"
+						/>
+					</clay:tabs-panel>
+				</clay:tabs>
+			</commerce-ui:panel>
 		</c:when>
 		<c:otherwise>
 			<commerce-ui:panel

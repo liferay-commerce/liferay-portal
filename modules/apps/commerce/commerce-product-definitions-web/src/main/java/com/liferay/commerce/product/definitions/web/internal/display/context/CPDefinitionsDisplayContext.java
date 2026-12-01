@@ -470,6 +470,19 @@ public class CPDefinitionsDisplayContext
 			cpRequestHelper.getCompanyId());
 	}
 
+	public List<TabsItem> getRolesTabsItems() {
+		return TabsItemListBuilder.add(
+			tabsItem -> {
+				tabsItem.setActive(true);
+				tabsItem.setLabel(
+					LanguageUtil.get(httpServletRequest, "account-roles"));
+			}
+		).add(
+			tabsItem -> tabsItem.setLabel(
+				LanguageUtil.get(httpServletRequest, "regular-roles"))
+		).build();
+	}
+
 	public String getUrlTitleMapAsXML() throws PortalException {
 		long cpDefinitionId = getCPDefinitionId();
 

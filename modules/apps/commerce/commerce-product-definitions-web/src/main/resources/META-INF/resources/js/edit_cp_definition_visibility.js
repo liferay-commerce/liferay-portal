@@ -68,7 +68,12 @@ function showErrorToast() {
 	});
 }
 
-async function updateProduct({dataSetId, productId, values}) {
+async function updateProduct({
+	dataSetId,
+	productId,
+	showSuccessToast = true,
+	values,
+}) {
 	const AdminCatalogResource = CommerceServiceProvider.AdminCatalogAPI('v1');
 
 	try {
@@ -80,12 +85,18 @@ async function updateProduct({dataSetId, productId, values}) {
 		return false;
 	}
 
-	openToast({
-		message: Liferay.Language.get('your-request-completed-successfully'),
-		type: 'success',
-	});
+	if (showSuccessToast) {
+		openToast({
+			message: Liferay.Language.get(
+				'your-request-completed-successfully'
+			),
+			type: 'success',
+		});
+	}
 
-	Liferay.fire(FDS_EVENT.UPDATE_DISPLAY, {id: dataSetId});
+	if (dataSetId) {
+		Liferay.fire(FDS_EVENT.UPDATE_DISPLAY, {id: dataSetId});
+	}
 
 	return true;
 }
@@ -188,6 +199,7 @@ export default function ({
 
 	if (visibilityFeatureFlagEnabled) {
 		const productAccountsURL = `${PRODUCTS_API_URL}/${productId}/product-accounts`;
+		const productRolesURL = `${PRODUCTS_API_URL}/${productId}/product-roles`;
 
 		const updateCounter = async (dataSetId) => {
 			let label;
@@ -260,6 +272,63 @@ export default function ({
 				);
 			})
 		);
+
+		const roleFilterToggle = document.getElementById(
+			`${namespace}roleFilterEnabled`
+		);
+
+		if (roleFilterToggle) {
+			let roleFilterEnabled = roleFilterToggle.checked;
+
+			const updateRoleFilter = async () => {
+				const enabled = roleFilterToggle.checked;
+
+				if (enabled === roleFilterEnabled) {
+					return;
+				}
+
+				roleFilterEnabled = enabled;
+
+				let updated = false;
+
+				try {
+					if (
+						enabled &&
+						!(await fetchAllItems(productRolesURL)).length
+					) {
+						return;
+					}
+
+					updated = await updateProduct({
+						productId,
+						showSuccessToast: false,
+						values: {productRoleFilter: enabled},
+					});
+				}
+				catch (error) {
+					showErrorToast();
+				}
+
+				if (!updated) {
+					roleFilterEnabled = !enabled;
+
+					roleFilterToggle.checked = roleFilterEnabled;
+
+					roleFilterToggle.setAttribute(
+						'aria-expanded',
+						roleFilterEnabled
+					);
+
+					document
+						.querySelector(roleFilterToggle.dataset.target)
+						.classList.toggle('show', roleFilterEnabled);
+				}
+			};
+
+			roleFilterToggle.addEventListener('click', () =>
+				setTimeout(updateRoleFilter)
+			);
+		}
 	}
 
 	Liferay.on('destroyPortlet', () => {
