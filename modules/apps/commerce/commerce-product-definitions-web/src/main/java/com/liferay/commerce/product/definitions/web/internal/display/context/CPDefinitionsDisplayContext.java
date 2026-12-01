@@ -145,6 +145,10 @@ public class CPDefinitionsDisplayContext
 		).build();
 	}
 
+	public CreationMenu getAccountRolesCreationMenu() {
+		return _getVisibilityCreationMenu("add-roles", "selectAccountRoles");
+	}
+
 	public CreationMenu getAccountsCreationMenu() {
 		return _getVisibilityCreationMenu(
 			"add-specific-accounts", "selectAccounts");
@@ -468,6 +472,10 @@ public class CPDefinitionsDisplayContext
 	public String getProductURLSeparator() {
 		return _cpFriendlyURL.getProductURLSeparator(
 			cpRequestHelper.getCompanyId());
+	}
+
+	public CreationMenu getRegularRolesCreationMenu() {
+		return _getVisibilityCreationMenu("add-roles", "selectRegularRoles");
 	}
 
 	public List<TabsItem> getRolesTabsItems() {

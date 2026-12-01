@@ -70,6 +70,9 @@ public class CommerceProductFDSNames {
 	public static final String PRODUCT_REGULAR_ROLES =
 		CPPortletKeys.CP_DEFINITIONS + "-productRegularRoles";
 
+	public static final String PRODUCT_ROLES_ITEM_SELECTOR =
+		CPPortletKeys.CP_DEFINITIONS + "-productRolesItemSelector";
+
 	public static final String PRODUCT_UNITS_OF_MEASURE =
 		CPPortletKeys.CP_DEFINITIONS + "-unitsOfMeasure";
 

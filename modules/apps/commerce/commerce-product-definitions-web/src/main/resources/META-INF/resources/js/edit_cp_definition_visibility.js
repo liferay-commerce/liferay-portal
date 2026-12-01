@@ -13,6 +13,7 @@ import {fetch} from 'frontend-js-web';
 import AccountsSelectorModal from './AccountsSelectorModal';
 import getAccountGroupsItemSelectorProps from './item_selector/getAccountGroupsItemSelectorProps';
 import getChannelsItemSelectorProps from './item_selector/getChannelsItemSelectorProps';
+import getRolesItemSelectorProps from './item_selector/getRolesItemSelectorProps';
 
 const PRODUCTS_API_URL = '/o/headless-commerce-admin-catalog/v1.0/products';
 
@@ -119,8 +120,11 @@ export default function ({
 	cpDefinitionId,
 	namespace,
 	productAccountDataSetId,
+	productAccountRoleDataSetId,
 	productAccountsItemSelectorDataProviderKey,
 	productId,
+	productRegularRoleDataSetId,
+	productRolesItemSelectorDataProviderKey,
 	visibilityFeatureFlagEnabled,
 }) {
 	let assignedAccountGroupIds = accountGroupIds;
@@ -201,6 +205,54 @@ export default function ({
 		const productAccountsURL = `${PRODUCTS_API_URL}/${productId}/product-accounts`;
 		const productRolesURL = `${PRODUCTS_API_URL}/${productId}/product-roles`;
 
+		const selectRoles = (dataSetId, roleType) => {
+			openItemSelectorModal({
+				...getRolesItemSelectorProps({
+					cpDefinitionId,
+					dataProviderKey: productRolesItemSelectorDataProviderKey,
+					portletNamespace: namespace,
+					roleType,
+				}),
+				items: [],
+				onItemsChange: async (roles) => {
+					if (!roles.length) {
+						return;
+					}
+
+					let productRoles;
+
+					try {
+						productRoles = await fetchAllItems(productRolesURL);
+					}
+					catch (error) {
+						showErrorToast();
+
+						return;
+					}
+
+					const externalReferenceCodes = new Set([
+						...productRoles.map(
+							(productRole) => productRole.externalReferenceCode
+						),
+						...roles.map((role) => role.externalReferenceCode),
+					]);
+
+					await updateProduct({
+						dataSetId,
+						productId,
+						values: {
+							productRoleFilter: true,
+							productRoles: [...externalReferenceCodes].map(
+								(externalReferenceCode) => ({
+									externalReferenceCode,
+								})
+							),
+						},
+					});
+				},
+			});
+		};
+
 		const updateCounter = async (dataSetId) => {
 			let label;
 
@@ -227,6 +279,9 @@ export default function ({
 
 		eventHandlers.push(
 			Liferay.on(FDS_EVENT.DISPLAY_UPDATED, ({id}) => updateCounter(id)),
+			Liferay.on(`${namespace}selectAccountRoles`, () =>
+				selectRoles(productAccountRoleDataSetId, 'account')
+			),
 			Liferay.on(`${namespace}selectAccounts`, () => {
 				render(
 					AccountsSelectorModal,
@@ -270,7 +325,10 @@ export default function ({
 					},
 					document.createElement('div')
 				);
-			})
+			}),
+			Liferay.on(`${namespace}selectRegularRoles`, () =>
+				selectRoles(productRegularRoleDataSetId, 'regular')
+			)
 		);
 
 		const roleFilterToggle = document.getElementById(

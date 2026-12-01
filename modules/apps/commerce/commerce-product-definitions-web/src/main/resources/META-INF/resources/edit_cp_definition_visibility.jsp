@@ -105,6 +105,7 @@ Map<String, String> contextParams = HashMapBuilder.<String, String>put(
 									"roleType", "account"
 								).build()
 							%>'
+							creationMenu="<%= cpDefinitionsDisplayContext.getAccountRolesCreationMenu() %>"
 							dataProviderKey="<%= CommerceProductFDSNames.PRODUCT_ACCOUNT_ROLES %>"
 							formName="fm"
 							id="<%= CommerceProductFDSNames.PRODUCT_ACCOUNT_ROLES %>"
@@ -114,6 +115,7 @@ Map<String, String> contextParams = HashMapBuilder.<String, String>put(
 					<clay:tabs-panel>
 						<frontend-data-set:classic-display
 							contextParams="<%= contextParams %>"
+							creationMenu="<%= cpDefinitionsDisplayContext.getRegularRolesCreationMenu() %>"
 							dataProviderKey="<%= CommerceProductFDSNames.PRODUCT_REGULAR_ROLES %>"
 							formName="fm"
 							id="<%= CommerceProductFDSNames.PRODUCT_REGULAR_ROLES %>"
@@ -157,9 +159,15 @@ Map<String, String> contextParams = HashMapBuilder.<String, String>put(
 		).put(
 			"productAccountDataSetId", CommerceProductFDSNames.PRODUCT_ACCOUNTS
 		).put(
+			"productAccountRoleDataSetId", CommerceProductFDSNames.PRODUCT_ACCOUNT_ROLES
+		).put(
 			"productAccountsItemSelectorDataProviderKey", CommerceProductFDSNames.PRODUCT_ACCOUNTS_ITEM_SELECTOR
 		).put(
 			"productId", cpDefinition.getCProductId()
+		).put(
+			"productRegularRoleDataSetId", CommerceProductFDSNames.PRODUCT_REGULAR_ROLES
+		).put(
+			"productRolesItemSelectorDataProviderKey", CommerceProductFDSNames.PRODUCT_ROLES_ITEM_SELECTOR
 		).put(
 			"visibilityFeatureFlagEnabled", cpDefinitionsDisplayContext.isVisibilityFeatureFlagEnabled()
 		).build()
