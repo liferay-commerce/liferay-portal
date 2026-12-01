@@ -15,6 +15,7 @@ import com.liferay.commerce.service.CommerceShippingMethodLocalService;
 import com.liferay.commerce.shipping.engine.fixed.model.CommerceShippingFixedOption;
 import com.liferay.commerce.shipping.engine.fixed.service.CommerceShippingFixedOptionLocalService;
 import com.liferay.headless.commerce.admin.account.dto.v1_0.AccountChannelShippingOption;
+import com.liferay.portal.kernel.exception.PortalException;
 import com.liferay.portal.kernel.util.Validator;
 import com.liferay.portal.vulcan.dto.converter.DTOConverter;
 import com.liferay.portal.vulcan.dto.converter.DTOConverterContext;
@@ -79,19 +80,24 @@ public class AccountChannelShippingOptionDTOConverter
 					() ->
 						commerceShippingOptionAccountEntryRel.
 							getCommerceShippingOptionAccountEntryRelId());
+				setShippingMethodExternalReferenceCode(
+					() -> {
+						CommerceShippingMethod commerceShippingMethod =
+							_fetchCommerceShippingMethod(
+								commerceShippingOptionAccountEntryRel);
+
+						if (commerceShippingMethod == null) {
+							return null;
+						}
+
+						return commerceShippingMethod.
+							getExternalReferenceCode();
+					});
 				setShippingMethodId(
 					() -> {
-						CommerceChannel commerceChannel =
-							_commerceChannelLocalService.getCommerceChannel(
-								commerceShippingOptionAccountEntryRel.
-									getCommerceChannelId());
-
 						CommerceShippingMethod commerceShippingMethod =
-							_commerceShippingMethodLocalService.
-								fetchCommerceShippingMethod(
-									commerceChannel.getGroupId(),
-									commerceShippingOptionAccountEntryRel.
-										getCommerceShippingMethodKey());
+							_fetchCommerceShippingMethod(
+								commerceShippingOptionAccountEntryRel);
 
 						if (commerceShippingMethod == null) {
 							return 0L;
@@ -128,6 +134,21 @@ public class AccountChannelShippingOptionDTOConverter
 							getCommerceShippingOptionKey());
 			}
 		};
+	}
+
+	private CommerceShippingMethod _fetchCommerceShippingMethod(
+			CommerceShippingOptionAccountEntryRel
+				commerceShippingOptionAccountEntryRel)
+		throws PortalException {
+
+		CommerceChannel commerceChannel =
+			_commerceChannelLocalService.getCommerceChannel(
+				commerceShippingOptionAccountEntryRel.getCommerceChannelId());
+
+		return _commerceShippingMethodLocalService.fetchCommerceShippingMethod(
+			commerceChannel.getGroupId(),
+			commerceShippingOptionAccountEntryRel.
+				getCommerceShippingMethodKey());
 	}
 
 	@Reference
