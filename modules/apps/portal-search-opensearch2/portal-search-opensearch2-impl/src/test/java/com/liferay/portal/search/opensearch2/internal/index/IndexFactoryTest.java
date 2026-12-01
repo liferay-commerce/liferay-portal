@@ -57,7 +57,9 @@ import org.opensearch.client.opensearch.indices.GetMappingResponse;
 import org.opensearch.client.opensearch.indices.IndexSettings;
 import org.opensearch.client.opensearch.indices.IndexState;
 import org.opensearch.client.opensearch.indices.OpenSearchIndicesClient;
+import org.opensearch.client.opensearch.indices.UpdateAliasesRequest;
 import org.opensearch.client.opensearch.indices.get_mapping.IndexMappingRecord;
+import org.opensearch.client.opensearch.indices.update_aliases.Action;
 
 import org.osgi.framework.BundleContext;
 import org.osgi.framework.ServiceRegistration;
@@ -117,7 +119,7 @@ public class IndexFactoryTest extends BaseOpenSearchTestCase {
 	}
 
 	@After
-	public void tearDown() {
+	public void tearDown() throws Exception {
 		deleteIndex();
 
 		_indexFactoryFixture.tearDown();
@@ -373,11 +375,11 @@ public class IndexFactoryTest extends BaseOpenSearchTestCase {
 
 			List<LogEntry> logEntries = logCapture.getLogEntries();
 
-			Assert.assertEquals(logEntries.toString(), 1, logEntries.size());
-
 			LogEntry logEntry = logEntries.get(0);
 
 			Assert.assertEquals(LoggerTestUtil.ERROR, logEntry.getPriority());
+
+			Assert.assertEquals(logEntries.toString(), 1, logEntries.size());
 
 			CompanyIndexHelper companyIndexHelper =
 				_indexFactoryFixture.getCompanyIndexHelper();
@@ -498,6 +500,25 @@ public class IndexFactoryTest extends BaseOpenSearchTestCase {
 		initializeIndex();
 
 		_assertMappings(Field.COMPANY_ID, Field.ENTRY_CLASS_NAME);
+	}
+
+	@Test
+	public void testDeleteIndexAfterConcurrentReindex() throws Exception {
+		String indexName = _createIndexBehindAlias();
+
+		deleteIndex();
+
+		CompanyIndexHelper companyIndexHelper =
+			_indexFactoryFixture.getCompanyIndexHelper();
+		OpenSearchClient openSearchClient =
+			openSearchConnectionManager.getOpenSearchClient();
+
+		Assert.assertFalse(
+			companyIndexHelper.hasIndex(indexName, openSearchClient.indices()));
+		Assert.assertFalse(
+			companyIndexHelper.hasIndex(
+				_indexFactoryFixture.getIndexName(),
+				openSearchClient.indices()));
 	}
 
 	@Test
@@ -725,7 +746,7 @@ public class IndexFactoryTest extends BaseOpenSearchTestCase {
 			openSearchClient.indices());
 	}
 
-	protected void deleteIndex() {
+	protected void deleteIndex() throws Exception {
 		OpenSearchClient openSearchClient =
 			openSearchConnectionManager.getOpenSearchClient();
 
@@ -827,6 +848,33 @@ public class IndexFactoryTest extends BaseOpenSearchTestCase {
 		Set<String> keySet = properties.keySet();
 
 		Assert.assertThat(keySet, CoreMatchers.hasItems(fieldNames));
+	}
+
+	private String _createIndexBehindAlias() throws Exception {
+		CompanyIndexHelper companyIndexHelper =
+			_indexFactoryFixture.getCompanyIndexHelper();
+		OpenSearchClient openSearchClient =
+			openSearchConnectionManager.getOpenSearchClient();
+		String indexName = _indexFactoryFixture.getIndexName() + "-next";
+
+		companyIndexHelper.createIndex(
+			RandomTestUtil.randomLong(), indexName, openSearchClient.indices());
+
+		OpenSearchIndicesClient openSearchIndicesClient =
+			openSearchClient.indices();
+
+		openSearchIndicesClient.updateAliases(
+			UpdateAliasesRequest.of(
+				updateAliasesRequest -> updateAliasesRequest.actions(
+					Action.of(
+						action -> action.add(
+							addAction -> addAction.alias(
+								_indexFactoryFixture.getIndexName()
+							).index(
+								indexName
+							))))));
+
+		return indexName;
 	}
 
 	private String _getAdditionalTypeMappings() {

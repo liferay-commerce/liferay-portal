@@ -23,6 +23,7 @@ import com.liferay.portal.security.audit.router.configuration.LoggingAuditMessag
 import com.liferay.portal.test.log.LogCapture;
 import com.liferay.portal.test.log.LogEntry;
 import com.liferay.portal.test.log.LoggerTestUtil;
+import com.liferay.portal.test.rule.FeatureFlag;
 import com.liferay.portal.test.rule.Inject;
 
 import java.util.List;
@@ -41,6 +42,7 @@ import org.skyscreamer.jsonassert.JSONCompareMode;
 public class AuditPortalPreferencesLocalServiceWrapperTest
 	extends BaseModelListenerTestCase {
 
+	@FeatureFlag("LPD-96921")
 	@Test
 	public void testUpdatePreferences() throws Exception {
 		Company company = _companyLocalService.getCompany(
@@ -104,13 +106,13 @@ public class AuditPortalPreferencesLocalServiceWrapperTest
 
 			List<LogEntry> logEntries = logCapture.getLogEntries();
 
-			Assert.assertEquals(logEntries.toString(), 1, logEntries.size());
-
 			LogEntry logEntry = logEntries.get(0);
 
 			JSONAssert.assertEquals(
 				String.valueOf(auditMessage.toJSONObject()),
 				logEntry.getMessage(), JSONCompareMode.NON_EXTENSIBLE);
+
+			Assert.assertEquals(logEntries.toString(), 1, logEntries.size());
 
 			portalPreferences.setValue(
 				namespace, key, RandomTestUtil.randomString());

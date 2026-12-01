@@ -967,15 +967,24 @@ public class ObjectEntryLocalServiceImpl
 				objectDefinition.getExtensionDBTableName(),
 				objectDefinition.getPKObjectFieldDBColumnName(),
 				objectEntry.getObjectEntryId());
-		}
 
-		if (objectEntry.isHead()) {
-			for (ObjectEntry draftObjectEntry :
-					objectEntryPersistence.findByHOEI_T(
-						objectEntry.getObjectEntryId(),
-						ObjectEntryConstants.TYPE_DRAFT)) {
+			if (objectEntry.isHead()) {
+				for (ObjectEntry draftObjectEntry :
+						objectEntryPersistence.findByHOEI_T(
+							objectEntry.getObjectEntryId(),
+							ObjectEntryConstants.TYPE_DRAFT)) {
 
-				objectEntryLocalService.deleteObjectEntry(draftObjectEntry);
+					objectEntryLocalService.deleteObjectEntry(draftObjectEntry);
+				}
+
+				ObjectEntry latestApprovedObjectEntry =
+					objectEntryPersistence.fetchByHeadObjectEntryId(
+						objectEntry.getObjectEntryId());
+
+				if (latestApprovedObjectEntry != null) {
+					objectEntryLocalService.deleteObjectEntry(
+						latestApprovedObjectEntry);
+				}
 			}
 		}
 
@@ -1051,6 +1060,7 @@ public class ObjectEntryLocalServiceImpl
 	}
 
 	@Override
+	@Previewable
 	public ObjectEntry fetchObjectEntry(
 		long groupId, ObjectDefinition objectDefinition, String urlTitle) {
 
@@ -1082,6 +1092,7 @@ public class ObjectEntryLocalServiceImpl
 	}
 
 	@Override
+	@Previewable
 	public ObjectEntry fetchObjectEntry(
 		String externalReferenceCode, long groupId, long objectDefinitionId) {
 
@@ -1530,6 +1541,7 @@ public class ObjectEntryLocalServiceImpl
 	}
 
 	@Override
+	@Previewable
 	public ObjectEntry getObjectEntry(
 			String externalReferenceCode, long groupId, long objectDefinitionId)
 		throws PortalException {
@@ -5876,6 +5888,9 @@ public class ObjectEntryLocalServiceImpl
 			).and(
 				() -> {
 					if (!objectDefinition.isEnableObjectEntryVersioning() &&
+						(!FeatureFlagManagerUtil.isEnabled(
+							objectDefinition.getCompanyId(), "LPD-116183") ||
+						 !objectDefinition.isRootDescendantNode()) &&
 						!preferApproved) {
 
 						return null;
@@ -6484,6 +6499,24 @@ public class ObjectEntryLocalServiceImpl
 
 		return DynamicObjectDefinitionTableUtil.getDynamicObjectDefinitionTable(
 			true, rootObjectDefinition, _objectFieldLocalService);
+	}
+
+	private ObjectDefinition _getRootObjectDefinition(
+			ObjectDefinition objectDefinition, ObjectEntry objectEntry)
+		throws PortalException {
+
+		if (!FeatureFlagManagerUtil.isEnabled(
+				objectEntry.getCompanyId(), "LPD-116183") ||
+			!objectEntry.isRootDescendantNode()) {
+
+			return objectDefinition;
+		}
+
+		ObjectEntry rootObjectEntry = objectEntryPersistence.findByPrimaryKey(
+			objectEntry.getRootObjectEntryId());
+
+		return _objectDefinitionPersistence.findByPrimaryKey(
+			rootObjectEntry.getObjectDefinitionId());
 	}
 
 	private Expression<?>[] _getSelectExpressions(
@@ -8679,12 +8712,14 @@ public class ObjectEntryLocalServiceImpl
 			dlFileEntriesMap, objectEntry.getGroupId(), objectDefinition,
 			objectEntryId, serviceContext, userId, values);
 
+		ObjectDefinition rootObjectDefinition = _getRootObjectDefinition(
+			objectDefinition, objectEntry);
 		int workflowAction = serviceContext.getWorkflowAction();
 
 		if (!move) {
 			_validateWorkflowAction(
-				objectDefinition.isEnableObjectEntryDraft(), objectDefinition,
-				objectEntry.getStatus(), workflowAction);
+				rootObjectDefinition.isEnableObjectEntryDraft(),
+				rootObjectDefinition, objectEntry.getStatus(), workflowAction);
 		}
 
 		Map<String, Serializable> transientValues = objectEntry.getValues();
@@ -8834,7 +8869,7 @@ public class ObjectEntryLocalServiceImpl
 			objectDefinition.getClassName(), objectEntry.getObjectEntryId(),
 			serviceContext);
 
-		if (!objectDefinition.isEnableObjectEntryVersioning() &&
+		if (!rootObjectDefinition.isEnableObjectEntryVersioning() &&
 			!objectEntry.isTypeDraft()) {
 
 			_deleteFileEntries(

@@ -7,6 +7,7 @@ import {expect, mergeTests} from '@playwright/test';
 
 import {dataApiHelpersTest} from '../../../fixtures/dataApiHelpersTest';
 import {loginTest} from '../../../fixtures/loginTest';
+import {formatDateForUI} from '../../../utils/applyFDSDateTimeRangeFilter';
 import {applyFDSSelectionFilter} from '../../../utils/applyFDSSelectionFilter';
 import getRandomString from '../../../utils/getRandomString';
 import {setFDSItemsPerPage} from '../../../utils/setFDSItemsPerPage';
@@ -19,8 +20,8 @@ const test = mergeTests(
 );
 
 test(
-	'can list API applications, sort them and filter them by status',
-	{tag: '@LPD-106934'},
+	'Can list API applications and sort, search and filter them',
+	{tag: ['@LPD-106934', '@LPD-109945']},
 	async ({apiHelpers, headlessBuilderPage, page}) => {
 		const applications = [];
 
@@ -58,16 +59,14 @@ test(
 		const [publishedApplication, ...unpublishedApplications] = applications;
 
 		await expect(
-			page.locator('.fds tbody tr', {
-				hasText: publishedApplication.title,
-			})
+			headlessBuilderPage.getApplicationRow(publishedApplication.title)
 		).toContainText('Published');
 
 		for (const unpublishedApplication of unpublishedApplications) {
 			await expect(
-				page.locator('.fds tbody tr', {
-					hasText: unpublishedApplication.title,
-				})
+				headlessBuilderPage.getApplicationRow(
+					unpublishedApplication.title
+				)
 			).toContainText('Unpublished');
 		}
 
@@ -113,7 +112,100 @@ test(
 			}).toPass({timeout: 15000});
 		}
 
+		// Sort by title and by last updated
+
+		const getTitlesInRowOrder = async () => {
+			const rowTexts = await page
+				.locator('.fds tbody tr')
+				.allInnerTexts();
+
+			return applications
+				.map(({title}) => ({
+					rowIndex: rowTexts.findIndex((rowText) =>
+						rowText.includes(title)
+					),
+					title,
+				}))
+				.sort((a, b) => a.rowIndex - b.rowIndex)
+				.map(({title}) => title);
+		};
+
+		const titles = applications.map(({title}) => title);
+
+		for (const [label, ascendingTitles] of [
+			[
+				'Title',
+				[...titles].sort((a, b) =>
+					a.slice(0, 8).localeCompare(b.slice(0, 8))
+				),
+			],
+			['Last updated', titles],
+		] as const) {
+			for (const expectedTitles of [
+				ascendingTitles,
+				[...ascendingTitles].reverse(),
+			]) {
+				await page.getByRole('columnheader').getByText(label).click();
+
+				await expect(async () => {
+					expect(await getTitlesInRowOrder()).toEqual(expectedTitles);
+				}).toPass({timeout: 15000});
+			}
+		}
+
+		// Search by title
+
+		const searchInput = page
+			.locator('.fds')
+			.getByRole('searchbox', {name: 'Search'});
+
+		await searchInput.fill(publishedApplication.title);
+		await page.keyboard.press('Enter');
+
+		await expect(
+			headlessBuilderPage.getApplicationRow(publishedApplication.title)
+		).toBeVisible();
+
+		for (const unpublishedApplication of unpublishedApplications) {
+			await expect(
+				headlessBuilderPage.getApplicationRow(
+					unpublishedApplication.title
+				)
+			).toHaveCount(0);
+		}
+
+		await searchInput.fill(getRandomString());
+		await page.keyboard.press('Enter');
+
+		await expect(page.getByText('No Results Found')).toBeVisible();
+
+		await searchInput.fill('');
+		await page.keyboard.press('Enter');
+
+		// Filter by status
+
 		await applyFDSSelectionFilter(page, {
+			filter: 'Status',
+			multiple: false,
+			value: 'Published',
+		});
+
+		await expect(
+			headlessBuilderPage.getApplicationRow(publishedApplication.title)
+		).toBeVisible();
+
+		for (const unpublishedApplication of unpublishedApplications) {
+			await expect(
+				headlessBuilderPage.getApplicationRow(
+					unpublishedApplication.title
+				)
+			).toHaveCount(0);
+		}
+
+		await page.getByRole('button', {exact: true, name: 'Clear'}).click();
+
+		await applyFDSSelectionFilter(page, {
+			chained: true,
 			exclude: true,
 			filter: 'Status',
 			multiple: false,
@@ -122,18 +214,89 @@ test(
 
 		for (const unpublishedApplication of unpublishedApplications) {
 			await expect(
-				page.locator('.fds tbody tr', {
-					hasText: unpublishedApplication.title,
-				})
+				headlessBuilderPage.getApplicationRow(
+					unpublishedApplication.title
+				)
 			).toContainText('Unpublished');
 		}
 
 		await expect(
-			page.locator('.fds tbody tr', {
-				hasText: publishedApplication.title,
-			})
+			headlessBuilderPage.getApplicationRow(publishedApplication.title)
 		).toHaveCount(0);
 
+		// Filter by last updated
+
+		const lastUpdatedDate = formatDateForUI(new Date(2023, 5, 30));
+
+		await page.getByRole('button', {exact: true, name: 'Filter'}).click();
+		await page.getByRole('button', {exact: true, name: 'Back'}).click();
+		await page.getByRole('menuitem', {name: 'Last updated'}).click();
+		await page.getByRole('textbox', {name: 'From'}).fill(lastUpdatedDate);
+		await page.getByRole('textbox', {name: 'To'}).fill(lastUpdatedDate);
+		await page.getByRole('button', {name: 'Add Filter'}).click();
+
+		await expect(page.getByText('No Results Found')).toBeVisible();
+
 		expect(failedResponses).toEqual([]);
+	}
+);
+
+test(
+	'Can delete an API application',
+	{tag: '@LPD-109945'},
+	async ({apiHelpers, headlessBuilderPage, page}) => {
+		const application = await apiHelpers.objectEntry.postObjectEntry(
+			{
+				applicationStatus: 'unpublished',
+				baseURL: `test-${getRandomString()}`,
+				title: getRandomString(),
+			},
+			'headless-builder/applications'
+		);
+
+		await headlessBuilderPage.goto();
+		await headlessBuilderPage.openApplicationActions(application.title);
+		await page.getByRole('menuitem', {name: 'Delete'}).click();
+
+		const dialog = page.getByRole('dialog');
+
+		await expect(
+			dialog.getByText(
+				'This action cannot be undone and will delete all the related schemas and endpoints within this API.'
+			)
+		).toBeVisible();
+
+		// Check that a wrong title does not allow the deletion
+
+		const deleteButton = dialog.getByRole('button', {name: 'Delete'});
+
+		await dialog.getByRole('textbox').fill(getRandomString());
+
+		await expect(
+			dialog.getByText('Please type the API title mentioned above.')
+		).toBeVisible();
+		await expect(deleteButton).toBeDisabled();
+
+		// Delete the API application
+
+		await dialog.getByRole('textbox').fill(application.title);
+		await deleteButton.click();
+
+		await expect(
+			page.getByText('API application was deleted.')
+		).toBeVisible();
+		await expect(
+			headlessBuilderPage.getApplicationRow(application.title)
+		).toHaveCount(0);
+
+		const applications =
+			await apiHelpers.objectEntry.getObjectDefinitionObjectEntries(
+				'headless-builder/applications',
+				new URLSearchParams({
+					filter: `title eq '${application.title}'`,
+				})
+			);
+
+		expect(applications.totalCount).toBe(0);
 	}
 );

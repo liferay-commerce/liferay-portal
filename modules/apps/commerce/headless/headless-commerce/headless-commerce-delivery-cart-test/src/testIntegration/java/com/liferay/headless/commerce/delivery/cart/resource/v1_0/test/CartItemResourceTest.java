@@ -137,7 +137,7 @@ public class CartItemResourceTest extends BaseCartItemResourceTestCase {
 			_addGuestCommerceOrder(), null);
 
 		_assertProblemException(
-			postCartItem, "FORBIDDEN",
+			postCartItem, "NOT_FOUND",
 			cartItem -> cartItemResource2.deleteCartItem(cartItem.getId()));
 
 		assertEquals(
@@ -608,11 +608,11 @@ public class CartItemResourceTest extends BaseCartItemResourceTestCase {
 
 		cartItems = (List<CartItem>)cartItemsPage.getItems();
 
-		Assert.assertEquals(cartItems.toString(), 1, cartItems.size());
-
 		CartItem cartItem = cartItems.get(0);
 
 		assertEquals(postCartItem, cartItem);
+
+		Assert.assertEquals(cartItems.toString(), 1, cartItems.size());
 	}
 
 	private void _testGetCartItemPriceOnApplication() throws Exception {
@@ -711,11 +711,11 @@ public class CartItemResourceTest extends BaseCartItemResourceTestCase {
 
 		cartItems = (List<CartItem>)cartItemsPage.getItems();
 
-		Assert.assertEquals(cartItems.toString(), 1, cartItems.size());
-
 		CartItem cartItem = cartItems.get(0);
 
 		assertEquals(postCartItem, cartItem);
+
+		Assert.assertEquals(cartItems.toString(), 1, cartItems.size());
 	}
 
 	private void _testPatchCartItemWithGuestAccountEntry() throws Exception {
@@ -731,7 +731,7 @@ public class CartItemResourceTest extends BaseCartItemResourceTestCase {
 			_addGuestCommerceOrder(), null);
 
 		_assertProblemException(
-			randomCartItem(), "FORBIDDEN",
+			randomCartItem(), "NOT_FOUND",
 			patchCartItem -> cartItemResource2.patchCartItem(
 				postCartItem.getId(), patchCartItem));
 
@@ -760,7 +760,7 @@ public class CartItemResourceTest extends BaseCartItemResourceTestCase {
 					skuId = cpInstance.getCPInstanceId();
 				}
 			},
-			"FORBIDDEN",
+			"NOT_FOUND",
 			patchCartItem -> cartItemResource.patchCartItem(
 				postCartItem.getId(), patchCartItem));
 		_assertProblemException(
@@ -773,7 +773,7 @@ public class CartItemResourceTest extends BaseCartItemResourceTestCase {
 					skuId = cpInstance.getCPInstanceId();
 				}
 			},
-			"FORBIDDEN",
+			"NOT_FOUND",
 			patchCartItem -> cartItemResource.patchCartItem(
 				postCartItem.getId(), patchCartItem));
 
@@ -946,7 +946,7 @@ public class CartItemResourceTest extends BaseCartItemResourceTestCase {
 		CommerceOrder commerceOrder3 = _addGuestCommerceOrder();
 
 		_assertProblemException(
-			randomCartItem(), "FORBIDDEN",
+			randomCartItem(), "NOT_FOUND",
 			postCartItem -> cartItemResource1.postCartItem(
 				commerceOrder3.getCommerceOrderId(), postCartItem));
 	}
@@ -970,7 +970,7 @@ public class CartItemResourceTest extends BaseCartItemResourceTestCase {
 					skuId = cpInstance.getCPInstanceId();
 				}
 			},
-			"FORBIDDEN",
+			"NOT_FOUND",
 			putCartItem -> cartItemResource.putCartItem(
 				postCartItem.getId(), putCartItem));
 		_assertProblemException(
@@ -983,7 +983,7 @@ public class CartItemResourceTest extends BaseCartItemResourceTestCase {
 					skuId = cpInstance.getCPInstanceId();
 				}
 			},
-			"FORBIDDEN",
+			"NOT_FOUND",
 			putCartItem -> cartItemResource.putCartItem(
 				postCartItem.getId(), putCartItem));
 

@@ -19,12 +19,8 @@ import com.liferay.portal.kernel.search.IndexSearcher;
 import com.liferay.portal.kernel.search.IndexWriter;
 import com.liferay.portal.kernel.search.SearchEngine;
 import com.liferay.portal.kernel.search.SearchException;
-import com.liferay.portal.kernel.service.CompanyLocalService;
-import com.liferay.portal.kernel.util.ArrayUtil;
 import com.liferay.portal.kernel.util.GetterUtil;
-import com.liferay.portal.kernel.util.PortalRunMode;
 import com.liferay.portal.kernel.util.StringUtil;
-import com.liferay.portal.kernel.util.Time;
 import com.liferay.portal.kernel.util.Validator;
 import com.liferay.portal.kernel.version.Version;
 import com.liferay.portal.search.ccr.CrossClusterReplicationHelper;
@@ -58,7 +54,8 @@ import jakarta.json.JsonValue;
 
 import java.io.IOException;
 
-import java.util.ArrayList;
+import java.util.Collection;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -305,7 +302,6 @@ public class OpenSearchSearchEngine
 				sb.append("Unable to update cluster auto create index ");
 				sb.append("setting due to lack of permissions. This can lead ");
 				sb.append("to incorrectly created index mappings: ");
-
 				sb.append(ioException.getMessage());
 
 				_log.error(sb.toString());
@@ -323,9 +319,8 @@ public class OpenSearchSearchEngine
 	@Activate
 	protected void activate() {
 		_indexFactory = new IndexFactory(
-			_companyIndexHelper, _companyLocalService,
-			_openSearchConfigurationWrapper, _openSearchConnectionManager);
-		_checkNodeVersions();
+			_companyIndexHelper, _openSearchConfigurationWrapper,
+			_openSearchConnectionManager);
 
 		_openSearchConfigurationWrapper.register(this);
 
@@ -479,8 +474,8 @@ public class OpenSearchSearchEngine
 		return jsonObject.getString("auto_create_index");
 	}
 
-	private long[] _getIndexedCompanyIds() {
-		List<Long> companyIds = new ArrayList<>();
+	private Collection<Long> _getIndexedCompanyIds() {
+		Collection<Long> companyIds = new HashSet<>();
 
 		String firstIndexName = _indexNameBuilder.getIndexName(
 			CompanyConstants.SYSTEM);
@@ -494,7 +489,8 @@ public class OpenSearchSearchEngine
 
 		for (String indexName : getIndexIndexResponse.getIndexNames()) {
 			long companyId = GetterUtil.getLong(
-				StringUtil.removeSubstring(indexName, prefix));
+				StringUtil.extractLeadingDigits(
+					StringUtil.removeSubstring(indexName, prefix)));
 
 			if (companyId == 0) {
 				continue;
@@ -503,7 +499,7 @@ public class OpenSearchSearchEngine
 			companyIds.add(companyId);
 		}
 
-		return ArrayUtil.toLongArray(companyIds);
+		return companyIds;
 	}
 
 	private boolean _hasBackupRepository() {
@@ -591,22 +587,17 @@ public class OpenSearchSearchEngine
 			throw new SearchException("Backup name must not contain tabs");
 		}
 
-		if (StringUtil.indexOfAny(backupName, _INVALID_CHARS) > 0) {
+		if (StringUtil.indexOfAny(backupName, _INVALID_CHARS) != -1) {
 			throw new SearchException(
 				"Backup name must not contain invalid file name characters");
 		}
 	}
 
 	private void _waitForYellowStatus() {
-		long timeout = 30 * Time.SECOND;
-
-		if (PortalRunMode.isTestMode()) {
-			timeout = Time.HOUR;
-		}
-
 		HealthClusterRequest healthClusterRequest = new HealthClusterRequest();
 
-		healthClusterRequest.setTimeout(timeout);
+		healthClusterRequest.setTimeout(
+			_openSearchConfigurationWrapper.clusterHealthTimeout());
 		healthClusterRequest.setWaitForClusterHealthStatus(
 			ClusterHealthStatus.YELLOW);
 
@@ -638,9 +629,6 @@ public class OpenSearchSearchEngine
 
 	@Reference
 	private CompanyIndexHelper _companyIndexHelper;
-
-	@Reference
-	private CompanyLocalService _companyLocalService;
 
 	private IndexFactory _indexFactory;
 

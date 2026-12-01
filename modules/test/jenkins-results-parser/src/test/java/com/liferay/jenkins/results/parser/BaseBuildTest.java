@@ -5,6 +5,8 @@
 
 package com.liferay.jenkins.results.parser;
 
+import java.io.File;
+
 import java.lang.reflect.Method;
 
 import java.util.ArrayList;
@@ -15,18 +17,28 @@ import java.util.List;
 import java.util.Map;
 import java.util.concurrent.Callable;
 
+import org.dom4j.Element;
+
 import org.json.JSONArray;
 import org.json.JSONObject;
 
 import org.junit.Assert;
 import org.junit.Test;
 
+import org.mockito.MockedStatic;
 import org.mockito.Mockito;
 
 /**
  * @author Kenji Heigel
  */
 public class BaseBuildTest extends com.liferay.jenkins.results.parser.Test {
+
+	@Test
+	public void testArchiveFileElements() throws Exception {
+		_testArchiveFileElements(false, 0);
+		_testArchiveFileElements(
+			true, Integer.toUnsignedLong(RandomTestUtil.randomInt()) + 1);
+	}
 
 	@Test
 	public void testBuildDisplayNameComparator() {
@@ -234,6 +246,63 @@ public class BaseBuildTest extends com.liferay.jenkins.results.parser.Test {
 	}
 
 	@Test
+	public void testGetTestReportJSONObject() {
+		BaseBuild baseBuild = Mockito.mock(BaseBuild.class);
+
+		Mockito.doCallRealMethod(
+		).when(
+			baseBuild
+		).getTestReportJSONObject(
+			Mockito.anyBoolean()
+		);
+
+		DownstreamBuildReport downstreamBuildReport = Mockito.mock(
+			DownstreamBuildReport.class);
+		int failCount = RandomTestUtil.randomInt();
+
+		Mockito.doReturn(
+			failCount
+		).when(
+			downstreamBuildReport
+		).getFailCount();
+
+		int passCount = RandomTestUtil.randomInt();
+
+		Mockito.doReturn(
+			passCount
+		).when(
+			downstreamBuildReport
+		).getPassCount();
+
+		int skipCount = RandomTestUtil.randomInt();
+
+		Mockito.doReturn(
+			skipCount
+		).when(
+			downstreamBuildReport
+		).getSkipCount();
+
+		ReflectionTestUtil.setFieldValue(
+			baseBuild, "_cachedDownstreamBuildReport", downstreamBuildReport);
+
+		JSONObject testReportJSONObject = baseBuild.getTestReportJSONObject(
+			false);
+
+		Assert.assertEquals(
+			failCount, testReportJSONObject.getInt("failCount"));
+		Assert.assertEquals(
+			passCount, testReportJSONObject.getInt("passCount"));
+		Assert.assertEquals(
+			skipCount, testReportJSONObject.getInt("skipCount"));
+		Assert.assertSame(
+			testReportJSONObject, baseBuild.getTestReportJSONObject(true));
+
+		Mockito.verify(
+			baseBuild, Mockito.never()
+		).getBuildURL();
+	}
+
+	@Test
 	public void testLoadParametersFromQueryString() {
 		Map<String, String> parameters = _loadParametersFromQueryString(
 			JenkinsResultsParserUtil.combine(
@@ -368,6 +437,69 @@ public class BaseBuildTest extends com.liferay.jenkins.results.parser.Test {
 		).getDisplayName();
 
 		return baseDownstreamBuild;
+	}
+
+	private void _testArchiveFileElements(boolean archived, long duration)
+		throws Exception {
+
+		BaseBuild baseBuild = _mockCachedBaseBuild();
+
+		Mockito.doCallRealMethod(
+		).when(
+			baseBuild
+		).archiveFileElements(
+			Mockito.anyString(), Mockito.anyList()
+		);
+
+		Mockito.doCallRealMethod(
+		).when(
+			baseBuild
+		).getBuildJSONObject();
+
+		String urlSuffix = RandomTestUtil.randomString();
+
+		Mockito.doReturn(
+			Mockito.mock(File.class)
+		).when(
+			baseBuild
+		).getArchiveFile(
+			urlSuffix
+		);
+
+		Mockito.doReturn(
+			"https://test-1-1.liferay.com/job/test/1"
+		).when(
+			baseBuild
+		).getBuildURL();
+
+		Mockito.doReturn(
+			Mockito.mock(JenkinsMaster.class)
+		).when(
+			baseBuild
+		).getJenkinsMaster();
+
+		Mockito.doReturn(
+			"completed"
+		).when(
+			baseBuild
+		).getStatus();
+
+		ReflectionTestUtil.setFieldValue(baseBuild, "_duration", duration);
+
+		try (MockedStatic<JenkinsAPIUtil> jenkinsAPIUtilMockedStatic =
+				Mockito.mockStatic(JenkinsAPIUtil.class)) {
+
+			baseBuild.archiveFileElements(
+				urlSuffix, Collections.<Element>emptyList());
+
+			jenkinsAPIUtilMockedStatic.verifyNoInteractions();
+		}
+
+		Mockito.verify(
+			baseBuild, getVerificationMode(archived)
+		).writeArchiveFile(
+			Mockito.anyString(), Mockito.anyString()
+		);
 	}
 
 	private void _testGetInvocationURL(Map<String, String> parameters)

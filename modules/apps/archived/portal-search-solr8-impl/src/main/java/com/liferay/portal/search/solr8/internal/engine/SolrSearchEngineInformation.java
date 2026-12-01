@@ -11,11 +11,7 @@ import com.liferay.portal.configuration.metatype.bnd.util.ConfigurableUtil;
 import com.liferay.portal.kernel.log.Log;
 import com.liferay.portal.kernel.log.LogFactoryUtil;
 import com.liferay.portal.search.engine.ConnectionInformation;
-import com.liferay.portal.search.engine.ConnectionInformationBuilder;
-import com.liferay.portal.search.engine.ConnectionInformationBuilderFactory;
 import com.liferay.portal.search.engine.NodeInformation;
-import com.liferay.portal.search.engine.NodeInformationBuilder;
-import com.liferay.portal.search.engine.NodeInformationBuilderFactory;
 import com.liferay.portal.search.engine.SearchEngineInformation;
 import com.liferay.portal.search.solr8.configuration.SolrConfiguration;
 import com.liferay.portal.search.solr8.internal.connection.SolrClientManager;
@@ -55,33 +51,24 @@ public class SolrSearchEngineInformation implements SearchEngineInformation {
 		List<ConnectionInformation> connectionInformationList =
 			new ArrayList<>();
 
-		ConnectionInformationBuilder connectionInformationBuilder =
-			connectionInformationBuilderFactory.
-				getConnectionInformationBuilder();
-
-		connectionInformationBuilder.connectionId(_defaultCollection);
+		ConnectionInformation.Builder builder =
+			new ConnectionInformation.Builder(_defaultCollection);
 
 		try {
 			List<NodeInformation> nodeInformationList = new ArrayList<>();
 
-			NodeInformationBuilder nodeInformationBuilder =
-				nodeInformationBuilderFactory.getNodeInformationBuilder();
+			nodeInformationList.add(
+				new NodeInformation(_defaultCollection, getVersion()));
 
-			nodeInformationBuilder.name(_defaultCollection);
-			nodeInformationBuilder.version(getVersion());
-
-			nodeInformationList.add(nodeInformationBuilder.build());
-
-			connectionInformationBuilder.nodeInformationList(
-				nodeInformationList);
+			builder.nodeInformationList(nodeInformationList);
 		}
 		catch (Exception exception) {
-			connectionInformationBuilder.error(exception.toString());
+			builder.error(exception.toString());
 
 			_log.error("Unable to get node information", exception);
 		}
 
-		connectionInformationList.add(connectionInformationBuilder.build());
+		connectionInformationList.add(builder.build());
 
 		return connectionInformationList;
 	}
@@ -89,6 +76,11 @@ public class SolrSearchEngineInformation implements SearchEngineInformation {
 	@Override
 	public int[] getEmbeddingVectorDimensions() {
 		return new int[0];
+	}
+
+	@Override
+	public int getIndexMaxResultWindow() {
+		return Integer.MAX_VALUE;
 	}
 
 	@Override
@@ -146,13 +138,6 @@ public class SolrSearchEngineInformation implements SearchEngineInformation {
 
 		return (String)luceneNamedList.get("solr-spec-version");
 	}
-
-	@Reference
-	protected ConnectionInformationBuilderFactory
-		connectionInformationBuilderFactory;
-
-	@Reference
-	protected NodeInformationBuilderFactory nodeInformationBuilderFactory;
 
 	@Reference
 	protected SolrClientManager solrClientManager;

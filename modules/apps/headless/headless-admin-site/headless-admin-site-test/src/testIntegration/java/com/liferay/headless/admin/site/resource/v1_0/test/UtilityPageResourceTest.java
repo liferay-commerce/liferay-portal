@@ -61,6 +61,7 @@ import com.liferay.portal.kernel.util.PortalUtil;
 import com.liferay.portal.kernel.util.PropsValues;
 import com.liferay.portal.kernel.util.StringUtil;
 import com.liferay.portal.kernel.util.Time;
+import com.liferay.portal.kernel.workflow.WorkflowConstants;
 import com.liferay.portal.search.test.util.IdempotentRetryAssert;
 import com.liferay.portal.test.log.LogCapture;
 import com.liferay.portal.test.log.LoggerTestUtil;
@@ -224,6 +225,8 @@ public class UtilityPageResourceTest extends BaseUtilityPageResourceTestCase {
 					testGroup.getExternalReferenceCode(),
 					postUtilityPage.getExternalReferenceCode()));
 		}
+
+		_testGetSiteUtilityPageStatus();
 	}
 
 	@Override
@@ -550,18 +553,19 @@ public class UtilityPageResourceTest extends BaseUtilityPageResourceTestCase {
 			friendlyURLMap = layout.getFriendlyURLMap();
 		}
 
-		Assert.assertEquals(
-			jsonObject.toString(), friendlyURLMap.size(), jsonObject.length());
-
 		for (Map.Entry<Locale, String> entry : friendlyURLMap.entrySet()) {
 			String key = LocaleUtil.toBCP47LanguageId(entry.getKey());
 
 			JSONArray jsonArray = jsonObject.getJSONArray(key);
 
-			Assert.assertEquals(jsonArray.toString(), 1, jsonArray.length());
 			Assert.assertEquals(
 				jsonArray.toString(), entry.getValue(), jsonArray.getString(0));
+
+			Assert.assertEquals(jsonArray.toString(), 1, jsonArray.length());
 		}
+
+		Assert.assertEquals(
+			jsonObject.toString(), friendlyURLMap.size(), jsonObject.length());
 
 		PageSpecificationsTestUtil.assertPageSpecifications(
 			layout, utilityPage.getPageSpecifications());
@@ -602,6 +606,17 @@ public class UtilityPageResourceTest extends BaseUtilityPageResourceTestCase {
 			expectedStatus, expectedTitle,
 			() -> utilityPageResource.postSiteUtilityPage(
 				testGroup.getExternalReferenceCode(), utilityPage));
+	}
+
+	private void _assertStatus(
+			UtilityPage.Status status, UtilityPage utilityPage)
+		throws Exception {
+
+		UtilityPage getUtilityPage = utilityPageResource.getSiteUtilityPage(
+			testGroup.getExternalReferenceCode(),
+			utilityPage.getExternalReferenceCode());
+
+		Assert.assertEquals(status, getUtilityPage.getStatus());
 	}
 
 	private void _assertThumbnailFileEntryId(
@@ -814,6 +829,41 @@ public class UtilityPageResourceTest extends BaseUtilityPageResourceTestCase {
 		utilityPage.setThumbnailURLReference(thumbnailURLReference);
 
 		return utilityPage;
+	}
+
+	private void _testGetSiteUtilityPageStatus() throws Exception {
+		UtilityPage utilityPage = randomUtilityPage();
+
+		utilityPage.setMarkedAsDefault(false);
+
+		utilityPage = testPostSiteUtilityPage_addUtilityPage(utilityPage);
+
+		_assertStatus(UtilityPage.Status.DRAFT, utilityPage);
+
+		LayoutUtilityPageEntry layoutUtilityPageEntry =
+			_layoutUtilityPageEntryLocalService.
+				getLayoutUtilityPageEntryByExternalReferenceCode(
+					utilityPage.getExternalReferenceCode(),
+					testGroup.getGroupId());
+
+		Layout layout = _layoutLocalService.getLayout(
+			layoutUtilityPageEntry.getPlid());
+
+		ContentLayoutTestUtil.publishLayout(layout.fetchDraftLayout(), layout);
+
+		_assertStatus(UtilityPage.Status.APPROVED, utilityPage);
+
+		Layout draftLayout = layout.fetchDraftLayout();
+
+		draftLayout.setStatus(WorkflowConstants.STATUS_DRAFT);
+
+		_layoutLocalService.updateLayout(draftLayout);
+
+		_assertStatus(UtilityPage.Status.DRAFT, utilityPage);
+
+		ContentLayoutTestUtil.publishLayout(layout.fetchDraftLayout(), layout);
+
+		_assertStatus(UtilityPage.Status.APPROVED, utilityPage);
 	}
 
 	private void _testGetSiteUtilityPagesPageWithPageSpecificationsAsNestedFields()
@@ -1179,13 +1229,13 @@ public class UtilityPageResourceTest extends BaseUtilityPageResourceTestCase {
 
 			FailedItem[] failedItems = completedImportTask.getFailedItems();
 
-			Assert.assertEquals(
-				Arrays.toString(failedItems), 1, failedItems.length);
-
 			FailedItem failedItem = failedItems[0];
 
 			Assert.assertEquals(
 				"A utility page type is required", failedItem.getMessage());
+
+			Assert.assertEquals(
+				Arrays.toString(failedItems), 1, failedItems.length);
 		}
 
 		Assert.assertNotNull(

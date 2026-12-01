@@ -13,6 +13,7 @@ import co.elastic.clients.json.JsonpDeserializer;
 import co.elastic.clients.transport.ElasticsearchTransport;
 import co.elastic.clients.transport.endpoints.SimpleEndpoint;
 
+import com.liferay.petra.function.transform.TransformUtil;
 import com.liferay.petra.string.StringBundler;
 import com.liferay.petra.string.StringPool;
 import com.liferay.portal.kernel.log.Log;
@@ -26,11 +27,7 @@ import com.liferay.portal.search.elasticsearch8.internal.connection.Elasticsearc
 import com.liferay.portal.search.elasticsearch8.internal.connection.ElasticsearchConnectionManager;
 import com.liferay.portal.search.elasticsearch8.internal.connection.constants.ConnectionConstants;
 import com.liferay.portal.search.engine.ConnectionInformation;
-import com.liferay.portal.search.engine.ConnectionInformationBuilder;
-import com.liferay.portal.search.engine.ConnectionInformationBuilderFactory;
 import com.liferay.portal.search.engine.NodeInformation;
-import com.liferay.portal.search.engine.NodeInformationBuilder;
-import com.liferay.portal.search.engine.NodeInformationBuilderFactory;
 import com.liferay.portal.search.engine.SearchEngineInformation;
 import com.liferay.portal.search.engine.adapter.SearchEngineAdapter;
 import com.liferay.portal.search.engine.adapter.cluster.HealthClusterRequest;
@@ -39,7 +36,6 @@ import com.liferay.portal.search.engine.adapter.cluster.HealthClusterResponse;
 import jakarta.json.JsonObject;
 import jakarta.json.JsonValue;
 
-import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.Dictionary;
@@ -143,6 +139,11 @@ public class ElasticsearchSearchEngineInformation
 	}
 
 	@Override
+	public int getIndexMaxResultWindow() {
+		return elasticsearchConfigurationWrapper.indexMaxResultWindow();
+	}
+
+	@Override
 	public String getNodesString() {
 		try {
 			String clusterNodesString = _getClusterNodesString(
@@ -185,18 +186,11 @@ public class ElasticsearchSearchEngineInformation
 	protected ConfigurationAdmin configurationAdmin;
 
 	@Reference
-	protected ConnectionInformationBuilderFactory
-		connectionInformationBuilderFactory;
-
-	@Reference
 	protected ElasticsearchConfigurationWrapper
 		elasticsearchConfigurationWrapper;
 
 	@Reference
 	protected ElasticsearchConnectionManager elasticsearchConnectionManager;
-
-	@Reference
-	protected NodeInformationBuilderFactory nodeInformationBuilderFactory;
 
 	@Reference
 	protected SearchEngineAdapter searchEngineAdapter;
@@ -244,26 +238,23 @@ public class ElasticsearchSearchEngineInformation
 			return;
 		}
 
-		ConnectionInformationBuilder connectionInformationBuilder =
-			connectionInformationBuilderFactory.
-				getConnectionInformationBuilder();
+		String connectionId = elasticsearchConnection.getConnectionId();
+
+		ConnectionInformation.Builder builder =
+			new ConnectionInformation.Builder(connectionId);
 
 		try {
 			_setClusterAndNodeInformation(
-				connectionInformationBuilder, labels,
+				builder, labels,
 				elasticsearchConnection.getElasticsearchClient());
 		}
 		catch (Exception exception) {
-			connectionInformationBuilder.error(exception.toString());
+			builder.error(exception.toString());
 
 			if (_log.isWarnEnabled()) {
 				_log.warn("Unable to get node information", exception);
 			}
 		}
-
-		String connectionId = elasticsearchConnection.getConnectionId();
-
-		connectionInformationBuilder.connectionId(connectionId);
 
 		if (connectionId.equals(ConnectionConstants.SIDECAR_CONNECTION_ID)) {
 			labels.add("not-supported");
@@ -271,11 +262,10 @@ public class ElasticsearchSearchEngineInformation
 
 		try {
 			_setHealthInformation(
-				connectionInformationBuilder,
-				elasticsearchConnection.getConnectionId());
+				builder, elasticsearchConnection.getConnectionId());
 		}
 		catch (RuntimeException runtimeException) {
-			connectionInformationBuilder.health("unknown");
+			builder.health("unknown");
 
 			if (_log.isWarnEnabled()) {
 				_log.warn("Unable to get health information", runtimeException);
@@ -283,10 +273,10 @@ public class ElasticsearchSearchEngineInformation
 		}
 
 		if (!labels.isEmpty()) {
-			connectionInformationBuilder.labels(labels);
+			builder.labels(labels);
 		}
 
-		connectionInformationList.add(connectionInformationBuilder.build());
+		connectionInformationList.add(builder.build());
 	}
 
 	private void _addMainConnection(
@@ -317,26 +307,16 @@ public class ElasticsearchSearchEngineInformation
 				return StringPool.BLANK;
 			}
 
-			ConnectionInformationBuilder connectionInformationBuilder =
-				connectionInformationBuilderFactory.
-					getConnectionInformationBuilder();
-
-			_setClusterAndNodeInformation(
-				connectionInformationBuilder, new LinkedHashSet<>(),
+			JsonObject jsonObject = _getNodesInfoJsonObject(
 				elasticsearchClient);
 
-			ConnectionInformation connectionInformation =
-				connectionInformationBuilder.build();
-
-			String clusterName = connectionInformation.getClusterName();
-
-			List<NodeInformation> nodeInformations =
-				connectionInformation.getNodeInformationList();
+			List<NodeInformation> nodeInformations = _getNodeInformations(
+				jsonObject, new LinkedHashSet<>());
 
 			StringBundler sb = new StringBundler(
 				(nodeInformations.size() * 6) + 4);
 
-			sb.append(clusterName);
+			sb.append(jsonObject.getString("cluster_name", StringPool.BLANK));
 			sb.append(StringPool.COLON);
 			sb.append(StringPool.SPACE);
 			sb.append(StringPool.OPEN_BRACKET);
@@ -363,6 +343,34 @@ public class ElasticsearchSearchEngineInformation
 
 			return StringBundler.concat("(Error: ", exception, ")");
 		}
+	}
+
+	private List<NodeInformation> _getNodeInformations(
+		JsonObject jsonObject, Set<String> labels) {
+
+		JsonObject nodesJsonObject = jsonObject.getJsonObject("nodes");
+
+		if (nodesJsonObject == null) {
+			return Collections.emptyList();
+		}
+
+		return TransformUtil.transform(
+			nodesJsonObject.keySet(),
+			nodeId -> {
+				JsonObject nodeJsonObject = nodesJsonObject.getJsonObject(
+					nodeId);
+
+				Version version = Version.parseVersion(
+					nodeJsonObject.getString("version", StringPool.BLANK));
+
+				if (version.getMajor() == 7) {
+					labels.add("deprecated");
+				}
+
+				return new NodeInformation(
+					nodeJsonObject.getString("name", StringPool.BLANK),
+					version.toString());
+			});
 	}
 
 	private JsonObject _getNodesInfoJsonObject(
@@ -410,49 +418,19 @@ public class ElasticsearchSearchEngineInformation
 	}
 
 	private void _setClusterAndNodeInformation(
-			ConnectionInformationBuilder connectionInformationBuilder,
-			Set<String> labels, ElasticsearchClient elasticsearchClient)
+			ConnectionInformation.Builder builder, Set<String> labels,
+			ElasticsearchClient elasticsearchClient)
 		throws Exception {
-
-		List<NodeInformation> nodeInformationList = new ArrayList<>();
 
 		JsonObject jsonObject = _getNodesInfoJsonObject(elasticsearchClient);
 
-		connectionInformationBuilder.clusterName(
+		builder.clusterName(
 			jsonObject.getString("cluster_name", StringPool.BLANK));
-
-		JsonObject nodesJsonObject = jsonObject.getJsonObject("nodes");
-
-		if (nodesJsonObject != null) {
-			for (String nodeId : nodesJsonObject.keySet()) {
-				JsonObject nodeJsonObject = nodesJsonObject.getJsonObject(
-					nodeId);
-
-				NodeInformationBuilder nodeInformationBuilder =
-					nodeInformationBuilderFactory.getNodeInformationBuilder();
-
-				nodeInformationBuilder.name(
-					nodeJsonObject.getString("name", StringPool.BLANK));
-
-				Version version = Version.parseVersion(
-					nodeJsonObject.getString("version", StringPool.BLANK));
-
-				nodeInformationBuilder.version(version.toString());
-
-				if (version.getMajor() == 7) {
-					labels.add("deprecated");
-				}
-
-				nodeInformationList.add(nodeInformationBuilder.build());
-			}
-		}
-
-		connectionInformationBuilder.nodeInformationList(nodeInformationList);
+		builder.nodeInformationList(_getNodeInformations(jsonObject, labels));
 	}
 
 	private void _setHealthInformation(
-		ConnectionInformationBuilder connectionInformationBuilder,
-		String connectionId) {
+		ConnectionInformation.Builder builder, String connectionId) {
 
 		HealthClusterRequest healthClusterRequest = new HealthClusterRequest();
 
@@ -462,7 +440,7 @@ public class ElasticsearchSearchEngineInformation
 		HealthClusterResponse healthClusterResponse =
 			searchEngineAdapter.execute(healthClusterRequest);
 
-		connectionInformationBuilder.health(
+		builder.health(
 			String.valueOf(healthClusterResponse.getClusterHealthStatus()));
 	}
 

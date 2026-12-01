@@ -15,7 +15,9 @@ import co.elastic.clients.elasticsearch.indices.GetMappingRequest;
 import co.elastic.clients.elasticsearch.indices.GetMappingResponse;
 import co.elastic.clients.elasticsearch.indices.IndexSettings;
 import co.elastic.clients.elasticsearch.indices.IndexState;
+import co.elastic.clients.elasticsearch.indices.UpdateAliasesRequest;
 import co.elastic.clients.elasticsearch.indices.get_mapping.IndexMappingRecord;
+import co.elastic.clients.elasticsearch.indices.update_aliases.Action;
 import co.elastic.clients.util.NamedValue;
 
 import com.liferay.petra.string.StringBundler;
@@ -70,7 +72,7 @@ public class IndexFactoryTest {
 
 	@ClassRule
 	@Rule
-	public static LiferayUnitTestRule liferayUnitTestRule =
+	public static final LiferayUnitTestRule liferayUnitTestRule =
 		LiferayUnitTestRule.INSTANCE;
 
 	@BeforeClass
@@ -109,8 +111,6 @@ public class IndexFactoryTest {
 			_elasticsearchConfigurationWrapper);
 
 		ReflectionTestUtil.setFieldValue(
-			_indexFactory, "_companyIndexHelper", companyIndexHelper);
-		ReflectionTestUtil.setFieldValue(
 			_indexFactory, "_elasticsearchConfigurationWrapper",
 			_elasticsearchConfigurationWrapper);
 
@@ -128,7 +128,7 @@ public class IndexFactoryTest {
 	}
 
 	@After
-	public void tearDown() {
+	public void tearDown() throws Exception {
 		deleteIndex();
 
 		_indexFactoryFixture.tearDown();
@@ -384,11 +384,11 @@ public class IndexFactoryTest {
 
 			List<LogEntry> logEntries = logCapture.getLogEntries();
 
-			Assert.assertEquals(logEntries.toString(), 1, logEntries.size());
-
 			LogEntry logEntry = logEntries.get(0);
 
 			Assert.assertEquals(LoggerTestUtil.ERROR, logEntry.getPriority());
+
+			Assert.assertEquals(logEntries.toString(), 1, logEntries.size());
 
 			CompanyIndexHelper companyIndexHelper =
 				_indexFactoryFixture.getCompanyIndexHelper();
@@ -509,6 +509,26 @@ public class IndexFactoryTest {
 		initializeIndex();
 
 		_assertMappings(Field.COMPANY_ID, Field.ENTRY_CLASS_NAME);
+	}
+
+	@Test
+	public void testDeleteIndexAfterConcurrentReindex() throws Exception {
+		String indexName = _createIndexBehindAlias();
+
+		deleteIndex();
+
+		CompanyIndexHelper companyIndexHelper =
+			_indexFactoryFixture.getCompanyIndexHelper();
+		ElasticsearchClient elasticsearchClient =
+			_elasticsearchFixture.getElasticsearchClient();
+
+		Assert.assertFalse(
+			companyIndexHelper.hasIndex(
+				elasticsearchClient.indices(), indexName));
+		Assert.assertFalse(
+			companyIndexHelper.hasIndex(
+				elasticsearchClient.indices(),
+				_indexFactoryFixture.getIndexName()));
 	}
 
 	@Test
@@ -736,7 +756,7 @@ public class IndexFactoryTest {
 			_indexFactoryFixture.getIndexName());
 	}
 
-	protected void deleteIndex() {
+	protected void deleteIndex() throws Exception {
 		ElasticsearchClient elasticsearchClient =
 			_elasticsearchFixture.getElasticsearchClient();
 
@@ -842,6 +862,34 @@ public class IndexFactoryTest {
 		Assert.assertThat(keySet, CoreMatchers.hasItems(fieldNames));
 	}
 
+	private String _createIndexBehindAlias() throws Exception {
+		CompanyIndexHelper companyIndexHelper =
+			_indexFactoryFixture.getCompanyIndexHelper();
+		ElasticsearchClient elasticsearchClient =
+			_elasticsearchFixture.getElasticsearchClient();
+		String indexName = _indexFactoryFixture.getIndexName() + "-next";
+
+		companyIndexHelper.createIndex(
+			RandomTestUtil.randomLong(), elasticsearchClient.indices(),
+			indexName);
+
+		ElasticsearchIndicesClient elasticsearchIndicesClient =
+			elasticsearchClient.indices();
+
+		elasticsearchIndicesClient.updateAliases(
+			UpdateAliasesRequest.of(
+				updateAliasesRequest -> updateAliasesRequest.actions(
+					Action.of(
+						action -> action.add(
+							addAction -> addAction.alias(
+								_indexFactoryFixture.getIndexName()
+							).index(
+								indexName
+							))))));
+
+		return indexName;
+	}
+
 	private String _getAdditionalTypeMappings() {
 		try {
 			return ResourceUtil.getResourceAsString(
@@ -853,12 +901,12 @@ public class IndexFactoryTest {
 	}
 
 	private IndexSettings _getIndexSettings() {
-		String name = _indexFactoryFixture.getIndexName();
+		String indexName = _indexFactoryFixture.getIndexName();
 
 		GetIndexResponse getIndexResponse = _elasticsearchFixture.getIndex(
-			name);
+			indexName);
 
-		IndexState indexState = getIndexResponse.get(name);
+		IndexState indexState = getIndexResponse.get(indexName);
 
 		return indexState.settings();
 	}

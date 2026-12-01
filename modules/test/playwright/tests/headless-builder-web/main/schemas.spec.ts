@@ -13,6 +13,8 @@ import {dataApiHelpersTest} from '../../../fixtures/dataApiHelpersTest';
 import {headlessDiscoveryPagesTest} from '../../../fixtures/headlessDiscoveryWebPagesTest';
 import {loginTest} from '../../../fixtures/loginTest';
 import {uiElementsPageTest} from '../../../fixtures/uiElementsTest';
+import dragAndDropElement from '../../../utils/dragAndDropElement';
+import getRandomString from '../../../utils/getRandomString';
 import {waitForLoading} from '../../osb-faro-web/main/utils/loading';
 import {headlessBuilderPagesTest} from './fixtures/headlessBuilderPagesTest';
 
@@ -212,6 +214,7 @@ const applicationData2 = {
 
 testFeatureFlagsDisabled(
 	'Can see all available object definitions on schema creation',
+	{tag: ['@LPD-109945']},
 	async ({apiHelpers, applicationPage, headlessBuilderPage}) => {
 		const objectDefinitions = [];
 
@@ -278,19 +281,20 @@ testFeatureFlagsDisabled(
 		await applicationPage.addSchemaButton.click();
 		await applicationPage.schemaObjectDefinitionSelector.click();
 
-		objectDefinitions.forEach((objectDefinition) => {
-			expect(
+		for (const objectDefinition of objectDefinitions) {
+			await expect(
 				applicationPage.page.getByRole('menuitem', {
 					exact: true,
 					name: objectDefinition.name,
 				})
 			).toBeVisible();
-		});
+		}
 	}
 );
 
 testFeatureFlagsDisabled(
-	'Can see allowed object definitions on schema creation',
+	'Can see the creation fields and allowed object definitions on schema creation',
+	{tag: ['@LPD-109945']},
 	async ({apiHelpers, applicationPage, headlessBuilderPage}) => {
 		const objectDefinitionAPIClient =
 			await apiHelpers.buildRestClient(ObjectDefinitionAPI);
@@ -316,6 +320,24 @@ testFeatureFlagsDisabled(
 		await headlessBuilderPage.goToEditApplication(application.title);
 		await applicationPage.goToSchemasTab();
 		await applicationPage.addSchemaButton.click();
+
+		// Check the schema creation fields
+
+		const dialog = applicationPage.page.getByRole('dialog');
+
+		for (const label of ['Name', 'Description', 'Object']) {
+			await expect(
+				dialog.locator('label', {hasText: label})
+			).toBeVisible();
+		}
+
+		await expect(applicationPage.schemaNameTextBox).toBeVisible();
+		await expect(
+			dialog.getByPlaceholder(
+				'Add a short description that describes this schema.'
+			)
+		).toBeVisible();
+
 		await applicationPage.schemaObjectDefinitionSelector.click();
 
 		const objectDefinitionDropdownOptions = (
@@ -532,7 +554,8 @@ testFeatureFlagsDisabled(
 );
 
 testFeatureFlagsEnabled(
-	'Check related objects enablement with feature flag',
+	'Check related objects enablement and property management with feature flag',
+	{tag: ['@LPD-109945']},
 	async ({apiHelpers, applicationPage, headlessBuilderPage, schemaPage}) => {
 		const objectDefinitionAPIClient =
 			await apiHelpers.buildRestClient(ObjectDefinitionAPI);
@@ -602,6 +625,66 @@ testFeatureFlagsEnabled(
 			await schemaPage.page.getByLabel('Add Author Property')
 		).toBeEnabled();
 
+		// Check the main object properties and add one
+
+		await expect(
+			schemaPage.page.locator('.sidebar-header-title')
+		).toHaveText('Properties');
+
+		for (const label of [
+			'Create Date',
+			'External Reference Code',
+			'ID',
+			'Modified Date',
+			'Object Field',
+			'Status',
+		]) {
+			await expect(
+				schemaPage.page.getByLabel(`Add ${label} Property`)
+			).toBeVisible();
+		}
+
+		await schemaPage.page.getByLabel('Add Object Field Property').click();
+
+		await expect(
+			schemaPage.page.getByLabel('Delete objectField Property')
+		).toBeAttached();
+
+		// Add a second property, search for the first one and remove the second
+
+		const idProperty = schemaPage.page.getByLabel('Add ID Property');
+
+		await idProperty.click();
+
+		const deleteIdPropertyButton =
+			schemaPage.page.getByLabel('Delete id Property');
+
+		await expect(deleteIdPropertyButton).toBeAttached();
+		await expect(idProperty.getByText('ID', {exact: true})).toHaveClass(
+			/disabled/
+		);
+
+		await schemaPage.page
+			.locator('.schema-properties-card-body')
+			.getByPlaceholder('Search')
+			.fill('objectField');
+
+		await expect(deleteIdPropertyButton).toHaveCount(0);
+		await expect(
+			schemaPage.page.getByLabel('Delete objectField Property')
+		).toBeAttached();
+
+		await schemaPage.page.getByRole('button', {name: 'Clear All'}).click();
+		await schemaPage.page
+			.locator('.treeview-item-label', {hasText: /^id$/})
+			.hover();
+		await deleteIdPropertyButton.click();
+
+		await expect(deleteIdPropertyButton).toHaveCount(0);
+		await expect(idProperty.getByText('ID', {exact: true})).not.toHaveClass(
+			/disabled/
+		);
+
 		await schemaPage.page
 			.getByRole('button', {name: 'View Related Objects'})
 			.click();
@@ -667,6 +750,46 @@ testFeatureFlagsEnabled(
 			await expect(property).not.toHaveClass(/disabled/);
 		}
 
+		// Check the related object properties and add one
+
+		const apiApplicationPanel = schemaPage.page.locator(
+			'.object-definitions-panel',
+			{
+				has: schemaPage.page.getByRole('button', {
+					exact: true,
+					name: 'API Application',
+				}),
+			}
+		);
+
+		for (const label of [
+			'Author',
+			'Base URL',
+			'Create Date',
+			'External Reference Code',
+			'ID',
+			'Modified Date',
+			'Status',
+			'Title',
+		]) {
+			await expect(
+				apiApplicationPanel.getByLabel(`Add ${label} Property`)
+			).toBeVisible();
+		}
+
+		const externalReferenceCodeProperty = apiApplicationPanel.getByLabel(
+			'Add External Reference Code Property'
+		);
+
+		await externalReferenceCodeProperty.click();
+
+		await expect(
+			schemaPage.page.getByLabel('Delete externalReferenceCode Property')
+		).toBeAttached();
+		await expect(
+			externalReferenceCodeProperty.getByText('External Reference Code')
+		).toHaveClass(/disabled/);
+
 		// Assert that custom object properties are enabled
 
 		await schemaPage.page
@@ -685,6 +808,62 @@ testFeatureFlagsEnabled(
 			await property.waitFor({state: 'attached'});
 			await expect(property).not.toHaveClass(/disabled/);
 		}
+
+		// Check that the same property of the main object stays enabled
+
+		await schemaPage.page.locator('.sidebar').getByLabel('Back').click();
+
+		await expect(
+			schemaPage.page
+				.getByLabel('Add External Reference Code Property')
+				.getByText('External Reference Code')
+		).not.toHaveClass(/disabled/);
+	}
+);
+
+testFeatureFlagsEnabled(
+	'Can rearrange the schema properties',
+	{tag: ['@LPD-109945']},
+	async ({
+		apiHelpers,
+		applicationPage,
+		headlessBuilderPage,
+		page,
+		schemaPage,
+	}) => {
+		const application = await apiHelpers.objectEntry.postObjectEntry(
+			{...applicationData1, applicationStatus: 'unpublished'},
+			'headless-builder/applications'
+		);
+
+		apiHelpers.data.push({id: application.id, type: 'apiApplication'});
+
+		await headlessBuilderPage.openApplicationAndEdit(application.title);
+		await applicationPage.goToSchemasTab();
+		await schemaPage.goTo(
+			applicationData1.apiApplicationToAPISchemas[0].name
+		);
+		await schemaPage.goToPropertiesTab();
+		await page.getByLabel('Add Title Property').click();
+		await page.getByLabel('Add Base URL Property').click();
+
+		const propertyLabels = page.locator('.treeview-item-label');
+
+		await expect(propertyLabels).toHaveText(['baseURL', 'title']);
+
+		const titleProperty = page.locator('.treeview-link', {
+			hasText: 'title',
+		});
+
+		const titlePropertyBoundingBox = await titleProperty.boundingBox();
+
+		await dragAndDropElement({
+			dragTarget: page.locator('.treeview-link', {hasText: 'baseURL'}),
+			dropTarget: titleProperty,
+			offset: {y: titlePropertyBoundingBox!.height - 2},
+		});
+
+		await expect(propertyLabels).toHaveText(['title', 'baseURL']);
 	}
 );
 
@@ -716,12 +895,13 @@ testFeatureFlagsEnabled(
 );
 
 testFeatureFlagsEnabled(
-	'Can edit schema name and description in an unpublished application',
-	{tag: ['@LPD-67357']},
+	'Can edit schema name and description before and after publishing',
+	{tag: ['@LPD-67357', '@LPD-109945']},
 	async ({
 		apiHelpers,
 		applicationPage,
 		headlessBuilderPage,
+		page,
 		schemaPage,
 		uiElementsPage,
 	}) => {
@@ -738,6 +918,23 @@ testFeatureFlagsEnabled(
 			applicationData1.apiApplicationToAPISchemas[0].name
 		);
 
+		// Cancel the changes
+
+		await expect(schemaPage.nameInput).toHaveValue(
+			applicationData1.apiApplicationToAPISchemas[0].name
+		);
+
+		await schemaPage.fillName(getRandomString());
+		await uiElementsPage.cancelButton.click();
+		await applicationPage.continueWithoutSavingButton.click();
+		await schemaPage.goTo(
+			applicationData1.apiApplicationToAPISchemas[0].name
+		);
+
+		await expect(schemaPage.nameInput).toHaveValue(
+			applicationData1.apiApplicationToAPISchemas[0].name
+		);
+
 		const newDescription = 'Description edited';
 		const newName = 'API Application Schema edited';
 
@@ -748,6 +945,35 @@ testFeatureFlagsEnabled(
 		await expect(schemaPage.successSaveMessage).toBeVisible();
 		await expect(schemaPage.descriptionInput).toHaveValue(newDescription);
 		await expect(schemaPage.nameInput).toHaveValue(newName);
+
+		// Edit the schema after publishing the application
+
+		await applicationPage.publishButton.click();
+
+		await expect(
+			page.getByText('API application was published')
+		).toBeVisible();
+
+		await headlessBuilderPage.openApplicationAndEdit(application.title);
+		await applicationPage.goToSchemasTab();
+		await schemaPage.goTo(newName);
+
+		await expect(uiElementsPage.saveButton).toBeHidden();
+
+		const publishedDescription = 'Description edited after publishing';
+		const publishedName = `API Application Schema ${getRandomString()}`;
+
+		await schemaPage.fillDescription(publishedDescription);
+		await schemaPage.fillName(publishedName);
+		await applicationPage.publishButton.click();
+
+		await expect(
+			page.getByText('API application was published')
+		).toBeVisible();
+		await expect(schemaPage.descriptionInput).toHaveValue(
+			publishedDescription
+		);
+		await expect(schemaPage.nameInput).toHaveValue(publishedName);
 	}
 );
 

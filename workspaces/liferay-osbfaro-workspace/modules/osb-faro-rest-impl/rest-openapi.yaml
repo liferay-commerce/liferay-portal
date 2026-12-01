@@ -20,12 +20,24 @@ components:
                     format: int64
                     readOnly: true
                     type: integer
+                activityStatus:
+                    description:
+                        "Engagement classification calculated by LDP from the recent activity of the account's individuals: ACTIVE or INACTIVE."
+                    readOnly: true
+                    type: string
                 annualRevenue:
                     description:
                         "Annual revenue of the account."
                     format: double
                     readOnly: true
                     type: number
+                calculatedFields:
+                    description:
+                        "Fields calculated by LDP for the account."
+                    items:
+                        $ref: "#/components/schemas/CalculatedField"
+                    readOnly: true
+                    type: array
                 country:
                     description:
                         "Country name where the account is headquartered."
@@ -366,6 +378,32 @@ components:
                     readOnly: true
                     type: number
             type: object
+        CalculatedField:
+            description:
+                "A field calculated by LDP for an account."
+            properties:
+                dateModified:
+                    description:
+                        "Last time LDP calculated the field."
+                    format: date-time
+                    readOnly: true
+                    type: string
+                name:
+                    description:
+                        "Name of the field."
+                    readOnly: true
+                    type: string
+                namespace:
+                    description:
+                        "Namespace that groups related calculated fields."
+                    readOnly: true
+                    type: string
+                value:
+                    description:
+                        "Value of the field, as a string."
+                    readOnly: true
+                    type: string
+            type: object
         Campaign:
             description:
                 "A marketing campaign: a CRM campaign synced from Salesforce, or a campaign that LDP tracks from the UTM campaign tag of site visits."
@@ -474,6 +512,95 @@ components:
                     readOnly: true
                     type: string
             type: object
+        DataSource:
+            description:
+                "A data source connected to the LDP workspace, such as a Liferay DXP instance, a CRM or a CSV upload, that feeds it individuals, accounts, campaigns or analytics. Credentials are never returned."
+            properties:
+                accountsCount:
+                    description:
+                        "Number of accounts synced from the data source. Only `getWorkspaceGroupDataSource` returns it, for DEMANDBASE, MARKETO_CAMPAIGN (Marketo companies) and SALESFORCE data sources; it is null otherwise."
+                    format: int64
+                    readOnly: true
+                    type: integer
+                campaignsCount:
+                    description:
+                        "Number of campaigns synced from the data source. Only `getWorkspaceGroupDataSource` returns it, for SALESFORCE data sources; it is null otherwise."
+                    format: int64
+                    readOnly: true
+                    type: integer
+                channelIds:
+                    description:
+                        "IDs of the channels (also known as properties) the data source sends data to. Use them as `channelId` in the channel tools."
+                    items:
+                        type: string
+                    readOnly: true
+                    type: array
+                contactsSynced:
+                    description:
+                        "Whether the data source syncs the users of the Liferay DXP instance as contacts. Only set for LIFERAY data sources."
+                    readOnly: true
+                    type: boolean
+                createDate:
+                    description:
+                        "When the data source was created."
+                    format: date-time
+                    readOnly: true
+                    type: string
+                eventsCount:
+                    description:
+                        "Number of events received from the data source. Only `getWorkspaceGroupDataSource` returns it, for HUBSPOT and MARKETO data sources; it is null otherwise."
+                    format: int64
+                    readOnly: true
+                    type: integer
+                id:
+                    description:
+                        "Data source ID. Use it as `dataSourceId` in `getWorkspaceGroupDataSource`."
+                    readOnly: true
+                    type: string
+                modifiedDate:
+                    description:
+                        "When the data source was last modified."
+                    format: date-time
+                    readOnly: true
+                    type: string
+                name:
+                    description:
+                        "Name of the data source."
+                    readOnly: true
+                    type: string
+                providerType:
+                    description:
+                        "Kind of system the data source connects to: CSV, DEMANDBASE, HUBSPOT, LIFERAY, MARKETO, MARKETO_CAMPAIGN or SALESFORCE."
+                    readOnly: true
+                    type: string
+                sitesCount:
+                    description:
+                        "Number of sites the data source assigns to its channels (also known as properties)."
+                    format: int64
+                    readOnly: true
+                    type: integer
+                sitesSynced:
+                    description:
+                        "Whether the data source syncs the sites of the Liferay DXP instance. Only set for LIFERAY data sources."
+                    readOnly: true
+                    type: boolean
+                state:
+                    description:
+                        "Connection state of the data source, such as CREDENTIALS_INVALID, CREDENTIALS_VALID, DISCONNECTED, IN_PROGRESS_DELETING, READY or URL_INVALID."
+                    readOnly: true
+                    type: string
+                status:
+                    description:
+                        "Whether the data source is in use: ACTIVE, AUTHENTICATED, CONFIGURING, INACTIVE or OAUTH_EXPIRED. AUTHENTICATED and CONFIGURING mean it is still being set up, and OAUTH_EXPIRED means it needs to be authorized again."
+                    readOnly: true
+                    type: string
+                usersCount:
+                    description:
+                        "Number of users synced from the data source: the users that sent events for HUBSPOT and MARKETO, Liferay DXP users for LIFERAY, leads for MARKETO_CAMPAIGN, and contacts and leads for SALESFORCE. Only `getWorkspaceGroupDataSource` returns it; it is null for DEMANDBASE and CSV data sources."
+                    format: int64
+                    readOnly: true
+                    type: integer
+            type: object
         Event:
             description:
                 "A single tracked analytics event captured — page views, custom events, form submissions, etc. Each event carries free-form `attributes` (a name value map of contextual properties) plus any matching page metadata. Use `getWorkspaceGroupChannelEventsPage` to retrieve a list of analytics events."
@@ -506,9 +633,20 @@ components:
                     format: date-time
                     readOnly: true
                     type: string
+                eventDate:
+                    description:
+                        "Timestamp of when the event occurred, as reported by the client that emitted it."
+                    format: date-time
+                    readOnly: true
+                    type: string
                 individualId:
                     description:
-                        "ID of the individual that emitted the event. Null for anonymous individuals. Use with `getWorkspaceGroupIndividual` to fetch the individual."
+                        "ID of the individual that emitted the event. Set on the events of a user session, and on listed events when the request is filtered by `individualId`; null otherwise. Use with `getWorkspaceGroupIndividual` to fetch the individual."
+                    readOnly: true
+                    type: string
+                individualName:
+                    description:
+                        "Display name of the individual that emitted the event. Null for anonymous individuals and on the events of a user session."
                     readOnly: true
                     type: string
                 name:
@@ -651,9 +789,16 @@ components:
             properties:
                 accountName:
                     description:
-                        "Display name of the account this Individual is primarily associated with."
+                        "Names of all the accounts this Individual is associated with, joined with commas into a single string. An account name can itself contain a comma, so this value cannot be split reliably into account names. To list the individuals of one account, filter by `accountId` instead."
                     readOnly: true
                     type: string
+                accounts:
+                    description:
+                        "Accounts this individual is associated with. Only returned by `getWorkspaceGroupIndividual`; null in list responses. Each entry carries the account's `id`, `accountName`, `accountType`, `annualRevenue`, `country`, `industry`, `lastActivityDate`, and `numberOfEmployees`; use `getWorkspaceGroupAccount` with the `id` for the rest."
+                    items:
+                        $ref: "#/components/schemas/Account"
+                    readOnly: true
+                    type: array
                 activitiesCount:
                     description:
                         "Total number of tracked activities attributed to this individual."
@@ -662,7 +807,7 @@ components:
                     type: integer
                 activityStatus:
                     description:
-                        "Engagement classification computed by LDP from the individual's recent activity: ACTIVE or INACTIVE."
+                        "Engagement classification calculated by LDP from the individual's recent activity: ACTIVE or INACTIVE."
                     readOnly: true
                     type: string
                 averageSessionDuration:
@@ -773,6 +918,12 @@ components:
             description:
                 "A saved audience definition that selects individuals matching a filter expression."
             properties:
+                accountsCount:
+                    description:
+                        "Number of accounts associated with the individuals in the segment."
+                    format: int64
+                    readOnly: true
+                    type: integer
                 activeIndividualCount:
                     description:
                         "Number of individuals currently in the segment who have been active."
@@ -832,6 +983,12 @@ components:
                 lastActivityDate:
                     description:
                         "Most recent activity by any individual currently in the segment."
+                    format: date-time
+                    readOnly: true
+                    type: string
+                lastMembershipUpdateDate:
+                    description:
+                        "Last time LDP recalculated the segment's membership."
                     format: date-time
                     readOnly: true
                     type: string
@@ -942,6 +1099,39 @@ components:
                     $ref: "#/components/schemas/Metric"
                 knownIndividuals:
                     $ref: "#/components/schemas/Metric"
+            type: object
+        Interest:
+            description:
+                "A topic an individual is interested in, inferred from the keywords of the pages they viewed. Use `getWorkspaceGroupChannelInterestsPage` to list interests."
+            properties:
+                dateRecorded:
+                    description:
+                        "Day the interest scores were last calculated. Every interest in a response shares it, since only the latest calculation is returned."
+                    format: date-time
+                    readOnly: true
+                    type: string
+                individualId:
+                    description:
+                        "ID of the individual who has the interest. Use it as `individualId` in the individual tools."
+                    readOnly: true
+                    type: string
+                name:
+                    description:
+                        "Name of the interest: a keyword of the pages the individual viewed."
+                    readOnly: true
+                    type: string
+                relatedPagesCount:
+                    description:
+                        "Number of distinct pages with this keyword that the individual viewed."
+                    format: int64
+                    readOnly: true
+                    type: integer
+                score:
+                    description:
+                        "Interest score of the individual in this topic. Higher means a stronger interest."
+                    format: double
+                    readOnly: true
+                    type: number
             type: object
         Metric:
             description:
@@ -1119,6 +1309,11 @@ components:
                         $ref: "#/components/schemas/Event"
                     readOnly: true
                     type: array
+                individualId:
+                    description:
+                        "ID of the individual whose session this is. Use with `getWorkspaceGroupIndividual` to fetch the individual."
+                    readOnly: true
+                    type: string
             type: object
         VisitFrequencyMetric:
             description:
@@ -1207,7 +1402,7 @@ components:
             type: object
 info:
     description:
-        "Read only headless REST API for LDP (Liferay Data Platform). Exposes account lifecycles, accounts, acquisitions, asset summary metrics, event attribute definitions, event definitions, events, individuals, individual segments, page metrics, properties, search terms, visit frequency metrics, and visitor metrics for use as MCP tools and external integrations. All endpoints are scoped to a provisioned LDP workspace. Every tool accepts a `fields` input: request only the fields you need, especially on lists, and leave out the heavy fields `demographics`, `events` and `attributes` unless the question needs them. A Java client JAR is available for use with the group ID 'com.liferay', artifact ID 'com.liferay.osb.faro.rest.client', and version '1.0.0'."
+        "Read only headless REST API for LDP (Liferay Data Platform). Exposes account lifecycles, accounts, acquisitions, asset summary metrics, data sources, event attribute definitions, event definitions, events, individuals, individual segments, interests, page metrics, properties, search terms, visit frequency metrics, and visitor metrics for use as MCP tools and external integrations. All endpoints are scoped to a provisioned LDP workspace. Every tool accepts a `fields` input: request only the fields you need, especially on lists, and leave out the heavy fields `demographics`, `events` and `attributes` unless the question needs them. A Java client JAR is available for use with the group ID 'com.liferay', artifact ID 'com.liferay.osb.faro.rest.client', and version '1.0.0'."
     license:
         name: Apache 2.0
         url: http://www.apache.org/licenses/LICENSE-2.0.html
@@ -1758,6 +1953,12 @@ paths:
                     name: search
                     schema:
                         type: string
+                -   in: query
+                    description:
+                        "ID of a segment. When set, count only the events of the individuals in that segment."
+                    name: segmentId
+                    schema:
+                        type: string
             responses:
                 200:
                     content:
@@ -1973,6 +2174,13 @@ paths:
                         "ID of an individual. When set, narrow the metrics to activity from that individual."
                     name: individualId
                     schema:
+                        type: string
+                -   in: query
+                    description:
+                        "Object type of the assets to list, as recorded by LDP for each asset. Empty or null returns assets of every type."
+                    name: objectType
+                    schema:
+                        enum: [CONTENT, FILE]
                         type: string
                 -   in: query
                     description:
@@ -2664,6 +2872,12 @@ paths:
                     name: search
                     schema:
                         type: string
+                -   in: query
+                    description:
+                        "ID of a segment. When set, count only the events of the individuals in that segment."
+                    name: segmentId
+                    schema:
+                        type: string
             responses:
                 200:
                     content:
@@ -2757,6 +2971,75 @@ paths:
                                     $ref: "#/components/schemas/UserSession"
                                 type: array
             tags: ["UserSession"]
+    "/workspace/{groupId}/channels/{channelId}/interests":
+        get:
+            description:
+                "List the interests of the individuals of a channel (also known as property), or of one individual when `individualId` is set, from the latest interest calculation. Each item is one individual's interest in one topic, so without `individualId` the same topic is repeated once for every individual interested in it, each with its own `individualId` and score. Only topics the individual is interested in and viewed pages about are returned. Use `sort=score:desc` to get the strongest interests first."
+            operationId: getWorkspaceGroupChannelInterestsPage
+            parameters:
+                -   in: path
+                    description:
+                        "ID of the Liferay site that owns the LDP workspace."
+                    name: groupId
+                    required: true
+                    schema:
+                        format: int64
+                        type: integer
+                -   in: path
+                    description:
+                        "ID of the channel (also known as property) whose interests should be listed."
+                    name: channelId
+                    required: true
+                    schema:
+                        type: string
+                -   in: query
+                    description:
+                        "ID of an individual. When set, only that individual's interests are listed."
+                    name: individualId
+                    schema:
+                        type: string
+                -   in: query
+                    description:
+                        "Page number (starts at 1)."
+                    name: page
+                    schema:
+                        minimum: 1
+                        type: integer
+                -   in: query
+                    description:
+                        "Page size, from 1 to 100. Larger values are rejected."
+                    name: pageSize
+                    schema:
+                        maximum: 100
+                        minimum: 1
+                        type: integer
+                -   in: query
+                    description:
+                        "Only include interests whose name contains this text."
+                    name: search
+                    schema:
+                        type: string
+                -   in: query
+                    description:
+                        "Sort expression `column:asc|desc`. Defaults to `name:asc`. Sortable columns: individualId, name, relatedPagesCount, score. Only one column is accepted."
+                    example: score:desc
+                    name: sort
+                    schema:
+                        type: string
+            responses:
+                200:
+                    content:
+                        application/json:
+                            schema:
+                                items:
+                                    $ref: "#/components/schemas/Interest"
+                                type: array
+                        application/xml:
+                            schema:
+                                items:
+                                    $ref: "#/components/schemas/Interest"
+                                type: array
+            tags: ["Interest"]
     "/workspace/{groupId}/channels/{channelId}/pages":
         get:
             description:
@@ -2887,6 +3170,12 @@ paths:
                         type: string
                 -   in: query
                     description:
+                        "ID of an account. When set, narrow the search terms to those searched by the individuals in that account."
+                    name: accountId
+                    schema:
+                        type: string
+                -   in: query
+                    description:
                         "Page number (starts at 1)."
                     name: page
                     schema:
@@ -2918,6 +3207,18 @@ paths:
                     description:
                         "Custom range start as a `yyyy-MM-dd` date (e.g. 2026-01-01). Set together with `rangeEnd`; together they take precedence over `rangeKey`."
                     name: rangeStart
+                    schema:
+                        type: string
+                -   in: query
+                    description:
+                        "Free text keyword filter on the search terms. Empty or null returns all search terms."
+                    name: search
+                    schema:
+                        type: string
+                -   in: query
+                    description:
+                        "ID of a segment. When set, narrow the search terms to those searched by the individuals in that segment."
+                    name: segmentId
                     schema:
                         type: string
             responses:
@@ -3030,6 +3331,107 @@ paths:
                             schema:
                                 $ref: "#/components/schemas/VisitorMetric"
             tags: ["VisitorMetric"]
+    "/workspace/{groupId}/data-sources":
+        get:
+            description:
+                "List or search the data sources connected to an LDP workspace, such as Liferay DXP instances, CRMs and CSV uploads, with their provider type, connection state, status, the channels (also known as properties) they send data to and, for Liferay DXP, whether they sync sites and contacts. It does not return how many accounts, campaigns, events or users each data source synced; use `getWorkspaceGroupDataSource` for one data source at a time. Credentials are never returned."
+            operationId: getWorkspaceGroupDataSourcesPage
+            parameters:
+                -   in: path
+                    description:
+                        "ID of the Liferay site that owns the LDP workspace."
+                    name: groupId
+                    required: true
+                    schema:
+                        format: int64
+                        type: integer
+                -   in: query
+                    description:
+                        "Page number (starts at 1)."
+                    name: page
+                    schema:
+                        minimum: 1
+                        type: integer
+                -   in: query
+                    description:
+                        "Page size, from 1 to 100. Larger values are rejected."
+                    name: pageSize
+                    schema:
+                        maximum: 100
+                        minimum: 1
+                        type: integer
+                -   in: query
+                    description:
+                        "Only include data sources that connect to this kind of system. Use one of the listed enum values."
+                    name: providerType
+                    schema:
+                        enum: [CSV, DEMANDBASE, HUBSPOT, LIFERAY, MARKETO, MARKETO_CAMPAIGN, SALESFORCE]
+                        type: string
+                -   in: query
+                    description:
+                        "Only include data sources whose name contains any of the space separated words of this text, ignoring case."
+                    name: search
+                    schema:
+                        type: string
+                -   in: query
+                    description:
+                        "Sort expression `column:asc|desc`. Defaults to the order the data sources were created in. Sortable columns: createDate, modifiedDate, name, providerType, state, status. Only one column is accepted."
+                    example: name:asc
+                    name: sort
+                    schema:
+                        type: string
+                -   in: query
+                    description:
+                        "Only include data sources in this connection state. Use one of the listed enum values."
+                    name: state
+                    schema:
+                        enum: [ACTION_NEEDED, ANALYTICS_CLIENT_CONFIGURATION_FAILURE, CREDENTIALS_INVALID, CREDENTIALS_VALID, DISCONNECTED, IN_PROGRESS_DELETING, LIFERAY_VERSION_INVALID, READY, UNCONFIGURED, UNDEFINED_ERROR, URL_INVALID]
+                        type: string
+            responses:
+                200:
+                    content:
+                        application/json:
+                            schema:
+                                items:
+                                    $ref: "#/components/schemas/DataSource"
+                                type: array
+                        application/xml:
+                            schema:
+                                items:
+                                    $ref: "#/components/schemas/DataSource"
+                                type: array
+            tags: ["DataSource"]
+    "/workspace/{groupId}/data-sources/{dataSourceId}":
+        get:
+            description:
+                "Get one data source of an LDP workspace by ID, with what it synced: the number of accounts, campaigns, events and users, as far as its provider type supports each (see the field descriptions). Counting can take a while for large data sources. Credentials are never returned."
+            operationId: getWorkspaceGroupDataSource
+            parameters:
+                -   in: path
+                    description:
+                        "ID of the Liferay site that owns the LDP workspace."
+                    name: groupId
+                    required: true
+                    schema:
+                        format: int64
+                        type: integer
+                -   in: path
+                    description:
+                        "Data source ID. Use `getWorkspaceGroupDataSourcesPage` to find it."
+                    name: dataSourceId
+                    required: true
+                    schema:
+                        type: string
+            responses:
+                200:
+                    content:
+                        application/json:
+                            schema:
+                                $ref: "#/components/schemas/DataSource"
+                        application/xml:
+                            schema:
+                                $ref: "#/components/schemas/DataSource"
+            tags: ["DataSource"]
     "/workspace/{groupId}/event-attribute-definitions":
         get:
             description:
