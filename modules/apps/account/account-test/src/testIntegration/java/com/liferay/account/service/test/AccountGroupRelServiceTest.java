@@ -112,6 +112,27 @@ public class AccountGroupRelServiceTest {
 	}
 
 	@Test
+	public void testAddAccountGroupRelWithUnregisteredClassName()
+		throws Exception {
+
+		User user = TestPropsValues.getUser();
+
+		try (ContextUserReplace contextUserReplace = new ContextUserReplace(
+				user, PermissionCheckerFactoryUtil.create(user))) {
+
+			_accountGroupRelService.addAccountGroupRel(
+				_accountGroup.getAccountGroupId(),
+				RandomTestUtil.randomString(), RandomTestUtil.randomLong());
+
+			Assert.fail();
+		}
+		catch (Exception exception) {
+			_assertMessage(
+				ActionKeys.UPDATE, exception.getMessage(), user.getUserId());
+		}
+	}
+
+	@Test
 	public void testAddAccountGroupRels() throws Exception {
 		try (ContextUserReplace contextUserReplace = new ContextUserReplace(
 				_user, PermissionCheckerFactoryUtil.create(_user))) {
