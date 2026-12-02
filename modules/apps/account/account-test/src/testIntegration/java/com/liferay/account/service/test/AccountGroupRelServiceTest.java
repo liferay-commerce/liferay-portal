@@ -22,6 +22,7 @@ import com.liferay.petra.string.StringBundler;
 import com.liferay.portal.kernel.model.User;
 import com.liferay.portal.kernel.security.permission.ActionKeys;
 import com.liferay.portal.kernel.security.permission.PermissionCheckerFactoryUtil;
+import com.liferay.portal.kernel.test.TestInfo;
 import com.liferay.portal.kernel.test.context.ContextUserReplace;
 import com.liferay.portal.kernel.test.rule.AggregateTestRule;
 import com.liferay.portal.kernel.test.util.RandomTestUtil;
@@ -64,6 +65,7 @@ public class AccountGroupRelServiceTest {
 	}
 
 	@Test
+	@TestInfo("LPD-118006")
 	public void testAddAccountGroupRel() throws Exception {
 		try (ContextUserReplace contextUserReplace = new ContextUserReplace(
 				_user, PermissionCheckerFactoryUtil.create(_user))) {
@@ -109,9 +111,12 @@ public class AccountGroupRelServiceTest {
 				_accountGroup.getAccountGroupId(), AccountEntry.class.getName(),
 				_accountEntry.getAccountEntryId());
 		}
+
+		_testAddAccountGroupRelWithUnregisteredClassName();
 	}
 
 	@Test
+	@TestInfo("LPD-118006")
 	public void testAddAccountGroupRels() throws Exception {
 		try (ContextUserReplace contextUserReplace = new ContextUserReplace(
 				_user, PermissionCheckerFactoryUtil.create(_user))) {
@@ -157,9 +162,12 @@ public class AccountGroupRelServiceTest {
 				_accountGroup.getAccountGroupId(), AccountEntry.class.getName(),
 				new long[] {_accountEntry.getAccountEntryId()});
 		}
+
+		_testAddAccountGroupRelsWithUnregisteredClassName();
 	}
 
 	@Test
+	@TestInfo("LPD-118006")
 	public void testDeleteAccountGroupRel() throws Exception {
 		AccountGroupRel accountGroupRel =
 			_accountGroupRelLocalService.addAccountGroupRel(
@@ -207,9 +215,12 @@ public class AccountGroupRelServiceTest {
 			_accountGroupRelService.deleteAccountGroupRel(
 				accountGroupRel.getAccountGroupRelId());
 		}
+
+		_testDeleteAccountGroupRelWithUnregisteredClassName();
 	}
 
 	@Test
+	@TestInfo("LPD-118006")
 	public void testDeleteAccountGroupRels() throws Exception {
 		_accountGroupRelLocalService.addAccountGroupRel(
 			_accountGroup.getAccountGroupId(), AccountEntry.class.getName(),
@@ -259,6 +270,8 @@ public class AccountGroupRelServiceTest {
 				_accountGroup.getAccountGroupId(), AccountEntry.class.getName(),
 				new long[] {_accountEntry.getAccountEntryId()});
 		}
+
+		_testDeleteAccountGroupRelsWithUnregisteredClassName();
 	}
 
 	@Test
@@ -379,6 +392,90 @@ public class AccountGroupRelServiceTest {
 				StringBundler.concat(
 					"User ", userId, " must have ", actionId,
 					" permission for")));
+	}
+
+	private void _testAddAccountGroupRelWithUnregisteredClassName()
+		throws Exception {
+
+		User user = TestPropsValues.getUser();
+
+		try (ContextUserReplace contextUserReplace = new ContextUserReplace(
+				user, PermissionCheckerFactoryUtil.create(user))) {
+
+			_accountGroupRelService.addAccountGroupRel(
+				_accountGroup.getAccountGroupId(),
+				RandomTestUtil.randomString(), RandomTestUtil.randomLong());
+
+			Assert.fail();
+		}
+		catch (Exception exception) {
+			_assertMessage(
+				ActionKeys.UPDATE, exception.getMessage(), user.getUserId());
+		}
+	}
+
+	private void _testAddAccountGroupRelsWithUnregisteredClassName()
+		throws Exception {
+
+		User user = TestPropsValues.getUser();
+
+		try (ContextUserReplace contextUserReplace = new ContextUserReplace(
+				user, PermissionCheckerFactoryUtil.create(user))) {
+
+			_accountGroupRelService.addAccountGroupRels(
+				_accountGroup.getAccountGroupId(),
+				RandomTestUtil.randomString(), new long[0]);
+
+			Assert.fail();
+		}
+		catch (Exception exception) {
+			_assertMessage(
+				ActionKeys.UPDATE, exception.getMessage(), user.getUserId());
+		}
+	}
+
+	private void _testDeleteAccountGroupRelWithUnregisteredClassName()
+		throws Exception {
+
+		AccountGroupRel accountGroupRel =
+			_accountGroupRelLocalService.addAccountGroupRel(
+				_accountGroup.getAccountGroupId(),
+				RandomTestUtil.randomString(), RandomTestUtil.randomLong());
+
+		User user = TestPropsValues.getUser();
+
+		try (ContextUserReplace contextUserReplace = new ContextUserReplace(
+				user, PermissionCheckerFactoryUtil.create(user))) {
+
+			_accountGroupRelService.deleteAccountGroupRel(
+				accountGroupRel.getAccountGroupRelId());
+
+			Assert.fail();
+		}
+		catch (Exception exception) {
+			_assertMessage(
+				ActionKeys.UPDATE, exception.getMessage(), user.getUserId());
+		}
+	}
+
+	private void _testDeleteAccountGroupRelsWithUnregisteredClassName()
+		throws Exception {
+
+		User user = TestPropsValues.getUser();
+
+		try (ContextUserReplace contextUserReplace = new ContextUserReplace(
+				user, PermissionCheckerFactoryUtil.create(user))) {
+
+			_accountGroupRelService.deleteAccountGroupRels(
+				_accountGroup.getAccountGroupId(),
+				RandomTestUtil.randomString(), new long[0]);
+
+			Assert.fail();
+		}
+		catch (Exception exception) {
+			_assertMessage(
+				ActionKeys.UPDATE, exception.getMessage(), user.getUserId());
+		}
 	}
 
 	private void _updateAccountGroup(long companyId) {
