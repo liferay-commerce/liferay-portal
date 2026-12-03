@@ -14,6 +14,7 @@ import {isolatedSiteTest} from '../../../../fixtures/isolatedSiteTest';
 import {loginTest} from '../../../../fixtures/loginTest';
 import {pageEditorPagesTest} from '../../../../fixtures/pageEditorPagesTest';
 import {pageViewModePagesTest} from '../../../../fixtures/pageViewModePagesTest';
+import {DataApiHelpers} from '../../../../helpers/ApiHelpers';
 import {clickAndExpectToBeHidden} from '../../../../utils/clickAndExpectToBeHidden';
 import {getRandomInt} from '../../../../utils/getRandomInt';
 import getRandomString from '../../../../utils/getRandomString';
@@ -346,6 +347,7 @@ test(
 	{tag: ['@LPD-61820']},
 	async ({
 		apiHelpers,
+		backendPage,
 		checkoutPage,
 		commerceAdminOrderDetailsPage,
 		commerceAdminOrdersPage,
@@ -877,8 +879,23 @@ test(
 					(await commerceAdminOrdersPage.tableRow(7, 'Pending')).row
 				).toBeVisible();
 
-				await (await commerceAdminOrdersPage.tableRow(7, 'Pending')).row
-					.getByRole('link')
+				const adminApiHelpers = new DataApiHelpers(backendPage);
+
+				let order;
+
+				await expect(async () => {
+					const orders =
+						await adminApiHelpers.headlessCommerceAdminOrder.getOrdersPage();
+
+					order = orders.items.find(
+						({accountId}) => accountId === account.id
+					);
+
+					expect(order).toBeDefined();
+				}).toPass({timeout: 15000});
+
+				await commerceAdminOrdersPage
+					.tableRowOrderIdLink(order.id)
 					.click();
 
 				await expect(
