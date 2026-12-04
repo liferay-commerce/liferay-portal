@@ -72,4 +72,4 @@ public interface AccountGroupRelService extends BaseService {
 	public String getOSGiServiceIdentifier();
 
 }
-// LIFERAY-SERVICE-BUILDER-HASH:1841387539
+// LIFERAY-SERVICE-BUILDER-HASH:1095004158
