@@ -70,26 +70,7 @@ describe('MiniCart EditItem', () => {
 		skuId: 10001,
 	};
 
-	beforeEach(() => {
-		fetchMock.mockGlobal();
-
-		fetchMock.route(/skus\/by-sku-option/, {
-			id: '10002',
-			price: PRICE,
-		});
-		fetchMock.route('*', {items: []});
-
-		CartResource.createItemByCartId.mockReturnValue(Promise.resolve());
-		CartResource.deleteItemById.mockReturnValue(Promise.resolve());
-	});
-
-	afterEach(() => {
-		fetchMock.hardReset();
-
-		jest.resetAllMocks();
-	});
-
-	it('deletes the edited item before adding the new SKU with its delivery data', async () => {
+	const renderEditItem = () =>
 		render(
 			<MiniCartContext.Provider
 				value={{
@@ -112,6 +93,28 @@ describe('MiniCart EditItem', () => {
 				<EditItem />
 			</MiniCartContext.Provider>
 		);
+
+	beforeEach(() => {
+		fetchMock.mockGlobal();
+
+		fetchMock.route(/skus\/by-sku-option/, {
+			id: '10002',
+			price: PRICE,
+		});
+		fetchMock.route('*', {items: []});
+
+		CartResource.createItemByCartId.mockReturnValue(Promise.resolve());
+		CartResource.deleteItemById.mockReturnValue(Promise.resolve());
+	});
+
+	afterEach(() => {
+		fetchMock.hardReset();
+
+		jest.resetAllMocks();
+	});
+
+	it('deletes the edited item before adding the new SKU with its delivery data', async () => {
+		renderEditItem();
 
 		await waitFor(() =>
 			expect(fetchMock.callHistory.called(/by-sku-option/)).toBe(true)
@@ -138,5 +141,17 @@ describe('MiniCart EditItem', () => {
 			CartResource.createItemByCartId.mock.invocationCallOrder[0]
 		);
 		expect(CartResource.updateItemById).not.toHaveBeenCalled();
+	});
+
+	it('requests the product options for the account of the cart', async () => {
+		renderEditItem();
+
+		await waitFor(() =>
+			expect(
+				fetchMock.callHistory.called(
+					/channels\/606\/products\/303\/product-options\?accountId=505/
+				)
+			).toBe(true)
+		);
 	});
 });
