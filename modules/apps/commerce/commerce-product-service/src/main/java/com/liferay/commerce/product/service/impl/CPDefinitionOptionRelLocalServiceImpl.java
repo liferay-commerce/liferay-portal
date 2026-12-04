@@ -10,10 +10,13 @@ import com.liferay.commerce.product.constants.CPConstants;
 import com.liferay.commerce.product.exception.CPDefinitionOptionRelPriceTypeException;
 import com.liferay.commerce.product.exception.CPDefinitionOptionSKUContributorException;
 import com.liferay.commerce.product.exception.DuplicateCPDefinitionOptionRelKeyException;
+import com.liferay.commerce.product.exception.NoSuchCPDefinitionOptionRelException;
 import com.liferay.commerce.product.internal.util.CPDefinitionLocalServiceCircularDependencyUtil;
 import com.liferay.commerce.product.model.CPDefinition;
 import com.liferay.commerce.product.model.CPDefinitionOptionRel;
+import com.liferay.commerce.product.model.CPDefinitionOptionRelTable;
 import com.liferay.commerce.product.model.CPDefinitionOptionValueRel;
+import com.liferay.commerce.product.model.CPDefinitionTable;
 import com.liferay.commerce.product.model.CPInstance;
 import com.liferay.commerce.product.model.CPInstanceOptionValueRel;
 import com.liferay.commerce.product.model.CPOption;
@@ -27,6 +30,7 @@ import com.liferay.commerce.product.service.persistence.CPOptionPersistence;
 import com.liferay.commerce.product.util.CPJSONUtil;
 import com.liferay.expando.kernel.service.ExpandoRowLocalService;
 import com.liferay.exportimport.kernel.empty.model.EmptyModelManager;
+import com.liferay.petra.sql.dsl.DSLQueryFactoryUtil;
 import com.liferay.petra.string.StringPool;
 import com.liferay.portal.aop.AopService;
 import com.liferay.portal.configuration.module.configuration.ConfigurationProvider;
@@ -748,6 +752,40 @@ public class CPDefinitionOptionRelLocalServiceImpl
 		long cpOptionId) {
 
 		return cpDefinitionOptionRelPersistence.findByCPOptionId(cpOptionId);
+	}
+
+	@Override
+	public CPDefinitionOptionRel getCProductCPDefinitionOptionRel(
+			long cProductId, long cpDefinitionOptionRelId)
+		throws PortalException {
+
+		List<CPDefinitionOptionRel> cpDefinitionOptionRels =
+			cpDefinitionOptionRelPersistence.dslQuery(
+				DSLQueryFactoryUtil.select(
+					CPDefinitionOptionRelTable.INSTANCE
+				).from(
+					CPDefinitionOptionRelTable.INSTANCE
+				).innerJoinON(
+					CPDefinitionTable.INSTANCE,
+					CPDefinitionTable.INSTANCE.CPDefinitionId.eq(
+						CPDefinitionOptionRelTable.INSTANCE.CPDefinitionId)
+				).where(
+					CPDefinitionOptionRelTable.INSTANCE.CPDefinitionOptionRelId.
+						eq(
+							cpDefinitionOptionRelId
+						).and(
+							CPDefinitionTable.INSTANCE.CProductId.eq(cProductId)
+						).and(
+							CPDefinitionTable.INSTANCE.status.eq(
+								WorkflowConstants.STATUS_APPROVED)
+						)
+				));
+
+		if (cpDefinitionOptionRels.isEmpty()) {
+			throw new NoSuchCPDefinitionOptionRelException();
+		}
+
+		return cpDefinitionOptionRels.get(0);
 	}
 
 	@Override

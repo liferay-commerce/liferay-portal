@@ -31,8 +31,10 @@ import com.liferay.commerce.product.model.CPDefinitionOptionRel;
 import com.liferay.commerce.product.model.CPDefinitionOptionRelTable;
 import com.liferay.commerce.product.model.CPDefinitionOptionValueRel;
 import com.liferay.commerce.product.model.CPDefinitionOptionValueRelTable;
+import com.liferay.commerce.product.model.CPDefinitionTable;
 import com.liferay.commerce.product.model.CPInstance;
 import com.liferay.commerce.product.model.CPInstanceOptionValueRel;
+import com.liferay.commerce.product.model.CPInstanceTable;
 import com.liferay.commerce.product.model.CProduct;
 import com.liferay.commerce.product.service.CPDefinitionOptionRelLocalService;
 import com.liferay.commerce.product.service.CPDefinitionOptionValueRelLocalService;
@@ -855,6 +857,40 @@ public class CPInstanceLocalServiceImpl extends CPInstanceLocalServiceBaseImpl {
 	@Override
 	public int getCPInstancesCount(String cpInstanceUuid) {
 		return cpInstancePersistence.countByCPInstanceUuid(cpInstanceUuid);
+	}
+
+	@Override
+	public CPInstance getCProductInstance(long cProductId, long cpInstanceId)
+		throws PortalException {
+
+		List<CPInstance> cpInstances = cpInstancePersistence.dslQuery(
+			DSLQueryFactoryUtil.select(
+				CPInstanceTable.INSTANCE
+			).from(
+				CPInstanceTable.INSTANCE
+			).innerJoinON(
+				CPDefinitionTable.INSTANCE,
+				CPDefinitionTable.INSTANCE.CPDefinitionId.eq(
+					CPInstanceTable.INSTANCE.CPDefinitionId)
+			).where(
+				CPDefinitionTable.INSTANCE.CProductId.eq(
+					cProductId
+				).and(
+					CPDefinitionTable.INSTANCE.status.eq(
+						WorkflowConstants.STATUS_APPROVED)
+				).and(
+					CPInstanceTable.INSTANCE.CPInstanceId.eq(cpInstanceId)
+				).and(
+					CPInstanceTable.INSTANCE.status.eq(
+						WorkflowConstants.STATUS_APPROVED)
+				)
+			));
+
+		if (cpInstances.isEmpty()) {
+			throw new NoSuchCPInstanceException();
+		}
+
+		return cpInstances.get(0);
 	}
 
 	@Override
