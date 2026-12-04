@@ -411,6 +411,11 @@ public interface CPDefinitionOptionRelLocalService
 		long cpDefinitionId, boolean skuContributor);
 
 	@Transactional(propagation = Propagation.SUPPORTS, readOnly = true)
+	public CPDefinitionOptionRel getCProductCPDefinitionOptionRel(
+			long cProductId, long cpDefinitionOptionRelId)
+		throws PortalException;
+
+	@Transactional(propagation = Propagation.SUPPORTS, readOnly = true)
 	public ExportActionableDynamicQuery getExportActionableDynamicQuery(
 		PortletDataContext portletDataContext);
 
@@ -514,4 +519,4 @@ public interface CPDefinitionOptionRelLocalService
 		throws E;
 
 }
-// LIFERAY-SERVICE-BUILDER-HASH:-176977264
+// LIFERAY-SERVICE-BUILDER-HASH:-947563323

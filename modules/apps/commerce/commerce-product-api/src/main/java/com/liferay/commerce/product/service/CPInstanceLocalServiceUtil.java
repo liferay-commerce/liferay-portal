@@ -522,6 +522,13 @@ public class CPInstanceLocalServiceUtil {
 	}
 
 	public static CPInstance getCProductInstance(
+			long cProductId, long cpInstanceId)
+		throws PortalException {
+
+		return getService().getCProductInstance(cProductId, cpInstanceId);
+	}
+
+	public static CPInstance getCProductInstance(
 			long cProductId, String cpInstanceUuid)
 		throws PortalException {
 
@@ -788,4 +795,4 @@ public class CPInstanceLocalServiceUtil {
 			CPInstanceLocalServiceUtil.class, CPInstanceLocalService.class);
 
 }
-// LIFERAY-SERVICE-BUILDER-HASH:829629392
+// LIFERAY-SERVICE-BUILDER-HASH:1780911316
