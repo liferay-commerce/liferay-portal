@@ -46,11 +46,13 @@ const MINI_CART_NAMESPACE = 'minicart_';
 
 const CartResource = ServiceProvider.DeliveryCartAPI('v1');
 
-const getProductOptionsURL = (channelId, productId) => {
+const getProductOptionsURL = (accountId, channelId, productId) => {
 	const url = new URL(
 		`${themeDisplay.getPathContext()}${CHANNEL_RESOURCE_ENDPOINT}/${channelId}/products/${productId}/product-options`,
 		themeDisplay.getPortalURL()
 	);
+
+	url.searchParams.append('accountId', accountId);
 
 	return url.toString();
 };
@@ -298,6 +300,7 @@ function EditItem() {
 
 	useEffect(() => {
 		const productOptionsURL = getProductOptionsURL(
+			cartState.accountId,
 			channel.id,
 			editedItem.productId
 		);
@@ -306,7 +309,7 @@ function EditItem() {
 			.then((response) => response.json())
 			.then((data) => setOptions(data))
 			.catch((error) => console.error(error));
-	}, [channel.id, editedItem.productId]);
+	}, [cartState.accountId, channel.id, editedItem.productId]);
 
 	useEffect(() => {
 		Liferay.on(
