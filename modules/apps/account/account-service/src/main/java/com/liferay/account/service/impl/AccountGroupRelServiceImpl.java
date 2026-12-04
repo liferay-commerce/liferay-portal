@@ -17,6 +17,7 @@ import com.liferay.portal.kernel.security.auth.PrincipalException;
 import com.liferay.portal.kernel.security.permission.ActionKeys;
 import com.liferay.portal.kernel.security.permission.PermissionChecker;
 import com.liferay.portal.kernel.security.permission.resource.ModelResourcePermission;
+import com.liferay.portal.kernel.security.permission.resource.ModelResourcePermissionRegistryUtil;
 import com.liferay.portal.kernel.service.ClassNameLocalService;
 
 import java.util.Objects;
@@ -41,6 +42,7 @@ public class AccountGroupRelServiceImpl extends AccountGroupRelServiceBaseImpl {
 			long accountGroupId, String className, long classPK)
 		throws PortalException {
 
+		_checkModelResourcePermission(className, new long[] {classPK});
 		_checkPermission(
 			accountGroupId, className, AccountActionKeys.ASSIGN_ACCOUNTS);
 
@@ -53,6 +55,7 @@ public class AccountGroupRelServiceImpl extends AccountGroupRelServiceBaseImpl {
 			long accountGroupId, String className, long[] classPKs)
 		throws PortalException {
 
+		_checkModelResourcePermission(className, classPKs);
 		_checkPermission(
 			accountGroupId, className, AccountActionKeys.ASSIGN_ACCOUNTS);
 
@@ -71,6 +74,9 @@ public class AccountGroupRelServiceImpl extends AccountGroupRelServiceBaseImpl {
 			return null;
 		}
 
+		_checkModelResourcePermission(
+			accountGroupRel.getClassName(),
+			new long[] {accountGroupRel.getClassPK()});
 		_checkPermission(
 			accountGroupRel.getAccountGroupId(), accountGroupRel.getClassName(),
 			AccountActionKeys.ASSIGN_ACCOUNTS);
@@ -84,6 +90,7 @@ public class AccountGroupRelServiceImpl extends AccountGroupRelServiceBaseImpl {
 			long accountGroupId, String className, long[] classPKs)
 		throws PortalException {
 
+		_checkModelResourcePermission(className, classPKs);
 		_checkPermission(
 			accountGroupId, className, AccountActionKeys.ASSIGN_ACCOUNTS);
 
@@ -121,6 +128,30 @@ public class AccountGroupRelServiceImpl extends AccountGroupRelServiceBaseImpl {
 			AccountActionKeys.VIEW_ACCOUNTS);
 
 		return accountGroupRel;
+	}
+
+	private void _checkModelResourcePermission(
+			String className, long[] classPKs)
+		throws PortalException {
+
+		if (Objects.equals(AccountEntry.class.getName(), className)) {
+			return;
+		}
+
+		ModelResourcePermission<?> modelResourcePermission =
+			ModelResourcePermissionRegistryUtil.getModelResourcePermission(
+				className);
+		PermissionChecker permissionChecker = getPermissionChecker();
+
+		for (long classPK : classPKs) {
+			if (modelResourcePermission == null) {
+				throw new PrincipalException.MustHavePermission(
+					permissionChecker, className, classPK, ActionKeys.UPDATE);
+			}
+
+			modelResourcePermission.check(
+				permissionChecker, classPK, ActionKeys.UPDATE);
+		}
 	}
 
 	private void _checkPermission(
