@@ -5,6 +5,7 @@
 
 package com.liferay.headless.commerce.delivery.catalog.internal.util.v1_0;
 
+import com.liferay.account.constants.AccountConstants;
 import com.liferay.account.exception.NoSuchEntryException;
 import com.liferay.account.model.AccountEntry;
 import com.liferay.account.service.AccountEntryLocalService;
@@ -12,7 +13,6 @@ import com.liferay.account.service.AccountEntryService;
 import com.liferay.commerce.helper.CommerceAccountHelper;
 import com.liferay.portal.kernel.exception.PortalException;
 import com.liferay.portal.kernel.util.GetterUtil;
-import com.liferay.portal.kernel.util.Validator;
 
 import jakarta.ws.rs.core.MultivaluedMap;
 
@@ -29,35 +29,47 @@ public class AccountUtil {
 			MultivaluedMap<String, String> queryParameters)
 		throws PortalException {
 
-		if ((accountId != null) && (accountId > 0)) {
-			AccountEntry accountEntry = accountEntryService.fetchAccountEntry(
-				accountId);
-
-			if (accountEntry != null) {
-				return accountEntry.getAccountEntryId();
-			}
-		}
+		long accountEntryId = GetterUtil.getLong(accountId);
 
 		int count = commerceAccountHelper.countUserCommerceAccounts(
 			userId, groupId);
 
-		if ((count > 1) && (accountId == null)) {
-			if (queryParameters != null) {
-				String accountIdString = queryParameters.getFirst("accountId");
+		if ((accountId == null) && (count > 1) && (queryParameters != null)) {
+			accountEntryId = GetterUtil.getLong(
+				queryParameters.getFirst("accountId"));
+		}
 
-				if (Validator.isNotNull(accountIdString)) {
-					return GetterUtil.getLong(accountIdString);
+		if (accountEntryId > 0) {
+			AccountEntry accountEntry = accountEntryService.fetchAccountEntry(
+				accountEntryId);
+
+			if (accountEntry != null) {
+				if (accountEntry.isApproved()) {
+					return accountEntry.getAccountEntryId();
 				}
-			}
 
+				return AccountConstants.ACCOUNT_ENTRY_ID_DEFAULT;
+			}
+		}
+
+		if ((accountId == null) && (count > 1)) {
 			throw new NoSuchEntryException();
 		}
 
 		long[] accountIds = commerceAccountHelper.getUserCommerceAccountIds(
 			userId, groupId);
 
+		for (long curAccountEntryId : accountIds) {
+			AccountEntry accountEntry =
+				accountEntryLocalService.getAccountEntry(curAccountEntryId);
+
+			if (accountEntry.isApproved()) {
+				return curAccountEntryId;
+			}
+		}
+
 		if (accountIds.length != 0) {
-			return accountIds[0];
+			return AccountConstants.ACCOUNT_ENTRY_ID_DEFAULT;
 		}
 
 		AccountEntry accountEntry =
