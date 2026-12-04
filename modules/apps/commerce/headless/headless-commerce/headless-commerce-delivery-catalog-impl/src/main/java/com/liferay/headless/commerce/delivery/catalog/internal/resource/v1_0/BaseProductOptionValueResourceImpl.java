@@ -73,7 +73,7 @@ public abstract class BaseProductOptionValueResourceImpl
 	 * curl -X 'GET' 'http://localhost:8080/o/headless-commerce-delivery-catalog/v1.0/channels/by-externalReferenceCode/{channelExternalReferenceCode}/products/by-externalReferenceCode/{productExternalReferenceCode}/product-options/by-externalReferenceCode/{productOptionExternalReferenceCode}/product-option-values'  -u 'test@liferay.com:test'
 	 */
 	@io.swagger.v3.oas.annotations.Operation(
-		description = "External-reference-code variant of getChannelProductProductOptionProductOptionValuesPage. Resolves CommerceChannel, CProduct and CPOption through their ERC lookups and delegates to the numeric handler so permission checks, CommerceContext setup, and the returned option value list are identical. Validation -- NoSuchModelException -> 404 when any ERC is missing. List query support -- pagination only; filterable fields -- none."
+		description = "External-reference-code variant of getChannelProductProductOptionProductOptionValuesPage. Resolves CommerceChannel, CProduct and CPOption through their ERC lookups, maps the CPOption to the CPDefinitionOptionRel of the published CPDefinition and delegates to the numeric handler so permission checks, CommerceContext setup, and the returned option value list are identical. Validation -- NoSuchModelException -> 404 when any ERC is missing; NoSuchCPDefinitionOptionRelException -> 404 when the published CPDefinition has no option for the CPOption. List query support -- pagination only; filterable fields -- none."
 	)
 	@io.swagger.v3.oas.annotations.Parameters(
 		value = {
@@ -173,7 +173,7 @@ public abstract class BaseProductOptionValueResourceImpl
 	 * curl -X 'GET' 'http://localhost:8080/o/headless-commerce-delivery-catalog/v1.0/channels/{channelId}/products/{productId}/product-options/{productOptionId}/product-option-values'  -u 'test@liferay.com:test'
 	 */
 	@io.swagger.v3.oas.annotations.Operation(
-		description = "Lists CPDefinitionOptionValueRel entries for /channels/{channelId}/products/{productId}/product-options/{productOptionId}/product-option-values. Resolves the CPDefinition, the channel, and the effective accountId through AccountUtil; enforces CommerceProductViewPermission; pushes a ServiceContext through ServiceContextHelper and builds a CommerceContext from currencyCode. Pages CPDefinitionOptionValueRelLocalService.getCPDefinitionOptionValueRels. Optional productOptionValueId and skuId parameters are forwarded to the DTO converter so the response reflects the candidate configuration's pricing and selectability. Validation -- NoSuchCProductException -> 404 when the productId does not resolve; PrincipalException -> 403 when the caller lacks VIEW permission on the product. List query support -- pagination only; filterable fields -- none."
+		description = "Lists CPDefinitionOptionValueRel entries for /channels/{channelId}/products/{productId}/product-options/{productOptionId}/product-option-values. Resolves the CPDefinition, the channel, and the effective accountId through AccountUtil; enforces CommerceProductViewPermission; pushes a ServiceContext through ServiceContextHelper and builds a CommerceContext from currencyCode. Pages CPDefinitionOptionValueRelLocalService.getCPDefinitionOptionValueRels. Optional productOptionValueId and skuId parameters are forwarded to the DTO converter so the response reflects the candidate configuration's pricing and selectability. Validation -- NoSuchCProductException -> 404 when the productId does not resolve; NoSuchCPDefinitionOptionRelException -> 404 when the productOptionId does not resolve to an option of an approved CPDefinition of the product; NoSuchEntryException -> 404 when the user has multiple eligible accounts and supplied none; PrincipalException -> 404 when the caller lacks VIEW permission on the product. List query support -- pagination only; filterable fields -- none."
 	)
 	@io.swagger.v3.oas.annotations.Parameters(
 		value = {
@@ -273,7 +273,7 @@ public abstract class BaseProductOptionValueResourceImpl
 	 * curl -X 'POST' 'http://localhost:8080/o/headless-commerce-delivery-catalog/v1.0/channels/by-externalReferenceCode/{channelExternalReferenceCode}/products/by-externalReferenceCode/{productExternalReferenceCode}/product-options/by-externalReferenceCode/{productOptionExternalReferenceCode}/product-option-values'  -u 'test@liferay.com:test'
 	 */
 	@io.swagger.v3.oas.annotations.Operation(
-		description = "External-reference-code variant of postChannelProductProductOptionProductOptionValuesPage. Resolves channel, product and option by ERC and delegates to the numeric POST handler. The endpoint is a preview call -- the SkuOption[] body is scored against the option values to compute pricing and selectability for the candidate configuration. Not an upsert -- nothing is persisted. Validation -- NoSuchModelException -> 404 when any ERC is missing."
+		description = "External-reference-code variant of postChannelProductProductOptionProductOptionValuesPage. Resolves channel, product and option by ERC, maps the CPOption to the CPDefinitionOptionRel of the published CPDefinition and delegates to the numeric POST handler. The endpoint is a preview call -- the SkuOption[] body is scored against the option values to compute pricing and selectability for the candidate configuration. Not an upsert -- nothing is persisted. Validation -- NoSuchModelException -> 404 when any ERC is missing; NoSuchCPDefinitionOptionRelException -> 404 when the published CPDefinition has no option for the CPOption."
 	)
 	@io.swagger.v3.oas.annotations.Parameters(
 		value = {
@@ -375,7 +375,7 @@ public abstract class BaseProductOptionValueResourceImpl
 	 * curl -X 'POST' 'http://localhost:8080/o/headless-commerce-delivery-catalog/v1.0/channels/{channelId}/products/{productId}/product-options/{productOptionId}/product-option-values'  -u 'test@liferay.com:test'
 	 */
 	@io.swagger.v3.oas.annotations.Operation(
-		description = "POST counterpart of getChannelProductProductOptionProductOptionValuesPage. Accepts a SkuOption[] body that lets the DTO converter score each option value against a partially-selected configuration (selectability, price impact, availability). The response shape and pagination match the GET, just enriched with the body's selections. Not an upsert -- nothing is persisted. Validation -- NoSuchCProductException -> 404 when the productId does not resolve; PrincipalException -> 403 when the caller lacks VIEW permission on the product."
+		description = "POST counterpart of getChannelProductProductOptionProductOptionValuesPage. Accepts a SkuOption[] body that lets the DTO converter score each option value against a partially selected configuration (selectability, price impact, availability). The response shape and pagination match the GET, just enriched with the body's selections. Not an upsert -- nothing is persisted. Validation -- NoSuchCProductException -> 404 when the productId does not resolve; NoSuchCPDefinitionOptionRelException -> 404 when the productOptionId does not resolve to an option of an approved CPDefinition of the product; NoSuchEntryException -> 404 when the user has multiple eligible accounts and supplied none; PrincipalException -> 404 when the caller lacks VIEW permission on the product."
 	)
 	@io.swagger.v3.oas.annotations.Parameters(
 		value = {
@@ -1132,4 +1132,4 @@ public abstract class BaseProductOptionValueResourceImpl
 		LogFactoryUtil.getLog(BaseProductOptionValueResourceImpl.class);
 
 }
-// LIFERAY-REST-BUILDER-HASH:-631565340
+// LIFERAY-REST-BUILDER-HASH:-247464333

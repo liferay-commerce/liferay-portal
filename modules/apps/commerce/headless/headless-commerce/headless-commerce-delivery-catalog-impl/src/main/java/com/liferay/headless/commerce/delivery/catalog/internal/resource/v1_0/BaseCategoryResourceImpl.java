@@ -72,7 +72,7 @@ public abstract class BaseCategoryResourceImpl
 	 * curl -X 'GET' 'http://localhost:8080/o/headless-commerce-delivery-catalog/v1.0/channels/{channelId}/products/{productId}/categories'  -u 'test@liferay.com:test'
 	 */
 	@io.swagger.v3.oas.annotations.Operation(
-		description = "Lists AssetCategory entries tagged on the product under /channels/{channelId}/products/{productId}/categories. Resolves the active CPDefinition through CPDefinitionLocalService.fetchCPDefinitionByCProductId and calls AssetCategoryService.getCategories using the CPDefinition classNameId and primary key. Exposed as the `categories` field of the Product DTO. Validation -- NoSuchCPDefinitionException -> 404 when the productId does not resolve to an active CPDefinition. List query support -- pagination only; filterable fields -- none."
+		description = "Lists AssetCategory entries tagged on the product under /channels/{channelId}/products/{productId}/categories. Resolves the active CPDefinition through CPDefinitionLocalService.fetchCPDefinitionByCProductId and calls AssetCategoryService.getCategories using the CPDefinition classNameId and primary key. Resolves the effective accountId via AccountUtil. Exposed as the `categories` field of the Product DTO. Validation -- NoSuchCPDefinitionException -> 404 when the productId does not resolve to an active CPDefinition. NoSuchEntryException -> 404 when the user has multiple eligible accounts and the accountId query parameter, read from the request URL and not declared by this operation, is missing or does not resolve to an account. PrincipalException -> 404 when the caller lacks CommerceProductViewPermission on the product for the resolved account. List query support -- pagination only; filterable fields -- none."
 	)
 	@io.swagger.v3.oas.annotations.Parameters(
 		value = {
@@ -778,4 +778,4 @@ public abstract class BaseCategoryResourceImpl
 		LogFactoryUtil.getLog(BaseCategoryResourceImpl.class);
 
 }
-// LIFERAY-REST-BUILDER-HASH:-1964459429
+// LIFERAY-REST-BUILDER-HASH:-1497883894
