@@ -5,9 +5,15 @@
 
 package com.liferay.headless.commerce.delivery.catalog.resource.v1_0.test;
 
+import com.liferay.account.constants.AccountConstants;
 import com.liferay.account.model.AccountEntry;
+import com.liferay.account.model.AccountGroup;
 import com.liferay.account.service.AccountEntryLocalService;
+import com.liferay.account.service.AccountGroupLocalService;
+import com.liferay.account.service.AccountGroupRelLocalService;
 import com.liferay.arquillian.extension.junit.bridge.junit.Arquillian;
+import com.liferay.commerce.account.test.util.CommerceAccountTestUtil;
+import com.liferay.commerce.constants.CommerceConstants;
 import com.liferay.commerce.currency.model.CommerceCurrency;
 import com.liferay.commerce.currency.service.CommerceCurrencyLocalService;
 import com.liferay.commerce.currency.test.util.CommerceCurrencyTestUtil;
@@ -17,6 +23,8 @@ import com.liferay.commerce.price.list.model.CommercePriceList;
 import com.liferay.commerce.price.list.service.CommercePriceEntryLocalService;
 import com.liferay.commerce.price.list.service.CommercePriceListAccountRelLocalService;
 import com.liferay.commerce.price.list.service.CommercePriceListLocalServiceUtil;
+import com.liferay.commerce.product.configuration.CProductVersionConfiguration;
+import com.liferay.commerce.product.constants.CommerceChannelConstants;
 import com.liferay.commerce.product.model.CPConfigurationEntry;
 import com.liferay.commerce.product.model.CPDefinition;
 import com.liferay.commerce.product.model.CPDefinitionOptionRel;
@@ -26,6 +34,7 @@ import com.liferay.commerce.product.model.CProduct;
 import com.liferay.commerce.product.model.CommerceCatalog;
 import com.liferay.commerce.product.model.CommerceChannel;
 import com.liferay.commerce.product.service.CPConfigurationEntryLocalService;
+import com.liferay.commerce.product.service.CPDefinitionLocalService;
 import com.liferay.commerce.product.service.CPInstanceLocalService;
 import com.liferay.commerce.product.service.CPInstanceUnitOfMeasureLocalService;
 import com.liferay.commerce.product.test.util.CPTestUtil;
@@ -43,15 +52,22 @@ import com.liferay.headless.commerce.delivery.catalog.client.dto.v1_0.TierPrice;
 import com.liferay.headless.commerce.delivery.catalog.client.pagination.Page;
 import com.liferay.headless.commerce.delivery.catalog.client.pagination.Pagination;
 import com.liferay.headless.commerce.delivery.catalog.client.problem.Problem;
+import com.liferay.headless.commerce.delivery.catalog.client.resource.v1_0.SkuResource;
 import com.liferay.petra.string.StringPool;
+import com.liferay.portal.configuration.test.util.CompanyConfigurationTemporarySwapper;
+import com.liferay.portal.configuration.test.util.GroupConfigurationTemporarySwapper;
 import com.liferay.portal.kernel.model.User;
 import com.liferay.portal.kernel.service.ServiceContext;
+import com.liferay.portal.kernel.service.ServiceContextThreadLocal;
 import com.liferay.portal.kernel.test.rule.DeleteAfterTestRun;
 import com.liferay.portal.kernel.test.util.RandomTestUtil;
 import com.liferay.portal.kernel.test.util.ServiceContextTestUtil;
 import com.liferay.portal.kernel.test.util.UserTestUtil;
 import com.liferay.portal.kernel.util.BigDecimalUtil;
 import com.liferay.portal.kernel.util.HashMapBuilder;
+import com.liferay.portal.kernel.util.HashMapDictionaryBuilder;
+import com.liferay.portal.kernel.util.LocaleUtil;
+import com.liferay.portal.kernel.util.PortalUtil;
 import com.liferay.portal.kernel.workflow.WorkflowConstants;
 import com.liferay.portal.test.rule.Inject;
 
@@ -68,6 +84,7 @@ import java.util.Objects;
 import org.junit.Assert;
 import org.junit.Before;
 import org.junit.Test;
+import org.junit.function.ThrowingRunnable;
 import org.junit.runner.RunWith;
 
 /**
@@ -105,7 +122,12 @@ public class SkuResourceTest extends BaseSkuResourceTestCase {
 
 		_testGetChannelProductSkuAllowMultiplePriceEntriesInTheSamePriceList();
 		_testGetChannelProductSkuAllowMultiplePriceEntriesInTheSamePromotion();
+		_testGetChannelProductSkuWithAnotherCPDefinition();
+		_testGetChannelProductSkuWithCPDefinitionVersions();
 		_testGetChannelProductSkuWithCurrencyCode();
+		_testGetChannelProductSkuWithDraftCPInstance();
+		_testGetChannelProductSkuWithGuestAccountGroup();
+		_testGetChannelProductSkuWithInactiveAccountEntry();
 		_testGetChannelProductSkuWithUnitOfMeasurePrice();
 	}
 
@@ -366,6 +388,37 @@ public class SkuResourceTest extends BaseSkuResourceTestCase {
 			RandomTestUtil.nextDouble(), BigDecimal.ONE, sku.getSku());
 	}
 
+	private void _assertNotFound(ThrowingRunnable throwingRunnable) {
+		Problem.ProblemException problemException = Assert.assertThrows(
+			Problem.ProblemException.class, throwingRunnable);
+
+		Problem problem = problemException.getProblem();
+
+		Assert.assertEquals("NOT_FOUND", problem.getStatus());
+	}
+
+	private Sku _getChannelProductSku(
+			Long accountId, CPInstance cpInstance, String password, User user)
+		throws Exception {
+
+		SkuResource skuResource = SkuResource.builder(
+		).authentication(
+			user.getEmailAddress(), password
+		).endpoint(
+			testCompany.getVirtualHostname(),
+			PortalUtil.getPortalServerPort(false), "http"
+		).locale(
+			LocaleUtil.getDefault()
+		).build();
+
+		CPDefinition cpDefinition = cpInstance.getCPDefinition();
+
+		return skuResource.getChannelProductSku(
+			_commerceChannel.getCommerceChannelId(),
+			cpDefinition.getCProductId(), cpInstance.getCPInstanceId(),
+			accountId, null);
+	}
+
 	private void _testGetChannelProductSkuAllowMultiplePriceEntriesInTheSamePriceList()
 		throws Exception {
 
@@ -516,7 +569,101 @@ public class SkuResourceTest extends BaseSkuResourceTestCase {
 				price.getPromoPrice(), commercePriceEntryPrice.doubleValue()));
 	}
 
+	private void _testGetChannelProductSkuWithAnotherCPDefinition()
+		throws Exception {
+
+		CommerceCatalog commerceCatalog = _cpDefinition.getCommerceCatalog();
+
+		CPInstance cpInstance1 = CPTestUtil.addCPInstanceFromCatalog(
+			commerceCatalog.getGroupId());
+
+		CPDefinition cpDefinition1 = cpInstance1.getCPDefinition();
+
+		Sku sku = skuResource.getChannelProductSku(
+			_commerceChannel.getCommerceChannelId(),
+			cpDefinition1.getCProductId(), cpInstance1.getCPInstanceId(), -1L,
+			null);
+
+		Assert.assertEquals(cpInstance1.getSku(), sku.getSku());
+
+		CPInstance cpInstance2 = CPTestUtil.addCPInstanceFromCatalog(
+			commerceCatalog.getGroupId());
+
+		_assertNotFound(
+			() -> skuResource.getChannelProductSku(
+				_commerceChannel.getCommerceChannelId(),
+				cpDefinition1.getCProductId(), cpInstance2.getCPInstanceId(),
+				-1L, null));
+	}
+
+	private void _testGetChannelProductSkuWithCPDefinitionVersions()
+		throws Exception {
+
+		CommerceCatalog commerceCatalog = _cpDefinition.getCommerceCatalog();
+
+		CPInstance cpInstance1 = CPTestUtil.addCPInstanceFromCatalog(
+			commerceCatalog.getGroupId());
+
+		CPDefinition cpDefinition1 = cpInstance1.getCPDefinition();
+
+		ServiceContext serviceContext =
+			ServiceContextTestUtil.getServiceContext(
+				testCompany.getCompanyId(), testGroup.getGroupId(),
+				_user.getUserId());
+
+		ServiceContextThreadLocal.pushServiceContext(serviceContext);
+
+		try (CompanyConfigurationTemporarySwapper
+				companyConfigurationTemporarySwapper =
+					new CompanyConfigurationTemporarySwapper(
+						testCompany.getCompanyId(),
+						CProductVersionConfiguration.class.getName(),
+						HashMapDictionaryBuilder.<String, Object>put(
+							"enabled", true
+						).put(
+							"versionThreshold", 2
+						).build())) {
+
+			CPDefinition cpDefinition2 =
+				_cpDefinitionLocalService.copyCPDefinition(
+					cpDefinition1.getCPDefinitionId());
+
+			CPInstance cpInstance2 = _cpInstanceLocalService.getCPInstance(
+				cpDefinition2.getCPDefinitionId(), cpInstance1.getSku());
+
+			_assertNotFound(
+				() -> skuResource.getChannelProductSku(
+					_commerceChannel.getCommerceChannelId(),
+					cpDefinition1.getCProductId(),
+					cpInstance2.getCPInstanceId(), -1L, null));
+
+			_cpDefinitionLocalService.updateStatus(
+				_user.getUserId(), cpDefinition2.getCPDefinitionId(),
+				WorkflowConstants.STATUS_APPROVED, serviceContext,
+				Collections.emptyMap());
+
+			Sku sku = skuResource.getChannelProductSku(
+				_commerceChannel.getCommerceChannelId(),
+				cpDefinition1.getCProductId(), cpInstance1.getCPInstanceId(),
+				-1L, null);
+
+			Assert.assertEquals(cpInstance1.getSku(), sku.getSku());
+
+			sku = skuResource.getChannelProductSku(
+				_commerceChannel.getCommerceChannelId(),
+				cpDefinition1.getCProductId(), cpInstance2.getCPInstanceId(),
+				-1L, null);
+
+			Assert.assertEquals(cpInstance2.getSku(), sku.getSku());
+		}
+		finally {
+			ServiceContextThreadLocal.popServiceContext();
+		}
+	}
+
 	private void _testGetChannelProductSkuWithCurrencyCode() throws Exception {
+		_serviceContext.setWorkflowAction(WorkflowConstants.ACTION_PUBLISH);
+
 		CommerceCurrency commerceCurrency =
 			CommerceCurrencyTestUtil.addCommerceCurrency(
 				testCompany.getCompanyId(), RandomTestUtil.randomString());
@@ -578,6 +725,158 @@ public class SkuResourceTest extends BaseSkuResourceTestCase {
 
 		Assert.assertEquals(
 			convertedPrice.doubleValue(), tierPrices[0].getPrice(), 0);
+	}
+
+	private void _testGetChannelProductSkuWithDraftCPInstance()
+		throws Exception {
+
+		CommerceCatalog commerceCatalog = _cpDefinition.getCommerceCatalog();
+
+		CPInstance cpInstance1 = CPTestUtil.addCPInstanceFromCatalog(
+			commerceCatalog.getGroupId());
+
+		CPDefinition cpDefinition1 = cpInstance1.getCPDefinition();
+
+		Sku sku = skuResource.getChannelProductSku(
+			_commerceChannel.getCommerceChannelId(),
+			cpDefinition1.getCProductId(), cpInstance1.getCPInstanceId(), -1L,
+			null);
+
+		Assert.assertEquals(cpInstance1.getSku(), sku.getSku());
+
+		CPInstance cpInstance2 = CPTestUtil.addCPDefinitionCPInstance(
+			cpDefinition1.getCPDefinitionId(), null);
+
+		_cpInstanceLocalService.updateStatus(
+			_user.getUserId(), cpInstance2.getCPInstanceId(),
+			WorkflowConstants.STATUS_DRAFT);
+
+		_assertNotFound(
+			() -> skuResource.getChannelProductSku(
+				_commerceChannel.getCommerceChannelId(),
+				cpDefinition1.getCProductId(), cpInstance2.getCPInstanceId(),
+				-1L, null));
+	}
+
+	private void _testGetChannelProductSkuWithGuestAccountGroup()
+		throws Exception {
+
+		try (GroupConfigurationTemporarySwapper
+				groupConfigurationTemporarySwapper =
+					new GroupConfigurationTemporarySwapper(
+						_commerceChannel.getGroupId(),
+						CommerceConstants.SERVICE_NAME_COMMERCE_ACCOUNT,
+						HashMapDictionaryBuilder.<String, Object>put(
+							"commerceSiteType",
+							CommerceChannelConstants.SITE_TYPE_B2B
+						).build())) {
+
+			CommerceCatalog commerceCatalog =
+				_cpDefinition.getCommerceCatalog();
+
+			CPInstance cpInstance = CPTestUtil.addCPInstanceFromCatalog(
+				commerceCatalog.getGroupId());
+
+			_cpDefinitionLocalService.updateCPDefinitionAccountGroupFilter(
+				cpInstance.getCPDefinitionId(), true);
+
+			AccountGroup accountGroup =
+				_accountGroupLocalService.checkGuestAccountGroup(
+					testCompany.getCompanyId());
+
+			_accountGroupRelLocalService.addAccountGroupRel(
+				accountGroup.getAccountGroupId(), CPDefinition.class.getName(),
+				cpInstance.getCPDefinitionId());
+
+			String password = RandomTestUtil.randomString();
+
+			User user1 = UserTestUtil.addUser(testCompany, password);
+
+			Sku sku = _getChannelProductSku(null, cpInstance, password, user1);
+
+			Assert.assertEquals(cpInstance.getSku(), sku.getSku());
+
+			User user2 = UserTestUtil.addUser(testCompany, password);
+
+			CommerceAccountTestUtil.addBusinessAccountEntry(
+				user2.getUserId(), RandomTestUtil.randomString(),
+				RandomTestUtil.randomString() + "@liferay.com",
+				_serviceContext);
+			CommerceAccountTestUtil.addBusinessAccountEntry(
+				user2.getUserId(), RandomTestUtil.randomString(),
+				RandomTestUtil.randomString() + "@liferay.com",
+				_serviceContext);
+
+			_assertNotFound(
+				() -> _getChannelProductSku(
+					AccountConstants.ACCOUNT_ENTRY_ID_GUEST, cpInstance,
+					password, user2));
+		}
+	}
+
+	private void _testGetChannelProductSkuWithInactiveAccountEntry()
+		throws Exception {
+
+		try (GroupConfigurationTemporarySwapper
+				groupConfigurationTemporarySwapper =
+					new GroupConfigurationTemporarySwapper(
+						_commerceChannel.getGroupId(),
+						CommerceConstants.SERVICE_NAME_COMMERCE_ACCOUNT,
+						HashMapDictionaryBuilder.<String, Object>put(
+							"commerceSiteType",
+							CommerceChannelConstants.SITE_TYPE_B2B
+						).build())) {
+
+			CommerceCatalog commerceCatalog =
+				_cpDefinition.getCommerceCatalog();
+
+			CPInstance cpInstance = CPTestUtil.addCPInstanceFromCatalog(
+				commerceCatalog.getGroupId());
+
+			_cpDefinitionLocalService.updateCPDefinitionAccountGroupFilter(
+				cpInstance.getCPDefinitionId(), true);
+
+			String password = RandomTestUtil.randomString();
+
+			User user = UserTestUtil.addUser(testCompany, password);
+
+			AccountEntry accountEntry =
+				CommerceAccountTestUtil.addBusinessAccountEntry(
+					user.getUserId(), RandomTestUtil.randomString(),
+					RandomTestUtil.randomString() + "@liferay.com",
+					_serviceContext);
+
+			AccountGroup accountGroup1 =
+				CommerceAccountTestUtil.addAccountGroupAndAccountRel(
+					RandomTestUtil.randomString(),
+					AccountConstants.ACCOUNT_GROUP_TYPE_STATIC,
+					accountEntry.getAccountEntryId(), _serviceContext);
+
+			_accountGroupRelLocalService.addAccountGroupRel(
+				accountGroup1.getAccountGroupId(), CPDefinition.class.getName(),
+				cpInstance.getCPDefinitionId());
+
+			AccountGroup accountGroup2 =
+				_accountGroupLocalService.checkGuestAccountGroup(
+					testCompany.getCompanyId());
+
+			_accountGroupRelLocalService.addAccountGroupRel(
+				accountGroup2.getAccountGroupId(), CPDefinition.class.getName(),
+				cpInstance.getCPDefinitionId());
+
+			Sku sku = _getChannelProductSku(
+				accountEntry.getAccountEntryId(), cpInstance, password, user);
+
+			Assert.assertEquals(cpInstance.getSku(), sku.getSku());
+
+			_accountEntryLocalService.deactivateAccountEntry(
+				accountEntry.getAccountEntryId());
+
+			_assertNotFound(
+				() -> _getChannelProductSku(
+					accountEntry.getAccountEntryId(), cpInstance, password,
+					user));
+		}
 	}
 
 	private void _testGetChannelProductSkuWithUnitOfMeasurePrice()
@@ -681,7 +980,8 @@ public class SkuResourceTest extends BaseSkuResourceTestCase {
 			StringPool.BLANK, _user.getUserId(), 0,
 			RandomTestUtil.randomString(), RandomTestUtil.randomString(), null,
 			RandomTestUtil.randomString() + "@liferay.com", null,
-			RandomTestUtil.randomString(), "business", 1, _serviceContext);
+			RandomTestUtil.randomString(), "business",
+			WorkflowConstants.STATUS_APPROVED, _serviceContext);
 
 		_commercePriceListAccountRelLocalService.addCommercePriceListAccountRel(
 			_user.getUserId(), commercePriceList.getCommercePriceListId(),
@@ -902,6 +1202,12 @@ public class SkuResourceTest extends BaseSkuResourceTestCase {
 	@Inject
 	private AccountEntryLocalService _accountEntryLocalService;
 
+	@Inject
+	private AccountGroupLocalService _accountGroupLocalService;
+
+	@Inject
+	private AccountGroupRelLocalService _accountGroupRelLocalService;
+
 	@DeleteAfterTestRun
 	private CommerceChannel _commerceChannel;
 
@@ -920,6 +1226,9 @@ public class SkuResourceTest extends BaseSkuResourceTestCase {
 
 	@DeleteAfterTestRun
 	private CPDefinition _cpDefinition;
+
+	@Inject
+	private CPDefinitionLocalService _cpDefinitionLocalService;
 
 	@DeleteAfterTestRun
 	private CPDefinitionOptionRel _cpDefinitionOptionRel;
