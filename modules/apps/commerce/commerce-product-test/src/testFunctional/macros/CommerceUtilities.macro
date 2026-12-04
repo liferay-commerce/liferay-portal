@@ -118,46 +118,6 @@ definition {
 	}
 
 	@summary = "Default summary"
-	macro getFutureDate(increaseYears = null, monthFormat = null, dayFormat = null, yearFormat = null, increaseDays = null, increaseMonths = null) {
-		if (isSet(monthFormat)) {
-			var dateMonth = DateUtil.getFormattedCurrentDate(${monthFormat});
-		}
-		else {
-			var dateMonth = DateUtil.getCurrentMonth();
-		}
-
-		if (isSet(dayFormat)) {
-			var dateDay = DateUtil.getFormattedCurrentDate(${dayFormat});
-		}
-		else {
-			var dateDay = DateUtil.getCurrentDate();
-		}
-
-		if (isSet(yearFormat)) {
-			var dateYear = DateUtil.getFormattedCurrentDate(${yearFormat});
-		}
-		else {
-			var dateYear = DateUtil.getCurrentYear();
-		}
-
-		if (isSet(increaseMonths)) {
-			var dateMonth = ${dateMonth} + ${increaseMonths};
-		}
-
-		if (isSet(increaseDays)) {
-			var dateDay = ${dateDay} + ${increaseDays};
-		}
-
-		if (isSet(increaseYears)) {
-			var dateYear = ${dateYear} + ${increaseYears};
-		}
-
-		var futureDate = "${dateMonth}/${dateDay}/${dateYear}";
-
-		return ${futureDate};
-	}
-
-	@summary = "Default summary"
 	macro getLocaleDate(date = null) {
 		Variables.assertDefined(parameterList = ${date});
 

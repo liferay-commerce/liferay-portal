@@ -4,7 +4,7 @@
  */
 
 import {expect, mergeTests} from '@playwright/test';
-import {createReadStream} from 'fs';
+import {createReadStream, readFileSync} from 'fs';
 import path from 'node:path';
 
 import {accountsPagesTest} from '../../../../fixtures/accountsPagesTest';
@@ -17,6 +17,7 @@ import {isolatedSiteTest} from '../../../../fixtures/isolatedSiteTest';
 import {loginTest} from '../../../../fixtures/loginTest';
 import {pageEditorPagesTest} from '../../../../fixtures/pageEditorPagesTest';
 import {pageViewModePagesTest} from '../../../../fixtures/pageViewModePagesTest';
+import {DataApiHelpers} from '../../../../helpers/ApiHelpers';
 import {getRandomInt} from '../../../../utils/getRandomInt';
 import getRandomString from '../../../../utils/getRandomString';
 import performLogin, {
@@ -30,11 +31,15 @@ import {getTempDir} from '../../../../utils/temp';
 import {waitForAlert} from '../../../../utils/waitForAlert';
 import getPageDefinition from '../../../layout-content-page-editor-web/main/utils/getPageDefinition';
 import getWidgetDefinition from '../../../layout-content-page-editor-web/main/utils/getWidgetDefinition';
+import {templatesPageTest} from '../../../template-web/main/fixtures/templatesPageTest';
 import {
+	buildProductOptions,
 	configureBuyerUserForSite,
 	createAccountWithBuyerUser,
 	createChannelAccountManagerUser,
+	createGroupedProduct,
 	deployProductFragmentsOnDefaultDPT,
+	miniCartCheckoutSetUp,
 	miniumSetUp,
 } from '../../utils/commerce';
 
@@ -50,8 +55,67 @@ export const test = mergeTests(
 	isolatedSiteTest,
 	loginTest(),
 	pageEditorPagesTest,
-	pageViewModePagesTest
+	pageViewModePagesTest,
+	templatesPageTest
 );
+
+async function postProductWithOptionImages(
+	apiHelpers: DataApiHelpers,
+	blackImageGalleryEnabled: boolean
+) {
+	const catalog = await apiHelpers.headlessCommerceAdminCatalog.postCatalog();
+
+	const productOptions = await buildProductOptions(apiHelpers, [
+		{
+			fieldType: 'select',
+			name: 'Package Quantity',
+			skuContributor: true,
+			values: [
+				{key: 'six', name: '6'},
+				{key: 'twelve', name: '12'},
+				{key: 'twentyfour', name: '24'},
+			],
+		},
+	]);
+
+	const optionKey = productOptions[0].key;
+
+	const imageAttachment = readFileSync(
+		path.join(__dirname, 'dependencies', 'liferay.png')
+	).toString('base64');
+
+	const productName = getRandomString();
+
+	await apiHelpers.headlessCommerceAdminCatalog.postProduct({
+		catalogId: catalog.id,
+		images: [
+			{
+				galleryEnabled: blackImageGalleryEnabled,
+				title: 'Black',
+				value: 'six',
+			},
+			{galleryEnabled: true, title: 'White', value: 'twelve'},
+			{galleryEnabled: true, title: 'Blue', value: 'twentyfour'},
+		].map(({galleryEnabled, title, value}) => ({
+			attachment: imageAttachment,
+			galleryEnabled,
+			options: {[optionKey]: value},
+			title: {en_US: title},
+		})),
+		name: {en_US: productName},
+		productOptions,
+		skus: ['six', 'twelve', 'twentyfour'].map((value) => ({
+			cost: 0,
+			price: 10,
+			published: true,
+			purchasable: true,
+			sku: `SKU-${value}-${getRandomInt()}`,
+			skuOptions: [{key: optionKey, value}],
+		})),
+	});
+
+	return productName;
+}
 
 test('LPD-31658 Users cannot view and download owner limited product attachments', async ({
 	apiHelpers,
@@ -201,106 +265,134 @@ test('LPD-31658 Users cannot view and download owner limited product attachments
 	}
 });
 
-test('COMMERCE-9677 As a buyer, I want to be able to view a virtual product Detail page', async ({
-	apiHelpers,
-	page,
-	productDetailsPage,
-	site,
-	widgetPagePage,
-}) => {
-	const layout = await apiHelpers.jsonWebServicesLayout.addLayout({
-		groupId: site.id,
-		title: getRandomString(),
-	});
-
-	await apiHelpers.headlessCommerceAdminChannel.postChannel({
-		siteGroupId: site.id,
-	});
-
-	const catalog = await apiHelpers.headlessCommerceAdminCatalog.postCatalog({
-		name: 'View product details',
-	});
-
-	const virtualProduct =
-		await apiHelpers.headlessCommerceAdminCatalog.postProduct({
-			catalogId: catalog.id,
-			description: {en_US: 'Full description'},
-			name: {en_US: getRandomString()},
-			productType: 'virtual',
-			productVirtualSettings: {
-				activationStatus: 1,
-				duration: 4,
-				maxUsages: 4,
-				sampleURL: 'http://www.google.com',
-				useSample: true,
-			},
-			shortDescription: {en_US: 'Short description'},
-			skus: [
-				{
-					cost: 0,
-					gtin: 'GTIN1',
-					manufacturerPartNumber: 'mpn',
-					price: 0,
-					published: true,
-					purchasable: true,
-					sku: 'SkuVirtual',
-				},
-			],
+test(
+	'COMMERCE-9677 As a buyer, I want to be able to view a virtual product Detail page',
+	{tag: ['@COMMERCE-11379', '@LPD-108799']},
+	async ({apiHelpers, page, productDetailsPage, site, widgetPagePage}) => {
+		const layout = await apiHelpers.jsonWebServicesLayout.addLayout({
+			groupId: site.id,
+			title: getRandomString(),
 		});
 
-	const basePriceListId =
-		await apiHelpers.headlessCommerceAdminPricing.getBasePriceListId(
-			catalog.id
+		await apiHelpers.headlessCommerceAdminChannel.postChannel({
+			siteGroupId: site.id,
+		});
+
+		const catalog =
+			await apiHelpers.headlessCommerceAdminCatalog.postCatalog({
+				name: 'View product details',
+			});
+
+		const virtualProduct =
+			await apiHelpers.headlessCommerceAdminCatalog.postProduct({
+				catalogId: catalog.id,
+				description: {en_US: 'Full description'},
+				name: {en_US: getRandomString()},
+				productType: 'virtual',
+				productVirtualSettings: {
+					activationStatus: 1,
+					duration: 4,
+					maxUsages: 4,
+					sampleURL: 'http://www.google.com',
+					useSample: true,
+				},
+				shortDescription: {en_US: 'Short description'},
+				skus: [
+					{
+						cost: 0,
+						gtin: 'GTIN1',
+						manufacturerPartNumber: 'mpn',
+						price: 0,
+						published: true,
+						purchasable: true,
+						sku: 'SkuVirtual',
+					},
+				],
+			});
+
+		const basePriceListId =
+			await apiHelpers.headlessCommerceAdminPricing.getBasePriceListId(
+				catalog.id
+			);
+
+		await apiHelpers.headlessCommerceAdminPricing.postPriceEntry({
+			price: 100,
+			priceListId: basePriceListId.items[0].id,
+			skuId: virtualProduct.skus[0].id,
+		});
+
+		const basePromoPriceListId =
+			await apiHelpers.headlessCommerceAdminPricing.getBasePromoPriceListId(
+				catalog.id
+			);
+
+		await apiHelpers.headlessCommerceAdminPricing.postPriceEntry({
+			price: 50,
+			priceListId: basePromoPriceListId.items[0].id,
+			skuId: virtualProduct.skus[0].id,
+		});
+
+		await apiHelpers.headlessCommerceAdminPricing.postDiscount();
+
+		await page.goto(`/web${site.friendlyUrlPath}${layout.friendlyURL}`);
+
+		await widgetPagePage.addPortlet('Product Details');
+
+		await page.goto(`/web/${site.name}/p/${virtualProduct.name['en_US']}`);
+
+		await expect(
+			await productDetailsPage.skuField('SkuVirtual')
+		).toBeVisible();
+		await expect(await productDetailsPage.mpnField('mpn')).toBeVisible();
+		await expect(await productDetailsPage.gtinField('GTIN1')).toBeVisible();
+		await expect(
+			await productDetailsPage.shortDescriptionField('Short description')
+		).toBeVisible();
+		await expect(
+			await productDetailsPage.priceField('$ 100.00')
+		).toBeVisible();
+		await expect(
+			await productDetailsPage.priceField('$ 100.00')
+		).toHaveClass(/price-value-inactive/);
+		await expect(
+			await productDetailsPage.promoPriceField('$ 50.00')
+		).toBeVisible();
+		await expect(
+			await productDetailsPage.promoPriceField('$ 50.00')
+		).toHaveClass(/price-value-promo/);
+		await expect(
+			await productDetailsPage.fullDescriptionField('Full description')
+		).toBeVisible();
+		const downloadSampleField =
+			await productDetailsPage.downloadSampleField(
+				'Download Sample File'
+			);
+
+		await expect(downloadSampleField).toHaveAttribute(
+			'href',
+			'http://www.google.com'
 		);
 
-	await apiHelpers.headlessCommerceAdminPricing.postPriceEntry({
-		price: 100,
-		priceListId: basePriceListId.items[0].id,
-		skuId: virtualProduct.skus[0].id,
-	});
-
-	const basePromoPriceListId =
-		await apiHelpers.headlessCommerceAdminPricing.getBasePromoPriceListId(
-			catalog.id
+		await apiHelpers.headlessCommerceAdminCatalog.patchSku(
+			String(virtualProduct.skus[0].id),
+			{
+				sku: 'SkuVirtual',
+				skuVirtualSettings: {
+					override: true,
+					sampleURL: 'http://www.liferay.com',
+					useSample: true,
+				},
+			}
 		);
 
-	await apiHelpers.headlessCommerceAdminPricing.postPriceEntry({
-		price: 50,
-		priceListId: basePromoPriceListId.items[0].id,
-		skuId: virtualProduct.skus[0].id,
-	});
+		await page.reload();
 
-	await apiHelpers.headlessCommerceAdminPricing.postDiscount();
-
-	await page.goto(`/web${site.friendlyUrlPath}${layout.friendlyURL}`);
-
-	await widgetPagePage.addPortlet('Product Details');
-
-	await page.goto(`/web/${site.name}/p/${virtualProduct.name['en_US']}`);
-
-	await expect(await productDetailsPage.skuField('SkuVirtual')).toBeVisible();
-	await expect(await productDetailsPage.mpnField('mpn')).toBeVisible();
-	await expect(await productDetailsPage.gtinField('GTIN1')).toBeVisible();
-	await expect(
-		await productDetailsPage.shortDescriptionField('Short description')
-	).toBeVisible();
-	await expect(await productDetailsPage.priceField('$ 100.00')).toBeVisible();
-	await expect(await productDetailsPage.priceField('$ 100.00')).toHaveClass(
-		/price-value-inactive/
-	);
-	await expect(
-		await productDetailsPage.promoPriceField('$ 50.00')
-	).toBeVisible();
-	await expect(
-		await productDetailsPage.promoPriceField('$ 50.00')
-	).toHaveClass(/price-value-promo/);
-	await expect(
-		await productDetailsPage.fullDescriptionField('Full description')
-	).toBeVisible();
-	await expect(
-		await productDetailsPage.downloadSampleField('Download Sample File')
-	).toBeVisible();
-});
+		await expect(downloadSampleField).toHaveAttribute(
+			'href',
+			'http://www.liferay.com'
+		);
+	}
+);
 
 test(
 	'User can see SKU updated on the product details page when values are selected from multiple options',
@@ -496,6 +588,12 @@ test(
 			).toBeVisible();
 			await expect(
 				await productDetailsPage.skuField(bundleSku('black', 'xl'))
+			).toHaveCount(0);
+			await expect(
+				await productDetailsPage.priceField('$ 60.00')
+			).toBeVisible();
+			await expect(
+				await productDetailsPage.priceField('$ 50.00')
 			).toHaveCount(0);
 		});
 	}
@@ -1729,7 +1827,16 @@ test(
 
 test(
 	'Verify the storefront product page reflects the calculated stock quantity',
-	{tag: ['@COMMERCE-11873', '@LPD-106599']},
+	{
+		tag: [
+			'@COMMERCE-6353',
+			'@COMMERCE-6362',
+			'@COMMERCE-10066',
+			'@COMMERCE-11873',
+			'@LPD-106599',
+			'@LPD-108799',
+		],
+	},
 	async ({
 		apiHelpers,
 		commerceAdminChannelsPage,
@@ -1838,6 +1945,9 @@ test(
 			await page.goto(`/web/${site.name}/p/${product.name['en_US']}`);
 
 			await expect(page.getByText('3 in Stock')).toBeVisible();
+			await expect(
+				productDetailsPage.minimumQuantityPerOrderLabel(1)
+			).toBeHidden();
 		});
 
 		await test.step('Verify ordering above the available stock is rejected', async () => {
@@ -1928,6 +2038,29 @@ test(
 			).toHaveText(['1', '4', '5', '7', '11']);
 		});
 
+		await test.step('Verify the allowed order quantities outside the minimum, maximum and multiple order quantities are not selectable', async () => {
+			await apiHelpers.headlessCommerceAdminCatalog.patchProduct(
+				productId,
+				{
+					name: product.name,
+					productConfiguration: {
+						...productConfiguration,
+						allowBackOrder: true,
+						allowedOrderQuantities: [3, 4, 6, 9, 12],
+						maxOrderQuantity: 9,
+						minOrderQuantity: 4,
+						multipleOrderQuantity: 3,
+					},
+				}
+			);
+
+			await page.goto(`/web/${site.name}/p/${product.name['en_US']}`);
+
+			await expect(
+				productDetailsPage.allowedQuantitiesSelect.locator('option')
+			).toHaveText(['6', '9']);
+		});
+
 		await test.step('Verify the selectable quantities start from the minimum order quantity', async () => {
 			await apiHelpers.headlessCommerceAdminCatalog.patchProduct(
 				productId,
@@ -1970,6 +2103,40 @@ test(
 				productDetailsPage.quantitySelectorErrorContainer
 			).toBeHidden();
 			await expect(productDetailsPage.addToCartButton).toBeEnabled();
+		});
+
+		await test.step('Verify the selectable quantities stop at the maximum order quantity', async () => {
+			await apiHelpers.headlessCommerceAdminCatalog.patchProduct(
+				productId,
+				{
+					name: product.name,
+					productConfiguration: {
+						...productConfiguration,
+						allowBackOrder: true,
+						allowedOrderQuantities: [],
+						maxOrderQuantity: 4,
+					},
+				}
+			);
+
+			await page.goto(`/web/${site.name}/p/${product.name['en_US']}`);
+
+			await productDetailsPage.quantitySelector.fill('4');
+
+			await expect(
+				productDetailsPage.quantitySelectorErrorContainer
+			).toBeHidden();
+
+			await productDetailsPage.quantitySelector.fill('5');
+
+			await expect(
+				productDetailsPage.quantitySelectorErrorContainer
+			).toBeVisible();
+			await expect(
+				productDetailsPage.quantitySelectorPopoverMessage(
+					'Maximum quantity per order is 4.'
+				)
+			).toHaveClass(/text-danger/);
 		});
 	}
 );
@@ -2062,6 +2229,866 @@ test(
 			await expect(productDetailsPage.requestQuoteFragment).toHaveCount(
 				0
 			);
+		});
+	}
+);
+
+test(
+	'The Product Details widget shows a grouped product with its entries, prices, stock and subscription',
+	{
+		tag: [
+			'@COMMERCE-5312',
+			'@COMMERCE-9676',
+			'@COMMERCE-9678',
+			'@LPD-108799',
+		],
+	},
+	async ({
+		apiHelpers,
+		commerceAdminChannelsPage,
+		page,
+		productDetailsPage,
+		site,
+	}) => {
+		const channel = await miniCartCheckoutSetUp(
+			apiHelpers,
+			commerceAdminChannelsPage,
+			page,
+			site
+		);
+
+		const {
+			catalog,
+			description,
+			entryProducts,
+			groupedProduct,
+			materialSpecification,
+			shortDescription,
+			sku,
+			warrantySpecification,
+		} =
+			await test.step('Create a grouped product with three entries, images, specifications and subscriptions', async () => {
+				const catalog =
+					await apiHelpers.headlessCommerceAdminCatalog.postCatalog({
+						name: getRandomString(),
+					});
+
+				const materialSpecification =
+					await apiHelpers.headlessCommerceAdminCatalog.postSpecification(
+						true,
+						0,
+						`Material${getRandomInt()}`
+					);
+				const warrantySpecification =
+					await apiHelpers.headlessCommerceAdminCatalog.postSpecification(
+						true,
+						0,
+						`Warranty${getRandomInt()}`
+					);
+
+				const description = getRandomString();
+				const shortDescription = getRandomString();
+				const sku = `SKU-${getRandomInt()}`;
+
+				const imageBuffer = readFileSync(
+					path.join(__dirname, 'dependencies', 'liferay.png')
+				);
+
+				const {entryProducts, groupedProduct} =
+					await createGroupedProduct(apiHelpers, {
+						catalogId: catalog.id,
+						description: {en_US: description},
+						images: ['Black', 'Blue'].map((title) => ({
+							attachment: imageBuffer.toString('base64'),
+							title: {en_US: title},
+						})),
+						productConfiguration: {
+							allowBackOrder: true,
+							displayAvailability: true,
+							displayStockQuantity: true,
+							minOrderQuantity: 4,
+						},
+						productSpecifications: [
+							{
+								specificationKey: materialSpecification.key,
+								value: {en_US: 'Iron'},
+							},
+							{
+								specificationKey: warrantySpecification.key,
+								value: {en_US: '6 Months'},
+							},
+						],
+						shortDescription: {en_US: shortDescription},
+						skus: [
+							{
+								cost: 0,
+								gtin: 'GTIN1',
+								manufacturerPartNumber: 'MPN1',
+								price: 0,
+								published: true,
+								purchasable: true,
+								sku,
+							},
+						],
+						subscriptionConfiguration: {
+							deliverySubscriptionEnable: true,
+							deliverySubscriptionLength: 10,
+							deliverySubscriptionType: 'monthly',
+							deliverySubscriptionTypeSettings: {
+								deliveryMonthDay: 15,
+								deliveryMonthlyMode: 1,
+							},
+							enable: true,
+							length: 10,
+							subscriptionType: 'monthly',
+							subscriptionTypeSettings: {
+								monthDay: 15,
+								monthlyMode: 1,
+							},
+						},
+					});
+
+				return {
+					catalog,
+					description,
+					entryProducts,
+					groupedProduct,
+					materialSpecification,
+					shortDescription,
+					sku,
+					warrantySpecification,
+				};
+			});
+
+		await test.step('Add prices, a discount and stock to the grouped product', async () => {
+			const basePriceList =
+				await apiHelpers.headlessCommerceAdminPricing.getBasePriceListId(
+					catalog.id
+				);
+
+			await apiHelpers.headlessCommerceAdminPricing.postPriceEntry({
+				price: 55,
+				priceListId: basePriceList.items[0].id,
+				skuId: groupedProduct.skus[0].id,
+			});
+
+			const basePromoPriceList =
+				await apiHelpers.headlessCommerceAdminPricing.getBasePromoPriceListId(
+					catalog.id
+				);
+
+			await apiHelpers.headlessCommerceAdminPricing.postPriceEntry({
+				price: 50,
+				priceListId: basePromoPriceList.items[0].id,
+				skuId: groupedProduct.skus[0].id,
+			});
+
+			await apiHelpers.headlessCommerceAdminPricing.postDiscount({
+				discountProducts: [{productId: groupedProduct.productId}],
+				percentageLevel1: 20,
+				usePercentage: true,
+			});
+
+			const warehouse =
+				await apiHelpers.headlessCommerceAdminInventoryApiHelper.postWarehouses(
+					{active: true, latitude: 40, longitude: -74}
+				);
+
+			await apiHelpers.headlessCommerceAdminInventoryApiHelper.postWarehousesChannels(
+				warehouse.id,
+				channel.id
+			);
+			await apiHelpers.headlessCommerceAdminInventoryApiHelper.postWarehousesWarehouseItems(
+				warehouse.id,
+				{quantity: 60, sku}
+			);
+		});
+
+		await test.step('Open the grouped product as a buyer', async () => {
+			const {buyerUser} = await createAccountWithBuyerUser(
+				apiHelpers,
+				site.id
+			);
+
+			await performUserSwitch(page, buyerUser.alternateName);
+
+			await page.goto(`/web/${site.name}/p/${groupedProduct.name.en_US}`);
+		});
+
+		await test.step('Check the product information', async () => {
+			await expect(
+				page.getByRole('heading', {name: groupedProduct.name.en_US})
+			).toBeVisible();
+			await expect(await productDetailsPage.skuField(sku)).toBeVisible();
+			await expect(
+				await productDetailsPage.mpnField('MPN1')
+			).toBeVisible();
+			await expect(
+				await productDetailsPage.gtinField('GTIN1')
+			).toBeVisible();
+			await expect(
+				await productDetailsPage.shortDescriptionField(shortDescription)
+			).toBeVisible();
+			await expect(
+				await productDetailsPage.fullDescriptionField(description)
+			).toBeVisible();
+		});
+
+		await test.step('Check the grouped entries', async () => {
+			for (const entryProduct of entryProducts) {
+				await expect(
+					productDetailsPage.groupedProductsContainer.getByText(
+						entryProduct.name.en_US,
+						{
+							exact: true,
+						}
+					)
+				).toBeVisible();
+				await expect(
+					productDetailsPage.groupedProductsContainer.getByText(
+						`${entryProduct.name.en_US} Short Description`,
+						{exact: true}
+					)
+				).toBeVisible();
+			}
+
+			await expect(
+				productDetailsPage.groupedProductsContainer.getByRole('img')
+			).toHaveCount(entryProducts.length);
+		});
+
+		await test.step('Check the availability, the prices and the subscriptions', async () => {
+			await expect(productDetailsPage.availabilityLabel).toHaveText(
+				'Available'
+			);
+			await expect(productDetailsPage.inStockQuantity).toContainText(
+				'60 in Stock'
+			);
+			await expect(
+				page.getByText('Payment Subscription (Every 10 Months)')
+			).toBeVisible();
+			await expect(
+				page.getByText('Delivery Subscription (Every 10 Months)')
+			).toBeVisible();
+			await expect(
+				await productDetailsPage.priceField('$ 55.00')
+			).toHaveClass(/price-value-inactive/);
+			await expect(
+				await productDetailsPage.promoPriceField('$ 50.00')
+			).toHaveClass(/price-value-promo price-value-inactive/);
+			await expect(
+				await productDetailsPage.priceField(
+					'–20%',
+					productDetailsPage.priceContainer
+				)
+			).toBeVisible();
+			await expect(
+				await productDetailsPage.priceField(
+					'$ 40.00',
+					productDetailsPage.priceContainer
+				)
+			).toBeVisible();
+			await expect(
+				productDetailsPage.minimumQuantityPerOrderLabel(4)
+			).toBeVisible();
+		});
+
+		await test.step('Check the images and the specifications', async () => {
+			for (const imageTitle of ['Black', 'Blue']) {
+				await expect(
+					page
+						.getByRole('img', {exact: true, name: imageTitle})
+						.first()
+				).toBeVisible();
+			}
+
+			await page.getByRole('tab', {name: 'Specifications'}).click();
+
+			const tabPanel = page.getByRole('tabpanel');
+
+			await expect(tabPanel).toContainText(
+				materialSpecification.title.en_US
+			);
+			await expect(tabPanel).toContainText('Iron');
+			await expect(tabPanel).toContainText(
+				warrantySpecification.title.en_US
+			);
+			await expect(tabPanel).toContainText('6 Months');
+		});
+
+		await test.step('Check that a grouped entry without description, specifications and attachments shows none of their tabs', async () => {
+			await page.goto(
+				`/web/${site.name}/p/${entryProducts[0].name.en_US}`
+			);
+
+			await expect(
+				page.getByRole('heading', {name: entryProducts[0].name.en_US})
+			).toBeVisible();
+			await expect(page.getByRole('tablist')).toBeAttached();
+
+			for (const tabName of [
+				'Full Description',
+				'Specifications',
+				'Attachments',
+			]) {
+				await expect(
+					page.getByRole('tab', {name: tabName})
+				).toHaveCount(0);
+			}
+		});
+	}
+);
+
+test(
+	'The Product Details widget shows only the enabled payment subscription of the selected SKU',
+	{tag: ['@COMMERCE-9743', '@LPD-108799']},
+	async ({apiHelpers, page, site, widgetPagePage}) => {
+		await apiHelpers.headlessCommerceAdminChannel.postChannel({
+			siteGroupId: site.id,
+		});
+
+		const catalog =
+			await apiHelpers.headlessCommerceAdminCatalog.postCatalog();
+
+		const productOptions = await buildProductOptions(apiHelpers, [
+			{
+				fieldType: 'select',
+				name: 'Package Quantity',
+				skuContributor: true,
+				values: [
+					{key: 'six', name: '6'},
+					{key: 'twelve', name: '12'},
+				],
+			},
+		]);
+
+		const productName = getRandomString();
+
+		await apiHelpers.headlessCommerceAdminCatalog.postProduct({
+			catalogId: catalog.id,
+			name: {en_US: productName},
+			productOptions,
+			skus: ['six', 'twelve'].map((value) => ({
+				cost: 0,
+				price: 10,
+				published: true,
+				purchasable: true,
+				sku: `SKU-${value}-${getRandomInt()}`,
+				skuOptions: [{key: productOptions[0].key, value}],
+			})),
+			subscriptionConfiguration: {
+				deliverySubscriptionEnable: false,
+				enable: true,
+				length: 1,
+				subscriptionType: 'daily',
+			},
+		});
+
+		const layout = await apiHelpers.jsonWebServicesLayout.addLayout({
+			groupId: site.id,
+			title: getRandomString(),
+		});
+
+		await page.goto(`/web${site.friendlyUrlPath}${layout.friendlyURL}`);
+
+		await widgetPagePage.addPortlet('Product Details');
+
+		await page.goto(`/web/${site.name}/p/${productName}`);
+
+		await page.getByLabel('Package Quantity').selectOption('12');
+
+		await expect(
+			page.getByText('Payment Subscription (Every 1 Day)')
+		).toBeVisible();
+		await expect(page.getByText('Delivery Subscription')).toBeHidden();
+	}
+);
+
+test(
+	'The Product Details widget shows the nearest incoming quantity of the selected SKU',
+	{tag: ['@COMMERCE-9673', '@COMMERCE-9674', '@LPD-108799']},
+	async ({apiHelpers, page, productDetailsPage, site, widgetPagePage}) => {
+		const {product1, product2, sku1} =
+			await test.step('Create a single SKU product and a multiple SKUs product with an option', async () => {
+				await apiHelpers.headlessCommerceAdminChannel.postChannel({
+					siteGroupId: site.id,
+				});
+
+				const catalog =
+					await apiHelpers.headlessCommerceAdminCatalog.postCatalog();
+
+				const product1 =
+					await apiHelpers.headlessCommerceAdminCatalog.postProduct({
+						catalogId: catalog.id,
+						name: {en_US: getRandomString()},
+						skus: [
+							{
+								cost: 0,
+								price: 10,
+								published: true,
+								purchasable: true,
+								sku: `SKU-${getRandomInt()}`,
+							},
+						],
+					});
+
+				const productOptions = await buildProductOptions(apiHelpers, [
+					{
+						fieldType: 'select',
+						name: 'Size',
+						skuContributor: true,
+						values: [
+							{key: 'value1', name: 'Value 1'},
+							{key: 'value2', name: 'Value 2'},
+						],
+					},
+				]);
+
+				const sku1 = `SKU-${getRandomInt()}`;
+
+				const product2 =
+					await apiHelpers.headlessCommerceAdminCatalog.postProduct({
+						catalogId: catalog.id,
+						name: {en_US: getRandomString()},
+						productOptions,
+						skus: [
+							{
+								cost: 0,
+								price: 10,
+								published: true,
+								purchasable: true,
+								sku: sku1,
+								skuOptions: [
+									{
+										key: productOptions[0].key,
+										value: 'value1',
+									},
+								],
+							},
+							{
+								cost: 0,
+								price: 10,
+								published: true,
+								purchasable: true,
+								sku: `SKU-${getRandomInt()}`,
+								skuOptions: [
+									{
+										key: productOptions[0].key,
+										value: 'value2',
+									},
+								],
+							},
+						],
+					});
+
+				return {product1, product2, sku1};
+			});
+
+		const incomingDate1Label =
+			await test.step('Add incoming quantities on a near date and on a far date', async () => {
+				const warehouse =
+					await apiHelpers.headlessCommerceAdminInventoryApiHelper.postWarehouses(
+						{
+							active: true,
+							latitude: 40,
+							longitude: -74,
+							warehouseItems: [
+								{quantity: 0, sku: product1.skus[0].sku},
+								{quantity: 0, sku: sku1},
+							],
+						}
+					);
+
+				const incomingDate1 = new Date();
+
+				incomingDate1.setDate(incomingDate1.getDate() + 10);
+
+				const incomingDate2 = new Date(incomingDate1);
+
+				incomingDate2.setDate(incomingDate2.getDate() + 10);
+
+				await apiHelpers.headlessCommerceAdminInventoryApiHelper.postReplenishmentItem(
+					warehouse.id,
+					product1.skus[0].sku,
+					{availabilityDate: incomingDate1.toISOString(), quantity: 1}
+				);
+				await apiHelpers.headlessCommerceAdminInventoryApiHelper.postReplenishmentItem(
+					warehouse.id,
+					sku1,
+					{availabilityDate: incomingDate2.toISOString(), quantity: 2}
+				);
+				await apiHelpers.headlessCommerceAdminInventoryApiHelper.postReplenishmentItem(
+					warehouse.id,
+					sku1,
+					{availabilityDate: incomingDate1.toISOString(), quantity: 4}
+				);
+
+				return new Intl.DateTimeFormat('en-US', {
+					dateStyle: 'short',
+					timeZone: 'UTC',
+				}).format(incomingDate1);
+			});
+
+		await test.step('Add the Product Details widget to a page', async () => {
+			const layout = await apiHelpers.jsonWebServicesLayout.addLayout({
+				groupId: site.id,
+				title: getRandomString(),
+			});
+
+			await page.goto(`/web${site.friendlyUrlPath}${layout.friendlyURL}`);
+
+			await widgetPagePage.addPortlet('Product Details');
+		});
+
+		await test.step('The single SKU product shows its incoming quantity', async () => {
+			await page.goto(`/web/${site.name}/p/${product1.name.en_US}`);
+
+			await expect(productDetailsPage.incomingQuantityLabel).toHaveText(
+				`Incoming Date/Quantity: ${incomingDate1Label} - 1 Items`
+			);
+		});
+
+		await test.step('The multiple SKUs product shows the nearest incoming quantity of the selected SKU', async () => {
+			await page.goto(`/web/${site.name}/p/${product2.name.en_US}`);
+
+			const optionSelector = productDetailsPage.optionSelector('Size');
+
+			await optionSelector.selectOption('Value 1');
+
+			await expect(productDetailsPage.incomingQuantityLabel).toHaveText(
+				`Incoming Date/Quantity: ${incomingDate1Label} - 4 Items`
+			);
+
+			await optionSelector.selectOption('Value 2');
+
+			await expect(productDetailsPage.incomingQuantityLabel).toHaveText(
+				''
+			);
+		});
+	}
+);
+
+test(
+	'The Product Details gallery serves adaptive media images, follows the selected option and hides the images excluded from the gallery',
+	{
+		tag: [
+			'@COMMERCE-12118',
+			'@COMMERCE-12627',
+			'@COMMERCE-12773',
+			'@LPD-108799',
+		],
+	},
+	async ({apiHelpers, page, productDetailsPage, site, widgetPagePage}) => {
+		await apiHelpers.headlessCommerceAdminChannel.postChannel({
+			siteGroupId: site.id,
+		});
+
+		const productWithExcludedImageName = await postProductWithOptionImages(
+			apiHelpers,
+			false
+		);
+		const productName = await postProductWithOptionImages(apiHelpers, true);
+
+		const layout = await apiHelpers.jsonWebServicesLayout.addLayout({
+			groupId: site.id,
+			title: getRandomString(),
+		});
+
+		await page.goto(`/web${site.friendlyUrlPath}${layout.friendlyURL}`);
+
+		await widgetPagePage.addPortlet('Product Details');
+
+		const assertMainImageFollowsOption = async (
+			expectedImages: [string, string][]
+		) => {
+			const optionSelector =
+				productDetailsPage.optionSelector('Package Quantity');
+
+			for (const [optionValue, imageTitle] of expectedImages) {
+				await optionSelector.selectOption(optionValue);
+
+				await expect(
+					productDetailsPage.galleryMainImage.getByRole('img')
+				).toHaveAccessibleName(imageTitle);
+			}
+		};
+
+		await test.step('The gallery serves adaptive media images and leaves out the image excluded from the gallery', async () => {
+			await page.goto(
+				`/web/${site.name}/p/${productWithExcludedImageName}`
+			);
+
+			await expect(
+				productDetailsPage.galleryMainImage.locator('source').first()
+			).toHaveAttribute('srcset', /^\/o\/adaptive-media\/image\//);
+
+			const thumbnailImages =
+				productDetailsPage.galleryThumbnails.getByRole('img');
+
+			await expect(thumbnailImages).toHaveCount(2);
+			await expect(
+				thumbnailImages.and(page.getByRole('img', {name: 'White'}))
+			).toBeVisible();
+			await expect(
+				thumbnailImages.and(page.getByRole('img', {name: 'Blue'}))
+			).toBeVisible();
+		});
+
+		await test.step('The main image of an option value without a gallery image falls back to the first gallery image', async () => {
+			await assertMainImageFollowsOption([
+				['12', 'White'],
+				['24', 'Blue'],
+				['6', 'White'],
+			]);
+		});
+
+		await test.step('The main image follows the selected option when every image is in the gallery', async () => {
+			await page.goto(`/web/${site.name}/p/${productName}`);
+
+			await expect(
+				productDetailsPage.galleryThumbnails.getByRole('img')
+			).toHaveCount(3);
+
+			await assertMainImageFollowsOption([
+				['12', 'White'],
+				['24', 'Blue'],
+				['6', 'Black'],
+			]);
+		});
+	}
+);
+
+test(
+	'The Image Gallery fragment follows the option selected in the Option Selector fragment',
+	{tag: ['@COMMERCE-12118', '@LPD-108799']},
+	async ({
+		apiHelpers,
+		displayPageTemplatesPage,
+		page,
+		pageEditorPage,
+		productDetailsPage,
+		site,
+	}) => {
+		await apiHelpers.headlessCommerceAdminChannel.postChannel({
+			siteGroupId: site.id,
+		});
+
+		const productName = await postProductWithOptionImages(apiHelpers, true);
+
+		await deployProductFragmentsOnDefaultDPT(apiHelpers, {
+			displayPageTemplatesPage,
+			fragmentNames: ['Image Gallery', 'Option Selector'],
+			pageEditorPage,
+			site,
+		});
+
+		await page.goto(`/web/${site.name}/p/${productName}`);
+
+		const optionSelector =
+			productDetailsPage.optionSelector('Package Quantity');
+
+		for (const [optionValue, imageTitle] of [
+			['12', 'White'],
+			['24', 'Blue'],
+			['6', 'Black'],
+		]) {
+			await optionSelector.selectOption(optionValue);
+
+			await expect(
+				productDetailsPage.galleryMainImage.getByRole('img')
+			).toHaveAccessibleName(imageTitle);
+		}
+	}
+);
+
+test(
+	'The Product Details widget renders the product with the selected widget template',
+	{tag: ['@COMMERCE-6659', '@LPD-108799']},
+	async ({apiHelpers, page, site, templatesPage}) => {
+		await apiHelpers.headlessCommerceAdminChannel.postChannel({
+			siteGroupId: site.id,
+		});
+
+		const catalog =
+			await apiHelpers.headlessCommerceAdminCatalog.postCatalog();
+
+		const product =
+			await apiHelpers.headlessCommerceAdminCatalog.postProduct({
+				catalogId: catalog.id,
+				name: {en_US: getRandomString()},
+			});
+
+		await templatesPage.gotoWidgetTemplates(site.friendlyUrlPath);
+
+		const productDetailsWidgetTemplateName = getRandomString();
+
+		await templatesPage.createWidgetTemplate(
+			productDetailsWidgetTemplateName,
+			'Product Details Template'
+		);
+		await templatesPage.editTemplate(productDetailsWidgetTemplateName);
+		await templatesPage.importInformationTemplate(
+			__dirname,
+			'product_details_template.ftl'
+		);
+
+		const productDetailsWidgetTemplateKey =
+			await templatesPage.getTemplateKey();
+
+		await templatesPage.saveTemplate(productDetailsWidgetTemplateName);
+
+		await apiHelpers.headlessDelivery.createSitePage({
+			pageDefinition: getPageDefinition([
+				getWidgetDefinition({
+					id: getRandomString(),
+					widgetConfig: {
+						displayStyle: `ddmTemplate_${productDetailsWidgetTemplateKey}`,
+						displayStyleGroupId: String(site.id),
+						selectionStyle: 'adt',
+					},
+					widgetName:
+						'com_liferay_commerce_product_content_web_internal_portlet_CPContentPortlet',
+				}),
+			]),
+			siteId: site.id,
+			title: getRandomString(),
+		});
+
+		await page.goto(`/web/${site.name}/p/${product.name.en_US}`);
+
+		await expect(
+			page.getByText(`Product Details ${product.name.en_US}`)
+		).toBeVisible();
+		await expect(
+			page.getByRole('heading', {name: product.name.en_US})
+		).toBeHidden();
+	}
+);
+
+test(
+	'The Availability fragment of a multiple SKUs product does not inherit the label of the product rendered before it',
+	{tag: ['@COMMERCE-11553', '@LPD-108799']},
+	async ({
+		apiHelpers,
+		displayPageTemplatesPage,
+		page,
+		pageEditorPage,
+		productDetailsPage,
+		site,
+	}) => {
+		const {product1, product2} =
+			await test.step('Create a product without stock and a multiple SKUs product without a SKU for the default option value', async () => {
+				await apiHelpers.headlessCommerceAdminChannel.postChannel({
+					siteGroupId: site.id,
+				});
+
+				const catalog =
+					await apiHelpers.headlessCommerceAdminCatalog.postCatalog();
+
+				const productConfiguration = {
+					allowBackOrder: false,
+					displayAvailability: true,
+				};
+
+				const product1 =
+					await apiHelpers.headlessCommerceAdminCatalog.postProduct({
+						catalogId: catalog.id,
+						name: {en_US: getRandomString()},
+						productConfiguration,
+					});
+
+				const productOptions = await buildProductOptions(apiHelpers, [
+					{
+						fieldType: 'select',
+						name: 'Size',
+						skuContributor: true,
+						values: [
+							{key: 'value1', name: 'Value 1'},
+							{key: 'value2', name: 'Value 2'},
+						],
+					},
+				]);
+
+				const product2 =
+					await apiHelpers.headlessCommerceAdminCatalog.postProduct({
+						catalogId: catalog.id,
+						name: {en_US: getRandomString()},
+						productConfiguration,
+						productOptions,
+						skus: [
+							{
+								cost: 0,
+								price: 10,
+								published: true,
+								purchasable: true,
+								sku: `SKU-${getRandomInt()}`,
+								skuOptions: [
+									{
+										key: productOptions[0].key,
+										value: 'value2',
+									},
+								],
+							},
+						],
+					});
+
+				return {product1, product2};
+			});
+
+		await test.step('Relate the multiple SKUs product to the product without stock', async () => {
+			await apiHelpers.headlessCommerceAdminCatalog.postProductRelatedProduct(
+				product1.productId,
+				{productId: product2.productId}
+			);
+		});
+
+		await test.step('Add the Availability fragment and a collection of related products with the Availability fragment to the default product display page template', async () => {
+			await deployProductFragmentsOnDefaultDPT(apiHelpers, {
+				displayPageTemplatesPage,
+				fragmentNames: ['Availability'],
+				onFragmentsAdded: async () => {
+					await pageEditorPage.addFragment(
+						'Content Display',
+						'Collection Display'
+					);
+
+					await pageEditorPage.selectFragment(
+						await pageEditorPage.getFragmentId('Collection Display')
+					);
+
+					await pageEditorPage.chooseCollectionDisplayCollection(
+						'Related Items Collection Providers',
+						'Cross-Sell'
+					);
+
+					await pageEditorPage.waitForChangesSaved();
+
+					await pageEditorPage.addFragment(
+						'Product',
+						'Availability',
+						page
+							.locator('.page-editor__collection-item.empty')
+							.first()
+					);
+				},
+				pageEditorPage,
+				site,
+			});
+		});
+
+		await test.step('The related multiple SKUs product does not show the availability label of the product without stock', async () => {
+			await page.goto(`/web/${site.name}/p/${product1.name.en_US}`);
+
+			await expect(
+				productDetailsPage.availabilityLabel.first()
+			).toHaveText('Unavailable');
+
+			const relatedProductAvailabilityLabel = page
+				.locator('.lfr-layout-structure-item-collection')
+				.locator(productDetailsPage.availabilityLabel);
+
+			await expect(relatedProductAvailabilityLabel).toHaveText('');
+			await expect(relatedProductAvailabilityLabel).toBeHidden();
 		});
 	}
 );

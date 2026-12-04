@@ -1,35 +1,6 @@
 definition {
 
 	@summary = "Default summary"
-	macro addIncomingQuantity(quantity = null, expectedDeliveryDate = null, destination = null) {
-		Variables.assertDefined(parameterList = "${expectedDeliveryDate},${quantity}");
-
-		Click(locator1 = "Button#PLUS");
-
-		SelectFrame.selectFrameNoLoading(locator1 = "IFrame#MODAL_BODY");
-
-		Type(
-			key_fieldLabel = "Quantity",
-			locator1 = "CommerceOrders#ORDER_ITEM_QUANTITY_INPUT",
-			value1 = ${quantity});
-
-		if (isSet(destination)) {
-			Select(
-				key_selectFieldLabel = "Destination",
-				locator1 = "CommerceEntry#ANY_SELECT",
-				value1 = ${destination});
-		}
-
-		Click(locator1 = "CommerceEntry#INVENTORY_EXPECTED_INCOMING_DELIVERY_DATE");
-
-		Type(
-			locator1 = "CommerceEntry#INVENTORY_EXPECTED_INCOMING_DELIVERY_DATE",
-			value1 = ${expectedDeliveryDate});
-
-		Button.clickSubmitButton();
-	}
-
-	@summary = "Default summary"
 	macro addInventoryByWarehouse(quantity = null, warehouseName = null,) {
 		Click(locator1 = "Button#PLUS");
 

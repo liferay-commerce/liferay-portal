@@ -136,11 +136,6 @@
 	<td></td>
 </tr>
 <tr>
-	<td>FS_PRODUCT_DETAIL_INCOMING_DATE_QUANTITY</td>
-	<td>//p[contains(.,"Incoming Date/Quantity: ${key_incomingDate} - ${key_incomingQuantity} Items")]</td>
-	<td></td>
-</tr>
-<tr>
 	<td>FS_PRODUCT_OPTION</td>
 	<td>//div[contains(@class,'dropdown-menu')]/ul//li/button[(normalize-space(text())='${key_optionValue}')]</td>
 	<td></td>
@@ -148,16 +143,6 @@
 <tr>
 	<td>FS_PRODUCT_IMAGE</td>
 	<td>//div[@class='product-gallery']//source[contains(@srcset,'${key_fsProductImage}')]/..//img</td>
-	<td></td>
-</tr>
-<tr>
-	<td>FS_PRODUCT_MAIN_IMAGE</td>
-	<td>//div[@class='card main-image']//source[contains(@srcset,'${key_fsProductImage}')]/..//img</td>
-	<td></td>
-</tr>
-<tr>
-	<td>FS_PRODUCT_THUMBNAIL_IMAGE</td>
-	<td>//div[@class='gallery-thumbnails']//source[contains(@srcset,'${key_fsProductImage}')]/..//img</td>
 	<td></td>
 </tr>
 <tr>
@@ -231,33 +216,13 @@
 	<td></td>
 </tr>
 <tr>
-	<td>PRODUCT_DETAILS_OPTION_VALUE</td>
-	<td>//div/label[text()='${key_optionName}']/..//select/option[@value][text()='${key_optionValue}']</td>
-	<td></td>
-</tr>
-<tr>
 	<td>PRODUCT_DETAILS_OPTION_VALUE_POSITION</td>
 	<td>//div/label[text()='${key_optionName}']/..//select/option[@value][${key_index}][text()='${key_optionValue}']</td>
 	<td></td>
 </tr>
 <tr>
-	<td>PRODUCT_DETAILS_QUANTITY_SELECTOR</td>
-	<td>//h2[text()='${key_productName}']/../..//input[contains(@class,'quantity-selector')]</td>
-	<td></td>
-</tr>
-<tr>
-	<td>PRODUCT_DETAILS_QUANTITY_SELECTOR_HAS_ERROR</td>
-	<td>//h2[text()='${key_productName}']/../..//div[contains(@class,'has-error')]/input[contains(@class,'quantity-selector')]</td>
-	<td></td>
-</tr>
-<tr>
 	<td>PRODUCT_DETAILS_PRICE_VALUE_INACTIVE</td>
 	<td>//p[@title='${key_productName}']/following-sibling::p//span[contains(@class, 'price-value price-value-inactive')]</td>
-	<td></td>
-</tr>
-<tr>
-	<td>PRODUCT_DETAILS_QUANTITY_OPTION</td>
-	<td>//header//h2[text()='${key_productName}']//..//following-sibling::div[6]//option[@value='${key_optionValue}']</td>
 	<td></td>
 </tr>
 <tr>
