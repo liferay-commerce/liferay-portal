@@ -43,6 +43,7 @@ import com.liferay.expando.kernel.model.ExpandoTable;
 import com.liferay.expando.kernel.service.ExpandoColumnLocalService;
 import com.liferay.expando.kernel.service.ExpandoTableLocalService;
 import com.liferay.headless.commerce.admin.order.client.dto.v1_0.BillingAddress;
+import com.liferay.headless.commerce.admin.order.client.dto.v1_0.Creator;
 import com.liferay.headless.commerce.admin.order.client.dto.v1_0.Order;
 import com.liferay.headless.commerce.admin.order.client.dto.v1_0.OrderItem;
 import com.liferay.headless.commerce.admin.order.client.dto.v1_0.ShippingAddress;
@@ -377,6 +378,7 @@ public class OrderResourceTest extends BaseOrderResourceTestCase {
 		super.testPostOrder();
 
 		_testPostOrderWithBillingAddressAndShippingAddress();
+		_testPostOrderWithCreator();
 		_testPostOrderWithDateCustomField();
 		_testPostOrderWithInvalidCommerceAddressIds();
 		_testPostOrderWithMoreExternalReferenceCodes();
@@ -903,17 +905,16 @@ public class OrderResourceTest extends BaseOrderResourceTestCase {
 	private void _testPatchOrderWithInvalidCommerceAddressIds()
 		throws Exception {
 
-		CommerceAddress commerceAddress1 = _addInvalidCommerceAddress();
-
 		OrderResource orderResource = _getOrderResource();
 
+		CommerceAddress address1 = _addInvalidCommerceAddress();
 		Order postOrder = orderResource.postOrder(randomOrder());
 
 		_assertProblemException(
 			"NOT_FOUND",
 			new Order() {
 				{
-					billingAddressId = commerceAddress1.getCommerceAddressId();
+					billingAddressId = address1.getCommerceAddressId();
 				}
 			},
 			patchOrder -> orderResource.patchOrder(
@@ -923,7 +924,7 @@ public class OrderResourceTest extends BaseOrderResourceTestCase {
 			new Order() {
 				{
 					billingAddressExternalReferenceCode =
-						commerceAddress1.getExternalReferenceCode();
+						address1.getExternalReferenceCode();
 				}
 			},
 			patchOrder -> orderResource.patchOrder(
@@ -932,7 +933,7 @@ public class OrderResourceTest extends BaseOrderResourceTestCase {
 			"NOT_FOUND",
 			new Order() {
 				{
-					shippingAddressId = commerceAddress1.getCommerceAddressId();
+					shippingAddressId = address1.getCommerceAddressId();
 				}
 			},
 			patchOrder -> orderResource.patchOrder(
@@ -942,7 +943,7 @@ public class OrderResourceTest extends BaseOrderResourceTestCase {
 			new Order() {
 				{
 					shippingAddressExternalReferenceCode =
-						commerceAddress1.getExternalReferenceCode();
+						address1.getExternalReferenceCode();
 				}
 			},
 			patchOrder -> orderResource.patchOrder(
@@ -962,7 +963,7 @@ public class OrderResourceTest extends BaseOrderResourceTestCase {
 								quantity = BigDecimal.valueOf(
 									RandomTestUtil.randomInt(1, 10));
 								shippingAddressId =
-									commerceAddress1.getCommerceAddressId();
+									address1.getCommerceAddressId();
 								skuId = cpInstance.getCPInstanceId();
 							}
 						}
@@ -981,7 +982,7 @@ public class OrderResourceTest extends BaseOrderResourceTestCase {
 								quantity = BigDecimal.valueOf(
 									RandomTestUtil.randomInt(1, 10));
 								shippingAddressExternalReferenceCode =
-									commerceAddress1.getExternalReferenceCode();
+									address1.getExternalReferenceCode();
 								skuId = cpInstance.getCPInstanceId();
 							}
 						}
@@ -991,19 +992,19 @@ public class OrderResourceTest extends BaseOrderResourceTestCase {
 			patchOrder -> orderResource.patchOrder(
 				postOrder.getId(), patchOrder));
 
-		CommerceAddress commerceAddress2 = _addCommerceAddress(
+		CommerceAddress address2 = _addCommerceAddress(
 			_accountEntry.getAccountEntryId());
 
 		Order patchOrder = orderResource.patchOrder(
 			postOrder.getId(),
 			new Order() {
 				{
-					shippingAddressId = commerceAddress2.getCommerceAddressId();
+					shippingAddressId = address2.getCommerceAddressId();
 				}
 			});
 
 		Assert.assertEquals(
-			Long.valueOf(commerceAddress2.getCommerceAddressId()),
+			Long.valueOf(address2.getCommerceAddressId()),
 			patchOrder.getShippingAddressId());
 
 		orderResource.patchOrder(
@@ -1016,7 +1017,7 @@ public class OrderResourceTest extends BaseOrderResourceTestCase {
 								quantity = BigDecimal.valueOf(
 									RandomTestUtil.randomInt(1, 10));
 								shippingAddressId =
-									commerceAddress2.getCommerceAddressId();
+									address2.getCommerceAddressId();
 								skuId = cpInstance.getCPInstanceId();
 							}
 						}
@@ -1025,7 +1026,7 @@ public class OrderResourceTest extends BaseOrderResourceTestCase {
 			});
 
 		_assertOrderItemShippingAddressId(
-			postOrder.getId(), commerceAddress2.getCommerceAddressId());
+			postOrder.getId(), address2.getCommerceAddressId());
 	}
 
 	private void _testPatchOrderWithManageCommerceOrderPaymentPermissions()
@@ -1237,6 +1238,35 @@ public class OrderResourceTest extends BaseOrderResourceTestCase {
 				CommerceOrder.class.getName(), postOrder.getId()));
 	}
 
+	private void _testPostOrderWithCreator() throws Exception {
+		User user = UserTestUtil.addUser(testCompany, _PASSWORD);
+
+		Role role = _roleLocalService.getRole(
+			testCompany.getCompanyId(), RoleConstants.ADMINISTRATOR);
+
+		_roleLocalService.addUserRole(user.getUserId(), role.getRoleId());
+
+		OrderResource orderResource = OrderResource.builder(
+		).authentication(
+			user.getEmailAddress(), _PASSWORD
+		).endpoint(
+			testCompany.getVirtualHostname(),
+			PortalUtil.getPortalServerPort(false), "http"
+		).locale(
+			LocaleUtil.getDefault()
+		).parameters(
+			"nestedFields", "creator"
+		).build();
+
+		Order postOrder = orderResource.postOrder(randomOrder());
+
+		Creator creator = postOrder.getCreator();
+
+		Assert.assertEquals(
+			user.getExternalReferenceCode(),
+			creator.getExternalReferenceCode());
+	}
+
 	private void _testPostOrderWithDateCustomField() throws Exception {
 		User adminUser = UserTestUtil.getAdminUser(testGroup.getCompanyId());
 
@@ -1281,51 +1311,51 @@ public class OrderResourceTest extends BaseOrderResourceTestCase {
 	private void _testPostOrderWithInvalidCommerceAddressIds()
 		throws Exception {
 
-		CommerceAddress commerceAddress1 = _addInvalidCommerceAddress();
 		OrderResource orderResource = _getOrderResource();
-		Order order = randomOrder();
 
-		order.setBillingAddressId(commerceAddress1.getCommerceAddressId());
+		Order order = randomOrder();
+		CommerceAddress address = _addInvalidCommerceAddress();
+
+		order.setBillingAddressId(address.getCommerceAddressId());
 
 		_assertProblemException("NOT_FOUND", order, orderResource::postOrder);
 
 		order = randomOrder();
 
 		order.setBillingAddressExternalReferenceCode(
-			commerceAddress1.getExternalReferenceCode());
+			address.getExternalReferenceCode());
 		order.setBillingAddressId(0L);
 
 		_assertProblemException("NOT_FOUND", order, orderResource::postOrder);
 
 		order = randomOrder();
 
-		order.setShippingAddressId(commerceAddress1.getCommerceAddressId());
+		order.setShippingAddressId(address.getCommerceAddressId());
 
 		_assertProblemException("NOT_FOUND", order, orderResource::postOrder);
 
 		order = randomOrder();
 
 		order.setShippingAddressExternalReferenceCode(
-			commerceAddress1.getExternalReferenceCode());
+			address.getExternalReferenceCode());
 		order.setShippingAddressId(0L);
 
 		_assertProblemException("NOT_FOUND", order, orderResource::postOrder);
 
-		CommerceAddress commerceAddress2 = _addCommerceAddress(
-			_accountEntry.getAccountEntryId());
+		address = _addCommerceAddress(_accountEntry.getAccountEntryId());
 
 		order = randomOrder();
 
-		order.setBillingAddressId(commerceAddress2.getCommerceAddressId());
-		order.setShippingAddressId(commerceAddress2.getCommerceAddressId());
+		order.setBillingAddressId(address.getCommerceAddressId());
+		order.setShippingAddressId(address.getCommerceAddressId());
 
 		Order postOrder = orderResource.postOrder(order);
 
 		Assert.assertEquals(
-			Long.valueOf(commerceAddress2.getCommerceAddressId()),
+			Long.valueOf(address.getCommerceAddressId()),
 			postOrder.getBillingAddressId());
 		Assert.assertEquals(
-			Long.valueOf(commerceAddress2.getCommerceAddressId()),
+			Long.valueOf(address.getCommerceAddressId()),
 			postOrder.getShippingAddressId());
 	}
 
