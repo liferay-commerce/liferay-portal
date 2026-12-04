@@ -5,8 +5,6 @@
 
 package com.liferay.headless.commerce.delivery.catalog.internal.resource.v1_0;
 
-import com.liferay.account.exception.NoSuchEntryException;
-import com.liferay.account.model.AccountEntry;
 import com.liferay.account.service.AccountEntryLocalService;
 import com.liferay.account.service.AccountEntryService;
 import com.liferay.commerce.context.CommerceContext;
@@ -137,21 +135,20 @@ public class SkuResourceImpl extends BaseSkuResourceImpl {
 		CommerceChannel commerceChannel =
 			_commerceChannelLocalService.getCommerceChannel(channelId);
 
+		accountId = AccountUtil.getAccountId(
+			contextCompany.getCompanyId(), commerceChannel.getGroupId(),
+			contextUser.getUserId(), _accountEntryLocalService,
+			_accountEntryService, accountId, _commerceAccountHelper, null);
+
 		CommerceContext commerceContext = _getCommerceContext(
 			accountId, commerceChannel, currencyCode);
 
-		AccountEntry accountEntry = commerceContext.getAccountEntry();
-
 		_commerceProductViewPermission.check(
-			PermissionCheckerFactoryUtil.create(contextUser),
-			accountEntry.getAccountEntryId(), commerceChannel.getGroupId(),
-			cpDefinition.getCPDefinitionId());
+			PermissionCheckerFactoryUtil.create(contextUser), accountId,
+			commerceChannel.getGroupId(), cpDefinition.getCPDefinitionId());
 
-		CPInstance cpInstance = _cpInstanceLocalService.fetchCPInstance(skuId);
-
-		if (cpInstance == null) {
-			throw new NoSuchCPInstanceException();
-		}
+		CPInstance cpInstance = _cpInstanceLocalService.getCProductInstance(
+			cpDefinition.getCProductId(), skuId);
 
 		String defaultUnitOfMeasureKey = _getDefaultUnitOfMeasureKey(
 			cpInstance.getCPInstanceId());
@@ -260,15 +257,17 @@ public class SkuResourceImpl extends BaseSkuResourceImpl {
 		CommerceChannel commerceChannel =
 			_commerceChannelLocalService.getCommerceChannel(channelId);
 
+		accountId = AccountUtil.getAccountId(
+			contextCompany.getCompanyId(), commerceChannel.getGroupId(),
+			contextUser.getUserId(), _accountEntryLocalService,
+			_accountEntryService, accountId, _commerceAccountHelper, null);
+
 		CommerceContext commerceContext = _getCommerceContext(
 			accountId, commerceChannel, currencyCode);
 
-		AccountEntry accountEntry = commerceContext.getAccountEntry();
-
 		_commerceProductViewPermission.check(
-			PermissionCheckerFactoryUtil.create(contextUser),
-			accountEntry.getAccountEntryId(), commerceChannel.getGroupId(),
-			cpDefinition.getCPDefinitionId());
+			PermissionCheckerFactoryUtil.create(contextUser), accountId,
+			commerceChannel.getGroupId(), cpDefinition.getCPDefinitionId());
 
 		JSONArray skuOptionJSONArray = JSONUtil.toJSONArray(
 			skuOptions,
@@ -302,47 +301,9 @@ public class SkuResourceImpl extends BaseSkuResourceImpl {
 			String currencyCode)
 		throws Exception {
 
-		if ((accountId != null) && (accountId > 0)) {
-			AccountEntry accountEntry = _accountEntryService.fetchAccountEntry(
-				accountId);
-
-			if (accountEntry != null) {
-				return _commerceContextFactory.create(
-					accountEntry.getAccountEntryId(),
-					commerceChannel.getGroupId(), currencyCode, 0,
-					contextCompany.getCompanyId());
-			}
-		}
-
-		int countUserCommerceAccounts =
-			_commerceAccountHelper.countUserCommerceAccounts(
-				contextUser.getUserId(), commerceChannel.getGroupId());
-
-		if (countUserCommerceAccounts > 1) {
-			if (accountId == null) {
-				throw new NoSuchEntryException();
-			}
-
-			return _commerceContextFactory.create(
-				accountId, commerceChannel.getGroupId(), currencyCode, 0,
-				contextCompany.getCompanyId());
-		}
-
-		long[] commerceAccountIds =
-			_commerceAccountHelper.getUserCommerceAccountIds(
-				contextUser.getUserId(), commerceChannel.getGroupId());
-
-		if (commerceAccountIds.length == 0) {
-			AccountEntry accountEntry =
-				_accountEntryLocalService.getGuestAccountEntry(
-					contextCompany.getCompanyId());
-
-			commerceAccountIds = new long[] {accountEntry.getAccountEntryId()};
-		}
-
 		return _commerceContextFactory.create(
-			commerceAccountIds[0], commerceChannel.getGroupId(), currencyCode,
-			0, contextCompany.getCompanyId());
+			accountId, commerceChannel.getGroupId(), currencyCode, 0,
+			contextCompany.getCompanyId());
 	}
 
 	private BigDecimal _getDefaultQuantity(
@@ -382,8 +343,10 @@ public class SkuResourceImpl extends BaseSkuResourceImpl {
 			CPDefinition cpDefinition, String currencyCode)
 		throws Exception {
 
-		CommerceChannel commerceChannel =
-			_commerceChannelLocalService.getCommerceChannel(channelId);
+		CommerceContext commerceContext = _getCommerceContext(
+			accountId,
+			_commerceChannelLocalService.getCommerceChannel(channelId),
+			currencyCode);
 
 		return transform(
 			cpInstances,
@@ -393,9 +356,8 @@ public class SkuResourceImpl extends BaseSkuResourceImpl {
 
 				return _skuDTOConverter.toDTO(
 					new SkuDTOConverterContext(
-						_getCommerceContext(
-							accountId, commerceChannel, currencyCode),
-						contextCompany.getCompanyId(), cpDefinition,
+						commerceContext, contextCompany.getCompanyId(),
+						cpDefinition,
 						contextAcceptLanguage.getPreferredLocale(),
 						_getDefaultQuantity(
 							cpInstance, defaultUnitOfMeasureKey),
