@@ -385,6 +385,23 @@ public class SkuResourceTest extends BaseSkuResourceTestCase {
 			cpInstanceOptionValueRels.size());
 	}
 
+	private void _assertPatchSkuWithBlankExternalReferenceCode(
+			String blankExternalReferenceCode, Sku sku)
+		throws Exception {
+
+		Sku patchSku = skuResource.patchSku(
+			sku.getId(),
+			new Sku() {
+				{
+					externalReferenceCode = blankExternalReferenceCode;
+				}
+			});
+
+		Assert.assertEquals(
+			sku.getExternalReferenceCode(),
+			patchSku.getExternalReferenceCode());
+	}
+
 	private void _assertSkuUnitOfMeasures(Sku expectedSku, Sku sku) {
 		SkuUnitOfMeasure[] expectedSkuUnitOfMeasures =
 			expectedSku.getSkuUnitOfMeasures();
@@ -556,6 +573,9 @@ public class SkuResourceTest extends BaseSkuResourceTestCase {
 
 	private void _testPatchSkuExternalReferenceCode() throws Exception {
 		Sku sku = testPatchSku_addSku();
+
+		_assertPatchSkuWithBlankExternalReferenceCode(" ", sku);
+		_assertPatchSkuWithBlankExternalReferenceCode("", sku);
 
 		Sku randomSku = new Sku() {
 			{
