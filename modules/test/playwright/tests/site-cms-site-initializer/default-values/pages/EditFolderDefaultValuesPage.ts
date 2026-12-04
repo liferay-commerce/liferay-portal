@@ -9,12 +9,14 @@ import {AssetsPage} from '../../main/pages/AssetsPage';
 import {FolderPage} from '../../main/pages/FolderPage';
 
 export class EditFolderDefaultValuesPage {
+	readonly applyModal: Locator;
 	readonly assetsPage: AssetsPage;
 	readonly backButton: Locator;
 	readonly contentDescriptionEditor: Locator;
 	readonly contentTitleInput: Locator;
 	readonly descriptionInput: Locator;
 	readonly folderPage: FolderPage;
+	readonly folderSummary: Locator;
 	readonly languagePicker: Locator;
 	readonly nameInput: Locator;
 	readonly page: Page;
@@ -24,6 +26,7 @@ export class EditFolderDefaultValuesPage {
 	readonly verticalNav: Locator;
 
 	constructor(page: Page) {
+		this.applyModal = page.getByRole('dialog');
 		this.assetsPage = new AssetsPage(page);
 		this.backButton = page.getByRole('button', {exact: true, name: 'Back'});
 		this.contentDescriptionEditor = page.getByRole('textbox', {
@@ -35,6 +38,9 @@ export class EditFolderDefaultValuesPage {
 		});
 		this.descriptionInput = page.getByLabel('Description', {exact: true});
 		this.folderPage = new FolderPage(page);
+		this.folderSummary = page.locator('section', {
+			has: page.getByRole('heading', {name: 'Inside This Folder'}),
+		});
 		this.languagePicker = page.getByRole('combobox');
 		this.nameInput = page.getByRole('textbox', {name: /^Name/});
 		this.page = page;
@@ -52,8 +58,36 @@ export class EditFolderDefaultValuesPage {
 		});
 	}
 
+	async applyToItems({overrideAll}: {overrideAll: boolean}) {
+		await this.openApplyModal();
+
+		if (overrideAll) {
+			await this.applyModal
+				.getByLabel('All values, including overridden ones')
+				.check();
+		}
+
+		await this.applyModal
+			.getByRole('button', {name: /^Apply to \d+ Items?$/})
+			.click();
+	}
+
 	editFolderHeading(folderTitle: string) {
 		return this.page.getByRole('heading', {name: `Edit ${folderTitle}`});
+	}
+
+	async openApplyModal() {
+		await expect(async () => {
+			await this.page
+				.getByRole('button', {exact: true, name: 'More Options'})
+				.click({timeout: 2000});
+
+			await this.page
+				.getByRole('menuitem', {name: 'Save and Apply to Items'})
+				.click({timeout: 2000});
+
+			await this.applyModal.waitFor({timeout: 2000});
+		}).toPass({timeout: 10000});
 	}
 
 	async goto(

@@ -9,6 +9,7 @@ import userEvent from '@testing-library/user-event';
 import {openToast} from 'frontend-js-components-web';
 import React from 'react';
 
+import ApiHelper from '../../../../../src/main/resources/META-INF/resources/js/common/services/ApiHelper';
 import CMSDefaultValueService from '../../../../../src/main/resources/META-INF/resources/js/common/services/CMSDefaultValueService';
 import FolderService from '../../../../../src/main/resources/META-INF/resources/js/common/services/FolderService';
 import EditFolderDefaultValues from '../../../../../src/main/resources/META-INF/resources/js/main_view/folders/default_values/EditFolderDefaultValues';
@@ -29,6 +30,7 @@ const mockFolder = {
 describe('EditFolderDefaultValues', () => {
 	let addOrUpdateObjectEntrySpy: jest.SpyInstance;
 	let getFolderSpy: jest.SpyInstance;
+	let postSpy: jest.SpyInstance;
 	let updateFolderSpy: jest.SpyInstance;
 
 	beforeEach(() => {
@@ -39,6 +41,10 @@ describe('EditFolderDefaultValues', () => {
 		getFolderSpy = jest
 			.spyOn(FolderService, 'getFolder')
 			.mockResolvedValue(mockFolder);
+
+		postSpy = jest
+			.spyOn(ApiHelper, 'post')
+			.mockResolvedValue({data: {} as any, error: null});
 
 		updateFolderSpy = jest
 			.spyOn(FolderService, 'updateFolder')
@@ -51,8 +57,20 @@ describe('EditFolderDefaultValues', () => {
 	afterEach(() => {
 		addOrUpdateObjectEntrySpy.mockRestore();
 		getFolderSpy.mockRestore();
+		postSpy.mockRestore();
 		updateFolderSpy.mockRestore();
 	});
+
+	const openApplyModal = async () => {
+		await userEvent.click(
+			screen.getByRole('button', {name: 'more-options'})
+		);
+		await userEvent.click(
+			await screen.findByRole('menuitem', {
+				name: 'save-and-apply-to-items',
+			})
+		);
+	};
 
 	const renderComponent = async (
 		skipFirstRender = false,
@@ -62,6 +80,7 @@ describe('EditFolderDefaultValues', () => {
 			<EditFolderDefaultValues
 				backURL="/back"
 				defaultValues={{
+					entriesCount: 5,
 					externalReferenceCode: 'defaultValuesERC',
 					folderExternalReferenceCode: 'folderERC',
 					groupId: 20121,
@@ -73,6 +92,7 @@ describe('EditFolderDefaultValues', () => {
 							value: {en_US: 'Title'},
 						},
 					],
+					subfoldersCount: 2,
 				}}
 				folderId={String(mockFolder.id)}
 				navigation={navigation}
@@ -120,6 +140,21 @@ describe('EditFolderDefaultValues', () => {
 			expect(combobox).toHaveValue(mockFolder.scopeKey);
 		});
 		expect(combobox).toHaveAttribute('aria-readonly', 'true');
+	});
+
+	it('shows the subfolders and entries inside the folder', async () => {
+		await renderComponent();
+
+		const summary = screen
+			.getByText('inside-this-folder')
+			.closest('section') as HTMLElement;
+
+		expect(
+			within(summary).getByText('subfolders').nextElementSibling
+		).toHaveTextContent('2');
+		expect(
+			within(summary).getByText('entries').nextElementSibling
+		).toHaveTextContent('5');
 	});
 
 	it('lists the unsaved changes', async () => {
@@ -304,6 +339,67 @@ describe('EditFolderDefaultValues', () => {
 		await waitFor(() => {
 			expect(openToast).toHaveBeenCalledWith({
 				message: 'Save failed!',
+				type: 'danger',
+			});
+		});
+
+		expect(mockNavigate).not.toHaveBeenCalled();
+	});
+
+	it('applies the default values to the items after saving', async () => {
+		await renderComponent(false, 'default-values');
+
+		await userEvent.type(screen.getByLabelText('title'), '!');
+
+		await openApplyModal();
+		await userEvent.click(
+			await screen.findByLabelText(
+				'all-values,-including-overridden-ones'
+			)
+		);
+		await userEvent.click(
+			screen.getByRole('button', {name: 'apply-to-x-items'})
+		);
+
+		await waitFor(() => {
+			expect(postSpy).toHaveBeenCalledWith('/o/bulk/v1.0/bulk-action', {
+				bulkActionItems: [
+					{
+						classExternalReferenceCode: 'folderERC',
+						className: 'com.liferay.object.model.ObjectEntryFolder',
+						classPK: 123,
+						name: mockFolder.title,
+					},
+				],
+				overrideAll: true,
+				previousDefaultValues: JSON.stringify([
+					{name: 'title', type: 'Text', value: {en_US: 'Title'}},
+				]),
+				type: 'ApplyDefaultValuesObjectBulkSelectionAction',
+			});
+		});
+
+		expect(addOrUpdateObjectEntrySpy).toHaveBeenCalled();
+		expect(mockNavigate).toHaveBeenCalledWith('/back');
+		expect(openToast).toHaveBeenCalledWith({
+			message: 'applying-the-default-values-to-the-items-inside-x',
+			type: 'info',
+		});
+	});
+
+	it('stays on the page when the default values cannot be applied', async () => {
+		postSpy.mockResolvedValue({data: null, error: 'Apply failed!'});
+
+		await renderComponent();
+
+		await openApplyModal();
+		await userEvent.click(
+			await screen.findByRole('button', {name: 'apply-to-x-items'})
+		);
+
+		await waitFor(() => {
+			expect(openToast).toHaveBeenCalledWith({
+				message: 'Apply failed!',
 				type: 'danger',
 			});
 		});
