@@ -583,6 +583,16 @@ public class CPDefinitionOptionRelLocalServiceWrapper
 	}
 
 	@Override
+	public CPDefinitionOptionRel getCProductCPDefinitionOptionRel(
+			long cProductId, long cpDefinitionOptionRelId)
+		throws com.liferay.portal.kernel.exception.PortalException {
+
+		return _cpDefinitionOptionRelLocalService.
+			getCProductCPDefinitionOptionRel(
+				cProductId, cpDefinitionOptionRelId);
+	}
+
+	@Override
 	public com.liferay.portal.kernel.dao.orm.ExportActionableDynamicQuery
 		getExportActionableDynamicQuery(
 			com.liferay.exportimport.kernel.lar.PortletDataContext
@@ -792,4 +802,4 @@ public class CPDefinitionOptionRelLocalServiceWrapper
 		_cpDefinitionOptionRelLocalService;
 
 }
-// LIFERAY-SERVICE-BUILDER-HASH:-1557164404
+// LIFERAY-SERVICE-BUILDER-HASH:1579551128

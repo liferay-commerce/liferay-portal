@@ -417,6 +417,10 @@ public interface CPInstanceLocalService
 	public int getCPInstancesCount(String cpInstanceUuid);
 
 	@Transactional(propagation = Propagation.SUPPORTS, readOnly = true)
+	public CPInstance getCProductInstance(long cProductId, long cpInstanceId)
+		throws PortalException;
+
+	@Transactional(propagation = Propagation.SUPPORTS, readOnly = true)
 	public CPInstance getCProductInstance(
 			long cProductId, String cpInstanceUuid)
 		throws PortalException;
@@ -591,4 +595,4 @@ public interface CPInstanceLocalService
 		throws E;
 
 }
-// LIFERAY-SERVICE-BUILDER-HASH:249422484
+// LIFERAY-SERVICE-BUILDER-HASH:1034397368
