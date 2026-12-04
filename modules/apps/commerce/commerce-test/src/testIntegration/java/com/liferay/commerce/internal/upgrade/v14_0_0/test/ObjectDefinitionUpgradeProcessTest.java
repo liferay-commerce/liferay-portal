@@ -13,6 +13,7 @@ import com.liferay.commerce.product.model.CPDefinition;
 import com.liferay.commerce.product.model.CPDefinitionTable;
 import com.liferay.commerce.product.model.CommerceCatalog;
 import com.liferay.commerce.product.service.CPDefinitionLocalService;
+import com.liferay.commerce.product.service.CPDefinitionLocalServiceUtil;
 import com.liferay.commerce.product.service.CommerceCatalogLocalService;
 import com.liferay.commerce.product.service.CommerceCatalogLocalServiceUtil;
 import com.liferay.object.constants.ObjectDefinitionConstants;
@@ -23,6 +24,8 @@ import com.liferay.object.model.ObjectDefinition;
 import com.liferay.object.model.ObjectEntry;
 import com.liferay.object.model.ObjectField;
 import com.liferay.object.model.ObjectRelationship;
+import com.liferay.object.petra.sql.dsl.DynamicObjectRelationshipMappingTable;
+import com.liferay.object.petra.sql.dsl.DynamicObjectRelationshipMappingTableFactory;
 import com.liferay.object.service.ObjectDefinitionLocalService;
 import com.liferay.object.service.ObjectEntryLocalService;
 import com.liferay.object.service.ObjectFieldLocalService;
@@ -33,12 +36,15 @@ import com.liferay.object.test.util.ObjectDefinitionTestUtil;
 import com.liferay.object.test.util.ObjectRelationshipTestUtil;
 import com.liferay.osgi.service.tracker.collections.map.ServiceTrackerMap;
 import com.liferay.petra.lang.SafeCloseable;
+import com.liferay.petra.sql.dsl.Column;
 import com.liferay.petra.string.StringBundler;
 import com.liferay.portal.configuration.test.util.CompanyConfigurationTemporarySwapper;
 import com.liferay.portal.instance.lifecycle.PortalInstanceLifecycleListener;
 import com.liferay.portal.kernel.cache.MultiVMPool;
 import com.liferay.portal.kernel.change.tracking.CTCollectionThreadLocal;
+import com.liferay.portal.kernel.dao.db.DB;
 import com.liferay.portal.kernel.dao.db.DBInspector;
+import com.liferay.portal.kernel.dao.db.DBManagerUtil;
 import com.liferay.portal.kernel.dao.jdbc.DataAccess;
 import com.liferay.portal.kernel.model.BaseModel;
 import com.liferay.portal.kernel.model.Company;
@@ -132,6 +138,11 @@ public class ObjectDefinitionUpgradeProcessTest {
 							).build());
 
 						return objectFields;
+					}
+
+					if (Objects.equals(method.getName(), "getPersistedModel")) {
+						return CPDefinitionLocalServiceUtil.getCPDefinition(
+							(long)args[0]);
 					}
 
 					return method.invoke(
@@ -261,8 +272,8 @@ public class ObjectDefinitionUpgradeProcessTest {
 			_objectDefinition2, _objectField.getName(),
 			objectEntry.getObjectEntryId());
 
-		_assertManyToManyObjectRelationshipFieldValue(
-			"CPDefinitionId",
+		_assertRowsCount(
+			1, "CPDefinitionId",
 			(long)modelAttributes.get("publishedCPDefinitionId"),
 			_objectRelationship1.getDBTableName());
 
@@ -310,6 +321,43 @@ public class ObjectDefinitionUpgradeProcessTest {
 		_assertUpgrade(modelAttributes, objectEntry);
 	}
 
+	@Test
+	public void testUpgradeWithOrphanRows() throws Exception {
+		Map<String, Object> modelAttributes = _getCPDefinitionModelAttributes();
+
+		ObjectEntry objectEntry = _addObjectEntry(modelAttributes);
+
+		DB db = DBManagerUtil.getDB();
+
+		db.runSQL(
+			StringBundler.concat(
+				"insert into ", _objectDefinition1.getExtensionDBTableName(),
+				" (CPDefinitionId) values (0)"));
+
+		DynamicObjectRelationshipMappingTable
+			dynamicObjectRelationshipMappingTable =
+				DynamicObjectRelationshipMappingTableFactory.create(
+					_objectRelationship1);
+
+		Column<DynamicObjectRelationshipMappingTable, Long> primaryKeyColumn2 =
+			dynamicObjectRelationshipMappingTable.getPrimaryKeyColumn2();
+
+		db.runSQL(
+			StringBundler.concat(
+				"insert into ", _objectRelationship1.getDBTableName(),
+				" (CPDefinitionId, ", primaryKeyColumn2.getName(),
+				") values (0, ", objectEntry.getObjectEntryId(), ")"));
+
+		_runUpgrade();
+
+		_assertUpgrade(modelAttributes, objectEntry);
+
+		_assertRowsCount(
+			0, "CProductId", 0, _objectDefinition1.getExtensionDBTableName());
+		_assertRowsCount(
+			0, "CProductId", 0, _objectRelationship1.getDBTableName());
+	}
+
 	private ObjectEntry _addObjectEntry(Map<String, Object> modelAttributes)
 		throws Exception {
 
@@ -332,8 +380,22 @@ public class ObjectDefinitionUpgradeProcessTest {
 		return objectEntry;
 	}
 
-	private void _assertManyToManyObjectRelationshipFieldValue(
-			String columnName, long primaryKey, String tableName)
+	private void _assertOneToManyObjectRelationshipFieldValue(
+			long expectedValue, ObjectDefinition objectDefinition,
+			String objectFieldName, long primaryKey)
+		throws Exception {
+
+		Map<String, Serializable> values =
+			_objectEntryLocalService.
+				getExtensionDynamicObjectDefinitionTableValues(
+					objectDefinition, primaryKey);
+
+		Assert.assertEquals(expectedValue, values.get(objectFieldName));
+	}
+
+	private void _assertRowsCount(
+			long expectedCount, String columnName, long primaryKey,
+			String tableName)
 		throws Exception {
 
 		try (Connection connection = DataAccess.getConnection()) {
@@ -352,23 +414,11 @@ public class ObjectDefinitionUpgradeProcessTest {
 				try (ResultSet resultSet = preparedStatement.executeQuery()) {
 					Assert.assertTrue(resultSet.next());
 
-					Assert.assertEquals(1L, resultSet.getLong("count"));
+					Assert.assertEquals(
+						expectedCount, resultSet.getLong("count"));
 				}
 			}
 		}
-	}
-
-	private void _assertOneToManyObjectRelationshipFieldValue(
-			long expectedValue, ObjectDefinition objectDefinition,
-			String objectFieldName, long primaryKey)
-		throws Exception {
-
-		Map<String, Serializable> values =
-			_objectEntryLocalService.
-				getExtensionDynamicObjectDefinitionTableValues(
-					objectDefinition, primaryKey);
-
-		Assert.assertEquals(expectedValue, values.get(objectFieldName));
 	}
 
 	private void _assertUpgrade(
@@ -385,8 +435,8 @@ public class ObjectDefinitionUpgradeProcessTest {
 		Assert.assertEquals(
 			"CProductId", _objectDefinition1.getPKObjectFieldName());
 
-		_assertManyToManyObjectRelationshipFieldValue(
-			"CProductId", (long)modelAttributes.get("CProductId"),
+		_assertRowsCount(
+			1, "CProductId", (long)modelAttributes.get("CProductId"),
 			_objectRelationship1.getDBTableName());
 
 		_objectDefinition2 = _objectDefinitionLocalService.getObjectDefinition(
