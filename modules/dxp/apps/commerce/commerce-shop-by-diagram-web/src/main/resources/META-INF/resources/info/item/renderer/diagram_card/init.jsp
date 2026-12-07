@@ -20,7 +20,8 @@ page import="com.liferay.commerce.product.content.constants.CPContentWebKeys" %>
 page import="com.liferay.commerce.product.content.helper.CPContentHelper" %><%@
 page import="com.liferay.commerce.shop.by.diagram.constants.CSDiagramWebKeys" %><%@
 page import="com.liferay.commerce.shop.by.diagram.helper.CSDiagramCPTypeHelper" %><%@
-page import="com.liferay.commerce.shop.by.diagram.model.CSDiagramSetting" %>
+page import="com.liferay.commerce.shop.by.diagram.model.CSDiagramSetting" %><%@
+page import="com.liferay.portal.kernel.util.HtmlUtil" %>
 
 <liferay-frontend:defineObjects />
 
