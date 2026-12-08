@@ -124,7 +124,7 @@ else {
 
 					<liferay-ui:search-container-column-text
 						name="city"
-						value="<%= address.getCity() %>"
+						value="<%= HtmlUtil.escape(address.getCity()) %>"
 					/>
 
 					<%
