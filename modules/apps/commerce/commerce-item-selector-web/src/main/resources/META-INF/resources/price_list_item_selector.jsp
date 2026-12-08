@@ -30,13 +30,14 @@ String itemSelectedEventName = commercePriceListItemSelectorViewDisplayContext.g
 		>
 			<liferay-ui:search-container-column-text
 				cssClass="table-cell-expand"
-				property="name"
+				name="name"
+				value="<%= HtmlUtil.escape(commercePriceList.getName()) %>"
 			/>
 
 			<liferay-ui:search-container-column-text
 				cssClass="table-cell-expand"
 				name="author"
-				property="userName"
+				value="<%= HtmlUtil.escape(commercePriceList.getUserName()) %>"
 			/>
 
 			<liferay-ui:search-container-column-status
