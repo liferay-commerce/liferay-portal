@@ -15,10 +15,12 @@ import com.liferay.commerce.product.service.CommerceCatalogLocalService;
 import com.liferay.commerce.product.test.util.CPTestUtil;
 import com.liferay.commerce.product.type.simple.constants.SimpleCPTypeConstants;
 import com.liferay.portal.configuration.test.util.CompanyConfigurationTemporarySwapper;
+import com.liferay.portal.kernel.dao.orm.QueryUtil;
 import com.liferay.portal.kernel.model.ResourceConstants;
 import com.liferay.portal.kernel.model.Role;
 import com.liferay.portal.kernel.model.User;
 import com.liferay.portal.kernel.model.role.RoleConstants;
+import com.liferay.portal.kernel.search.BaseModelSearchResult;
 import com.liferay.portal.kernel.security.auth.PrincipalException;
 import com.liferay.portal.kernel.security.permission.ActionKeys;
 import com.liferay.portal.kernel.service.ResourcePermissionLocalService;
@@ -36,6 +38,9 @@ import com.liferay.portal.kernel.util.LocaleUtil;
 import com.liferay.portal.kernel.workflow.WorkflowConstants;
 import com.liferay.portal.test.rule.Inject;
 import com.liferay.portal.test.rule.LiferayIntegrationTestRule;
+
+import java.util.Date;
+import java.util.List;
 
 import org.junit.After;
 import org.junit.Assert;
@@ -190,12 +195,108 @@ public class CPDefinitionServiceTest {
 		}
 	}
 
+	@Test
+	public void testSearchCPDefinitions() throws Exception {
+		CommerceCatalog commerceCatalog1 = _addCommerceCatalog();
+
+		_resourcePermissionLocalService.setResourcePermissions(
+			commerceCatalog1.getCompanyId(), CommerceCatalog.class.getName(),
+			ResourceConstants.SCOPE_INDIVIDUAL,
+			String.valueOf(commerceCatalog1.getCommerceCatalogId()),
+			_role.getRoleId(), new String[] {ActionKeys.VIEW});
+
+		CPDefinition cpDefinition1 = CPTestUtil.addCPDefinitionFromCatalog(
+			commerceCatalog1.getGroupId(), SimpleCPTypeConstants.NAME, false,
+			false);
+		CPDefinition cpDefinition2 = _addDraftCPDefinition(
+			commerceCatalog1.getGroupId());
+
+		CommerceCatalog commerceCatalog2 = _addCommerceCatalog();
+
+		CPDefinition cpDefinition3 = CPTestUtil.addCPDefinitionFromCatalog(
+			commerceCatalog2.getGroupId(), SimpleCPTypeConstants.NAME, false,
+			false);
+		CPDefinition cpDefinition4 = _addDraftCPDefinition(
+			commerceCatalog2.getGroupId());
+
+		try (ContextUserReplace contextUserReplace = new ContextUserReplace(
+				TestPropsValues.getUser())) {
+
+			BaseModelSearchResult<CPDefinition> baseModelSearchResult =
+				_cpDefinitionService.searchCPDefinitions(
+					TestPropsValues.getCompanyId(), null,
+					WorkflowConstants.STATUS_ANY, true, QueryUtil.ALL_POS,
+					QueryUtil.ALL_POS, null);
+
+			List<CPDefinition> cpDefinitions =
+				baseModelSearchResult.getBaseModels();
+
+			Assert.assertTrue(cpDefinitions.contains(cpDefinition1));
+			Assert.assertTrue(cpDefinitions.contains(cpDefinition2));
+			Assert.assertTrue(cpDefinitions.contains(cpDefinition3));
+			Assert.assertTrue(cpDefinitions.contains(cpDefinition4));
+		}
+
+		try (ContextUserReplace contextUserReplace = new ContextUserReplace(
+				_user)) {
+
+			BaseModelSearchResult<CPDefinition> baseModelSearchResult =
+				_cpDefinitionService.searchCPDefinitions(
+					TestPropsValues.getCompanyId(), null,
+					WorkflowConstants.STATUS_ANY, true, QueryUtil.ALL_POS,
+					QueryUtil.ALL_POS, null);
+
+			List<CPDefinition> cpDefinitions =
+				baseModelSearchResult.getBaseModels();
+
+			Assert.assertTrue(cpDefinitions.contains(cpDefinition1));
+			Assert.assertTrue(cpDefinitions.contains(cpDefinition2));
+			Assert.assertFalse(cpDefinitions.contains(cpDefinition3));
+			Assert.assertFalse(cpDefinitions.contains(cpDefinition4));
+		}
+
+		try (ContextUserReplace contextUserReplace = new ContextUserReplace(
+				UserTestUtil.addUser())) {
+
+			BaseModelSearchResult<CPDefinition> baseModelSearchResult =
+				_cpDefinitionService.searchCPDefinitions(
+					TestPropsValues.getCompanyId(), null,
+					WorkflowConstants.STATUS_ANY, true, QueryUtil.ALL_POS,
+					QueryUtil.ALL_POS, null);
+
+			List<CPDefinition> cpDefinitions =
+				baseModelSearchResult.getBaseModels();
+
+			Assert.assertTrue(cpDefinitions.contains(cpDefinition1));
+			Assert.assertFalse(cpDefinitions.contains(cpDefinition2));
+			Assert.assertTrue(cpDefinitions.contains(cpDefinition3));
+			Assert.assertFalse(cpDefinitions.contains(cpDefinition4));
+
+			baseModelSearchResult = _cpDefinitionService.searchCPDefinitions(
+				TestPropsValues.getCompanyId(), null, null, null,
+				QueryUtil.ALL_POS, QueryUtil.ALL_POS, null);
+
+			Assert.assertEquals(0, baseModelSearchResult.getLength());
+		}
+	}
+
 	private CommerceCatalog _addCommerceCatalog() throws Exception {
 		return _commerceCatalogLocalService.addCommerceCatalog(
 			null, RandomTestUtil.randomString(), RandomTestUtil.randomString(),
 			LocaleUtil.US.getDisplayLanguage(),
 			ServiceContextTestUtil.getServiceContext(
 				TestPropsValues.getGroupId()));
+	}
+
+	private CPDefinition _addDraftCPDefinition(long groupId) throws Exception {
+		ServiceContext serviceContext =
+			ServiceContextTestUtil.getServiceContext(groupId);
+
+		serviceContext.setWorkflowAction(WorkflowConstants.ACTION_SAVE_DRAFT);
+
+		return CPTestUtil.addCPDefinitionFromCatalog(
+			groupId, SimpleCPTypeConstants.NAME, new Date(), null, false, false,
+			WorkflowConstants.STATUS_DRAFT, serviceContext);
 	}
 
 	@Inject

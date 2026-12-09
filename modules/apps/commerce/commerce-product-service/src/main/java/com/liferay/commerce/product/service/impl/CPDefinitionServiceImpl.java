@@ -27,9 +27,11 @@ import com.liferay.portal.kernel.security.permission.resource.ModelResourcePermi
 import com.liferay.portal.kernel.service.ServiceContext;
 import com.liferay.portal.kernel.util.OrderByComparator;
 import com.liferay.portal.kernel.util.UnicodeProperties;
+import com.liferay.portal.kernel.workflow.WorkflowConstants;
 
 import java.io.Serializable;
 
+import java.util.Collections;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -409,14 +411,15 @@ public class CPDefinitionServiceImpl extends CPDefinitionServiceBaseImpl {
 			boolean ignoreCommerceAccountGroup, int start, int end, Sort sort)
 		throws PortalException {
 
+		long[] groupIds = _getCommerceCatalogGroupIds(companyId);
+
+		if (groupIds.length == 0) {
+			status = WorkflowConstants.STATUS_APPROVED;
+		}
+
 		return cpDefinitionLocalService.searchCPDefinitions(
-			companyId,
-			TransformUtil.transformToLongArray(
-				_commerceCatalogService.search(
-					companyId, null, QueryUtil.ALL_POS, QueryUtil.ALL_POS,
-					null),
-				CommerceCatalog::getGroupId),
-			keywords, status, ignoreCommerceAccountGroup, start, end, sort);
+			companyId, groupIds, keywords, status, ignoreCommerceAccountGroup,
+			start, end, sort);
 	}
 
 	@Override
@@ -425,14 +428,16 @@ public class CPDefinitionServiceImpl extends CPDefinitionServiceBaseImpl {
 			String filterValues, int start, int end, Sort sort)
 		throws PortalException {
 
+		long[] groupIds = _getCommerceCatalogGroupIds(companyId);
+
+		if (groupIds.length == 0) {
+			return new BaseModelSearchResult<>(
+				Collections.<CPDefinition>emptyList(), 0);
+		}
+
 		return cpDefinitionLocalService.searchCPDefinitions(
-			companyId,
-			TransformUtil.transformToLongArray(
-				_commerceCatalogService.search(
-					companyId, null, QueryUtil.ALL_POS, QueryUtil.ALL_POS,
-					null),
-				CommerceCatalog::getGroupId),
-			keywords, filterFields, filterValues, start, end, sort);
+			companyId, groupIds, keywords, filterFields, filterValues, start,
+			end, sort);
 	}
 
 	@Override
@@ -635,6 +640,15 @@ public class CPDefinitionServiceImpl extends CPDefinitionServiceBaseImpl {
 
 		_commerceCatalogModelResourcePermission.check(
 			getPermissionChecker(), commerceCatalog, actionId);
+	}
+
+	private long[] _getCommerceCatalogGroupIds(long companyId)
+		throws PortalException {
+
+		return TransformUtil.transformToLongArray(
+			_commerceCatalogService.search(
+				companyId, null, QueryUtil.ALL_POS, QueryUtil.ALL_POS, null),
+			CommerceCatalog::getGroupId);
 	}
 
 	@Reference
