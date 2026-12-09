@@ -261,6 +261,24 @@ export class CommerceAdminChannelsPage {
 		await this.page.waitForTimeout(200);
 	}
 
+	async deactivateChannelConfigurations(
+		commerceAdminChannelDetailsPage: CommerceAdminChannelDetailsPage,
+		channelName: string,
+		names: string[],
+		tableName: string
+	) {
+		await this.goto();
+
+		await (await this.channelsTableRowLink(channelName)).click();
+
+		for (const name of names) {
+			await commerceAdminChannelDetailsPage.deactivateChannelConfiguration(
+				name,
+				tableName
+			);
+		}
+	}
+
 	async fixCommerceChannelIssue(
 		actionNames: [string],
 		channelName,
