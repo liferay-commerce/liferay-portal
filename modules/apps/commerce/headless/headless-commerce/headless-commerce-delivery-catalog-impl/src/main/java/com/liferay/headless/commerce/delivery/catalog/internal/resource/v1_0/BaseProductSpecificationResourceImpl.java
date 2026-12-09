@@ -133,7 +133,7 @@ public abstract class BaseProductSpecificationResourceImpl
 	 * curl -X 'GET' 'http://localhost:8080/o/headless-commerce-delivery-catalog/v1.0/channels/{channelId}/products/{productId}/product-specifications'  -u 'test@liferay.com:test'
 	 */
 	@io.swagger.v3.oas.annotations.Operation(
-		description = "Lists CPDefinitionSpecificationOptionValue rows (filterable=true) for /channels/{channelId}/products/{productId}/product-specifications. Resolves the active CPDefinition and pages CPDefinitionSpecificationOptionValueLocalService.getCPDefinitionSpecificationOptionValues. Exposed as the `productSpecifications` field of the Product DTO. Validation -- NoSuchCPDefinitionException -> 404 when the productId does not resolve to an active CPDefinition. List query support -- pagination only; filterable fields -- none."
+		description = "Lists CPDefinitionSpecificationOptionValue rows (filterable=true) for /channels/{channelId}/products/{productId}/product-specifications. Resolves the active CPDefinition and pages CPDefinitionSpecificationOptionValueLocalService.getCPDefinitionSpecificationOptionValues. Resolves the effective accountId via AccountUtil. Exposed as the `productSpecifications` field of the Product DTO. Validation -- NoSuchCPDefinitionException -> 404 when the productId does not resolve to an active CPDefinition. NoSuchEntryException -> 404 when the user has multiple eligible accounts and the accountId query parameter, read from the request URL and not declared by this operation, is missing or does not resolve to an account. PrincipalException -> 404 when the caller lacks CommerceProductViewPermission on the product for the resolved account. List query support -- pagination only; filterable fields -- none."
 	)
 	@io.swagger.v3.oas.annotations.Parameters(
 		value = {
@@ -850,4 +850,4 @@ public abstract class BaseProductSpecificationResourceImpl
 		LogFactoryUtil.getLog(BaseProductSpecificationResourceImpl.class);
 
 }
-// LIFERAY-REST-BUILDER-HASH:-1523679384
+// LIFERAY-REST-BUILDER-HASH:2080448017

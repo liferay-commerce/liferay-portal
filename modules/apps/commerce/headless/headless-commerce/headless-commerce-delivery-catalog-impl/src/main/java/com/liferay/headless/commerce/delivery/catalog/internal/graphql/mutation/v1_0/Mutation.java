@@ -132,7 +132,7 @@ public class Mutation {
 	}
 
 	@GraphQLField(
-		description = "External-reference-code variant of postChannelProductProductOptionProductOptionValuesPage. Resolves channel, product and option by ERC and delegates to the numeric POST handler. The endpoint is a preview call -- the SkuOption[] body is scored against the option values to compute pricing and selectability for the candidate configuration. Not an upsert -- nothing is persisted. Validation -- NoSuchModelException -> 404 when any ERC is missing."
+		description = "External-reference-code variant of postChannelProductProductOptionProductOptionValuesPage. Resolves channel, product and option by ERC, maps the CPOption to the CPDefinitionOptionRel of the published CPDefinition and delegates to the numeric POST handler. The endpoint is a preview call -- the SkuOption[] body is scored against the option values to compute pricing and selectability for the candidate configuration. Not an upsert -- nothing is persisted. Validation -- NoSuchModelException -> 404 when any ERC is missing; NoSuchCPDefinitionOptionRelException -> 404 when the published CPDefinition has no option for the CPOption."
 	)
 	public java.util.Collection<ProductOptionValue>
 			createChannelByExternalReferenceCodeChannelExternalReferenceCodeProductByExternalReferenceCodeProductExternalReferenceCodeProductOptionByExternalReferenceCodeProductOptionExternalReferenceCodeProductOptionValuesPage(
@@ -169,7 +169,7 @@ public class Mutation {
 	}
 
 	@GraphQLField(
-		description = "POST counterpart of getChannelProductProductOptionProductOptionValuesPage. Accepts a SkuOption[] body that lets the DTO converter score each option value against a partially-selected configuration (selectability, price impact, availability). The response shape and pagination match the GET, just enriched with the body's selections. Not an upsert -- nothing is persisted. Validation -- NoSuchCProductException -> 404 when the productId does not resolve; PrincipalException -> 403 when the caller lacks VIEW permission on the product."
+		description = "POST counterpart of getChannelProductProductOptionProductOptionValuesPage. Accepts a SkuOption[] body that lets the DTO converter score each option value against a partially selected configuration (selectability, price impact, availability). The response shape and pagination match the GET, just enriched with the body's selections. Not an upsert -- nothing is persisted. Validation -- NoSuchCProductException -> 404 when the productId does not resolve; NoSuchCPDefinitionOptionRelException -> 404 when the productOptionId does not resolve to an option of an approved CPDefinition of the product; NoSuchEntryException -> 404 when the user has multiple eligible accounts and supplied none; PrincipalException -> 404 when the caller lacks VIEW permission on the product."
 	)
 	public java.util.Collection<ProductOptionValue>
 			createChannelProductProductOptionProductOptionValuesPage(
@@ -268,7 +268,7 @@ public class Mutation {
 	}
 
 	@GraphQLField(
-		description = "Looks up the SKU that matches a SkuOption[] selection under /channels/{channelId}/products/{productId}/skus/by-sku-option -- it is a search call, not a create. Resolves the CPDefinition, the channel, builds a CommerceContext and enforces CommerceProductViewPermission. Serializes the body to a JSONArray and calls CPInstanceHelper.fetchCPInstance to locate the matching CPInstance. When skuUnitOfMeasureKey is omitted the SKU's default unit of measure is used; quantity defaults to BigDecimal.ONE or the unit of measure's incremental order quantity. Not an upsert -- nothing is persisted. Validation -- NoSuchCProductException -> 404 when the productId does not resolve; NoSuchCPInstanceException -> 404 when no SKU matches the option selection; PrincipalException -> 403 when the caller lacks VIEW permission on the product."
+		description = "Looks up the SKU that matches a SkuOption[] selection under /channels/{channelId}/products/{productId}/skus/by-sku-option -- it is a search call, not a create. Resolves the CPDefinition, the channel, resolves the effective accountId via AccountUtil, builds a CommerceContext and enforces CommerceProductViewPermission. Serializes the body to a JSONArray and calls CPInstanceHelper.fetchCPInstance to locate the matching CPInstance. When skuUnitOfMeasureKey is omitted the SKU's default unit of measure is used; quantity defaults to BigDecimal.ONE or the unit of measure's incremental order quantity. Not an upsert -- nothing is persisted. Validation -- NoSuchCProductException -> 404 when the productId does not resolve; NoSuchCPInstanceException -> 404 when no SKU matches the option selection; NoSuchEntryException -> 404 when the user has multiple eligible accounts and supplied none; PrincipalException -> 404 when the caller lacks VIEW permission on the product."
 	)
 	public Sku createChannelProductSkuBySkuOption(
 			@GraphQLName("channelId") Long channelId,
@@ -599,4 +599,4 @@ public class Mutation {
 		_vulcanBatchEngineImportTaskResource;
 
 }
-// LIFERAY-REST-BUILDER-HASH:-348611567
+// LIFERAY-REST-BUILDER-HASH:-914903392

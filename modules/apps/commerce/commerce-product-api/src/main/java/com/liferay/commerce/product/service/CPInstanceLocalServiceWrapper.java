@@ -574,6 +574,14 @@ public class CPInstanceLocalServiceWrapper
 	}
 
 	@Override
+	public CPInstance getCProductInstance(long cProductId, long cpInstanceId)
+		throws com.liferay.portal.kernel.exception.PortalException {
+
+		return _cpInstanceLocalService.getCProductInstance(
+			cProductId, cpInstanceId);
+	}
+
+	@Override
 	public CPInstance getCProductInstance(
 			long cProductId, String cpInstanceUuid)
 		throws com.liferay.portal.kernel.exception.PortalException {
@@ -909,4 +917,4 @@ public class CPInstanceLocalServiceWrapper
 	private CPInstanceLocalService _cpInstanceLocalService;
 
 }
-// LIFERAY-SERVICE-BUILDER-HASH:210732494
+// LIFERAY-SERVICE-BUILDER-HASH:-1652012706

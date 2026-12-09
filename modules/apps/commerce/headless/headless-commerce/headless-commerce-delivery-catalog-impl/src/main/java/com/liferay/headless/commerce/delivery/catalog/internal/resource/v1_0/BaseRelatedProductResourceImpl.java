@@ -72,7 +72,7 @@ public abstract class BaseRelatedProductResourceImpl
 	 * curl -X 'GET' 'http://localhost:8080/o/headless-commerce-delivery-catalog/v1.0/channels/{channelId}/products/{productId}/related-products'  -u 'test@liferay.com:test'
 	 */
 	@io.swagger.v3.oas.annotations.Operation(
-		description = "Lists CPDefinitionLink rows for /channels/{channelId}/products/{productId}/related-products. Resolves the active CPDefinition. When the `type` query parameter is omitted, every APPROVED link is returned; otherwise links are filtered to the supplied type (for example, up-sell, cross-sell). Exposed as the `relatedProducts` field of the Product DTO. Validation -- NoSuchCPDefinitionException -> 404 when the productId does not resolve to an active CPDefinition. List query support -- pagination and `type` filter only; filterable fields -- type."
+		description = "Lists CPDefinitionLink rows for /channels/{channelId}/products/{productId}/related-products. Resolves the active CPDefinition. When the `type` query parameter is omitted, every APPROVED link is returned; otherwise links are filtered to the supplied type (for example, up-sell, cross-sell). Resolves the effective accountId via AccountUtil. Exposed as the `relatedProducts` field of the Product DTO. Validation -- NoSuchCPDefinitionException -> 404 when the productId does not resolve to an active CPDefinition. NoSuchEntryException -> 404 when the user has multiple eligible accounts and the accountId query parameter, read from the request URL and not declared by this operation, is missing or does not resolve to an account. PrincipalException -> 404 when the caller lacks CommerceProductViewPermission on the product for the resolved account. List query support -- pagination and `type` filter only; filterable fields -- type."
 	)
 	@io.swagger.v3.oas.annotations.Parameters(
 		value = {
@@ -792,4 +792,4 @@ public abstract class BaseRelatedProductResourceImpl
 		LogFactoryUtil.getLog(BaseRelatedProductResourceImpl.class);
 
 }
-// LIFERAY-REST-BUILDER-HASH:1464467544
+// LIFERAY-REST-BUILDER-HASH:-1744824093
