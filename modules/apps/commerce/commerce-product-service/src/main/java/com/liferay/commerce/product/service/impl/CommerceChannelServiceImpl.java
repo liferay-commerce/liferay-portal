@@ -10,12 +10,15 @@ import com.liferay.commerce.product.model.CommerceChannel;
 import com.liferay.commerce.product.service.base.CommerceChannelServiceBaseImpl;
 import com.liferay.portal.aop.AopService;
 import com.liferay.portal.kernel.exception.PortalException;
+import com.liferay.portal.kernel.model.Group;
 import com.liferay.portal.kernel.search.Sort;
 import com.liferay.portal.kernel.security.permission.ActionKeys;
 import com.liferay.portal.kernel.security.permission.PermissionChecker;
 import com.liferay.portal.kernel.security.permission.resource.ModelResourcePermission;
 import com.liferay.portal.kernel.security.permission.resource.PortletResourcePermission;
+import com.liferay.portal.kernel.service.GroupLocalService;
 import com.liferay.portal.kernel.service.ServiceContext;
+import com.liferay.portal.kernel.service.permission.GroupPermissionUtil;
 import com.liferay.portal.kernel.util.UnicodeProperties;
 
 import java.util.ArrayList;
@@ -45,12 +48,16 @@ public class CommerceChannelServiceImpl extends CommerceChannelServiceBaseImpl {
 			String commerceCurrencyCode, ServiceContext serviceContext)
 		throws PortalException {
 
+		PermissionChecker permissionChecker = getPermissionChecker();
+
 		PortletResourcePermission portletResourcePermission =
 			_commerceChannelModelResourcePermission.
 				getPortletResourcePermission();
 
 		portletResourcePermission.check(
-			getPermissionChecker(), null, CPActionKeys.ADD_COMMERCE_CHANNEL);
+			permissionChecker, null, CPActionKeys.ADD_COMMERCE_CHANNEL);
+
+		_checkSiteGroup(permissionChecker, 0, siteGroupId);
 
 		return commerceChannelLocalService.addCommerceChannel(
 			externalReferenceCode, accountEntryId, siteGroupId, name, type,
@@ -79,10 +86,16 @@ public class CommerceChannelServiceImpl extends CommerceChannelServiceBaseImpl {
 		if (commerceChannel == null) {
 			portletResourcePermission.check(
 				permissionChecker, null, CPActionKeys.ADD_COMMERCE_CHANNEL);
+
+			_checkSiteGroup(permissionChecker, 0, siteGroupId);
 		}
 		else {
 			_commerceChannelModelResourcePermission.check(
 				permissionChecker, commerceChannel, ActionKeys.UPDATE);
+
+			_checkSiteGroup(
+				permissionChecker, commerceChannel.getSiteGroupId(),
+				siteGroupId);
 
 			if (!portletResourcePermission.contains(
 					permissionChecker, null,
@@ -259,15 +272,18 @@ public class CommerceChannelServiceImpl extends CommerceChannelServiceBaseImpl {
 		_commerceChannelModelResourcePermission.check(
 			permissionChecker, commerceChannelId, ActionKeys.UPDATE);
 
+		CommerceChannel commerceChannel =
+			commerceChannelPersistence.findByPrimaryKey(commerceChannelId);
+
+		_checkSiteGroup(
+			permissionChecker, commerceChannel.getSiteGroupId(), siteGroupId);
+
 		PortletResourcePermission portletResourcePermission =
 			_commerceChannelModelResourcePermission.
 				getPortletResourcePermission();
 
 		if (!portletResourcePermission.contains(
 				permissionChecker, null, CPActionKeys.VIEW_COMMERCE_CHANNELS)) {
-
-			CommerceChannel commerceChannel =
-				commerceChannelPersistence.findByPrimaryKey(commerceChannelId);
 
 			accountEntryId = commerceChannel.getAccountEntryId();
 		}
@@ -291,10 +307,30 @@ public class CommerceChannelServiceImpl extends CommerceChannelServiceBaseImpl {
 				externalReferenceCode, commerceChannelId);
 	}
 
+	private void _checkSiteGroup(
+			PermissionChecker permissionChecker, long oldSiteGroupId,
+			long siteGroupId)
+		throws PortalException {
+
+		if ((siteGroupId == 0) || (siteGroupId == oldSiteGroupId)) {
+			return;
+		}
+
+		Group group = _groupLocalService.fetchGroup(siteGroupId);
+
+		if (group != null) {
+			GroupPermissionUtil.check(
+				permissionChecker, group, ActionKeys.UPDATE);
+		}
+	}
+
 	@Reference(
 		target = "(model.class.name=com.liferay.commerce.product.model.CommerceChannel)"
 	)
 	private ModelResourcePermission<CommerceChannel>
 		_commerceChannelModelResourcePermission;
+
+	@Reference
+	private GroupLocalService _groupLocalService;
 
 }
