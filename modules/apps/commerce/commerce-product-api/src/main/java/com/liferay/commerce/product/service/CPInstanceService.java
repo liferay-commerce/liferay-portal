@@ -234,4 +234,4 @@ public interface CPInstanceService extends BaseService {
 		throws PortalException;
 
 }
-// LIFERAY-SERVICE-BUILDER-HASH:-278010867
+// LIFERAY-SERVICE-BUILDER-HASH:1280625340
