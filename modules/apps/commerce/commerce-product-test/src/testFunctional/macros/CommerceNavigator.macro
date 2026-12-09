@@ -38,11 +38,6 @@ definition {
 	}
 
 	@summary = "Default summary"
-	macro goToAvailabilityEstimatesAdmin() {
-		Navigator.openWithAppendToBaseURL(urlAppend = "group/guest/~/control_panel/manage?p_p_id=com_liferay_commerce_availability_estimate_web_internal_portlet_CommerceAvailabilityEstimatePortlet");
-	}
-
-	@summary = "Default summary"
 	macro gotoCommercePortletNavItem(navItem = null) {
 		AssertClick(
 			key_navItem = ${navItem},
@@ -246,11 +241,6 @@ definition {
 	@summary = "Default summary"
 	macro goToTaxCategoriesAdmin() {
 		Navigator.openWithAppendToBaseURL(urlAppend = "group/guest/~/control_panel/manage?p_p_id=com_liferay_commerce_product_tax_category_web_internal_portlet_CPTaxCategoryPortlet");
-	}
-
-	@summary = "Default summary"
-	macro goToWarehousesAdmin() {
-		Navigator.openWithAppendToBaseURL(urlAppend = "group/guest/~/control_panel/manage?p_p_id=com_liferay_commerce_warehouse_web_internal_portlet_CommerceInventoryWarehousePortlet");
 	}
 
 	@summary = "Default summary"

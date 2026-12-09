@@ -972,7 +972,16 @@ test(
 
 test(
 	'Add and remove products from the wish list via the product card',
-	{tag: ['@COMMERCE-5866', '@COMMERCE-5867', '@LPD-96522']},
+	{
+		tag: [
+			'@COMMERCE-5866',
+			'@COMMERCE-5867',
+			'@COMMERCE-6354',
+			'@COMMERCE-6355',
+			'@LPD-96522',
+			'@LPD-108799',
+		],
+	},
 	async ({
 		apiHelpers,
 		commerceAdminChannelsPage,
@@ -1071,6 +1080,26 @@ test(
 			await commerceThemeClassicCatalogPage
 				.productCardAddToWishListButton(product2Name)
 				.click();
+
+			for (const productName of [product1Name, product2Name]) {
+				await expect(
+					commerceThemeClassicCatalogPage.productCardWishListFullIcon(
+						productName
+					)
+				).toBeVisible();
+			}
+		});
+
+		await test.step('The wish list buttons stay full after a reload', async () => {
+			await page.reload();
+
+			for (const productName of [product1Name, product2Name]) {
+				await expect(
+					commerceThemeClassicCatalogPage.productCardWishListFullIcon(
+						productName
+					)
+				).toBeVisible();
+			}
 		});
 
 		await test.step('Both products appear in the wish list', async () => {
@@ -1097,6 +1126,31 @@ test(
 			await expect(
 				commerceWishListPage.wishListItem(product2Name)
 			).toBeVisible();
+		});
+
+		await test.step('Clicking a full wish list button removes the product from the wish list', async () => {
+			await page.goto(`/web/${site.name}/${layout.friendlyUrlPath}`);
+
+			const wishListFullIcon =
+				commerceThemeClassicCatalogPage.productCardWishListFullIcon(
+					product2Name
+				);
+
+			await expect(wishListFullIcon).toBeVisible();
+
+			await commerceThemeClassicCatalogPage
+				.productCardAddToWishListButton(product2Name)
+				.click();
+
+			await expect(wishListFullIcon).toBeHidden();
+
+			await page.goto(
+				`/web/${site.name}/${wishListLayout.friendlyUrlPath}`
+			);
+
+			await expect(
+				commerceWishListPage.wishListItem(product2Name)
+			).toBeHidden();
 		});
 	}
 );

@@ -6,6 +6,11 @@
 import {getRandomInt} from '../utils/getRandomInt';
 import {ApiHelpers, DataApiHelpers} from './ApiHelpers';
 
+type TReplenishmentItem = {
+	availabilityDate: string;
+	quantity: number;
+};
+
 type TWarehouse = {
 	active: boolean;
 	latitude: number;
@@ -66,6 +71,21 @@ export class HeadlessCommerceAdminInventoryApiHelper {
 			`${this.apiHelpers.baseUrl}${this.basePath}/warehouseItems/${warehouseItemId}`,
 			{
 				...(warehouseItem || {}),
+			}
+		);
+	}
+
+	async postReplenishmentItem(
+		warehouseId: number,
+		sku: string,
+		replenishmentItem: TReplenishmentItem
+	) {
+		return this.apiHelpers.post(
+			`${this.apiHelpers.baseUrl}${this.basePath}/warehouses/${warehouseId}/skus/by-sku/${encodeURIComponent(sku)}/replenishment-items`,
+			{
+				data: {
+					...replenishmentItem,
+				},
 			}
 		);
 	}
