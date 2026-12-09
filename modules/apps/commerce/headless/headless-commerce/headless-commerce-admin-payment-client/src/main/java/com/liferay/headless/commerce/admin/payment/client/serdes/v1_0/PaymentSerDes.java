@@ -129,6 +129,20 @@ public class PaymentSerDes {
 			sb.append("\"");
 		}
 
+		if (payment.getChannelExternalReferenceCode() != null) {
+			if (sb.length() > 1) {
+				sb.append(", ");
+			}
+
+			sb.append("\"channelExternalReferenceCode\": ");
+
+			sb.append("\"");
+
+			sb.append(_escape(payment.getChannelExternalReferenceCode()));
+
+			sb.append("\"");
+		}
+
 		if (payment.getChannelId() != null) {
 			if (sb.length() > 1) {
 				sb.append(", ");
@@ -353,6 +367,20 @@ public class PaymentSerDes {
 			sb.append("\"");
 		}
 
+		if (payment.getRelatedItemExternalReferenceCode() != null) {
+			if (sb.length() > 1) {
+				sb.append(", ");
+			}
+
+			sb.append("\"relatedItemExternalReferenceCode\": ");
+
+			sb.append("\"");
+
+			sb.append(_escape(payment.getRelatedItemExternalReferenceCode()));
+
+			sb.append("\"");
+		}
+
 		if (payment.getRelatedItemId() != null) {
 			if (sb.length() > 1) {
 				sb.append(", ");
@@ -492,6 +520,15 @@ public class PaymentSerDes {
 		}
 		else {
 			map.put("cancelURL", String.valueOf(payment.getCancelURL()));
+		}
+
+		if (payment.getChannelExternalReferenceCode() == null) {
+			map.put("channelExternalReferenceCode", null);
+		}
+		else {
+			map.put(
+				"channelExternalReferenceCode",
+				String.valueOf(payment.getChannelExternalReferenceCode()));
 		}
 
 		if (payment.getChannelId() == null) {
@@ -634,6 +671,15 @@ public class PaymentSerDes {
 			map.put("redirectURL", String.valueOf(payment.getRedirectURL()));
 		}
 
+		if (payment.getRelatedItemExternalReferenceCode() == null) {
+			map.put("relatedItemExternalReferenceCode", null);
+		}
+		else {
+			map.put(
+				"relatedItemExternalReferenceCode",
+				String.valueOf(payment.getRelatedItemExternalReferenceCode()));
+		}
+
 		if (payment.getRelatedItemId() == null) {
 			map.put("relatedItemId", null);
 		}
@@ -718,6 +764,11 @@ public class PaymentSerDes {
 			else if (Objects.equals(jsonParserFieldName, "cancelURL")) {
 				return false;
 			}
+			else if (Objects.equals(
+						jsonParserFieldName, "channelExternalReferenceCode")) {
+
+				return false;
+			}
 			else if (Objects.equals(jsonParserFieldName, "channelId")) {
 				return false;
 			}
@@ -782,6 +833,12 @@ public class PaymentSerDes {
 			else if (Objects.equals(jsonParserFieldName, "redirectURL")) {
 				return false;
 			}
+			else if (Objects.equals(
+						jsonParserFieldName,
+						"relatedItemExternalReferenceCode")) {
+
+				return false;
+			}
 			else if (Objects.equals(jsonParserFieldName, "relatedItemId")) {
 				return false;
 			}
@@ -841,6 +898,14 @@ public class PaymentSerDes {
 			else if (Objects.equals(jsonParserFieldName, "cancelURL")) {
 				if (jsonParserFieldValue != null) {
 					payment.setCancelURL((String)jsonParserFieldValue);
+				}
+			}
+			else if (Objects.equals(
+						jsonParserFieldName, "channelExternalReferenceCode")) {
+
+				if (jsonParserFieldValue != null) {
+					payment.setChannelExternalReferenceCode(
+						(String)jsonParserFieldValue);
 				}
 			}
 			else if (Objects.equals(jsonParserFieldName, "channelId")) {
@@ -950,6 +1015,15 @@ public class PaymentSerDes {
 			else if (Objects.equals(jsonParserFieldName, "redirectURL")) {
 				if (jsonParserFieldValue != null) {
 					payment.setRedirectURL((String)jsonParserFieldValue);
+				}
+			}
+			else if (Objects.equals(
+						jsonParserFieldName,
+						"relatedItemExternalReferenceCode")) {
+
+				if (jsonParserFieldValue != null) {
+					payment.setRelatedItemExternalReferenceCode(
+						(String)jsonParserFieldValue);
 				}
 			}
 			else if (Objects.equals(jsonParserFieldName, "relatedItemId")) {
@@ -1074,4 +1148,4 @@ public class PaymentSerDes {
 	}
 
 }
-// LIFERAY-REST-BUILDER-HASH:-353619485
+// LIFERAY-REST-BUILDER-HASH:-513552871
