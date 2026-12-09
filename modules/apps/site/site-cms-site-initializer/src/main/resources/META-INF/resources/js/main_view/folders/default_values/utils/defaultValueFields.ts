@@ -3,34 +3,41 @@
  * SPDX-License-Identifier: LGPL-2.1-or-later OR LicenseRef-Liferay-DXP-EULA-2.0.0-2023-06
  */
 
-export type DefaultValueField = {
-	component: 'input' | 'textarea';
-	label: string;
-	name: string;
-	type: string;
-};
+import {AvailableField, DefaultValue} from '../types/EditFolder';
+import {getDefaultValueKey} from './getUnsavedChanges';
 
-export function getDefaultValueFields(): DefaultValueField[] {
-	return [
-		{
-			component: 'input',
-			label: Liferay.Language.get('title'),
-			name: 'title',
-			type: 'Text',
-		},
-		{
-			component: 'textarea',
-			label: Liferay.Language.get('description'),
-			name: 'description',
-			type: 'RichText',
-		},
-	];
+const NUMERIC_TYPES = ['Decimal', 'Integer', 'LongInteger', 'PrecisionDecimal'];
+
+export function getAvailableField(
+	availableFields: AvailableField[],
+	defaultValue: Pick<DefaultValue, 'listTypeDefinitionERC' | 'name' | 'type'>
+): AvailableField | undefined {
+	const key = getDefaultValueKey(defaultValue);
+
+	return availableFields.find(
+		(availableField) => getDefaultValueKey(availableField) === key
+	);
 }
 
-export function getDefaultValueFieldLabel(name: string): string {
-	const defaultValueField = getDefaultValueFields().find(
-		(field) => field.name === name
+export function getDefaultValueFieldLabel(
+	availableFields: AvailableField[],
+	defaultValue: Pick<DefaultValue, 'listTypeDefinitionERC' | 'name' | 'type'>
+): string {
+	return (
+		getAvailableField(availableFields, defaultValue)?.label ??
+		defaultValue.name
 	);
+}
 
-	return defaultValueField?.label ?? name;
+export function getStoredValue(type: string, value: unknown): unknown {
+	if (
+		NUMERIC_TYPES.includes(type) &&
+		typeof value === 'string' &&
+		value.trim() !== '' &&
+		!isNaN(Number(value))
+	) {
+		return Number(value);
+	}
+
+	return value;
 }
