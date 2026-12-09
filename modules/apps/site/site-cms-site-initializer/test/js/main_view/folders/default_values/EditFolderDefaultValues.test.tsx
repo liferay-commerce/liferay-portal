@@ -80,6 +80,7 @@ describe('EditFolderDefaultValues', () => {
 			<EditFolderDefaultValues
 				backURL="/back"
 				defaultValues={{
+					availableFields: [],
 					entriesCount: 5,
 					externalReferenceCode: 'defaultValuesERC',
 					folderExternalReferenceCode: 'folderERC',
