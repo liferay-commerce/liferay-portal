@@ -723,9 +723,10 @@ public class CommerceOrderLocalServiceTest {
 		try (SafeCloseable safeCloseable =
 				LazyReferencingThreadLocal.setEnabledWithSafeCloseable(true)) {
 
-			commerceOrder = _commerceOrderLocalService.getOrAddEmptyCommerceOrder(
-				externalReferenceCode, _commerceChannel.getGroupId(),
-				_group.getCompanyId(), _user.getUserId());
+			commerceOrder =
+				_commerceOrderLocalService.getOrAddEmptyCommerceOrder(
+					externalReferenceCode, _commerceChannel.getGroupId(),
+					_group.getCompanyId(), _user.getUserId());
 
 			Assert.assertEquals(
 				AccountConstants.ACCOUNT_ENTRY_ID_GUEST,
@@ -755,10 +756,10 @@ public class CommerceOrderLocalServiceTest {
 			_commerceChannel.getGroupId(), 0, _accountEntry.getAccountEntryId(),
 			_commerceCurrency.getCode(), 0, 0, 0, null, null, null, 0, 0, 0, 0,
 			0, CommerceOrderConstants.ORDER_STATUS_PENDING,
-			CommerceOrderPaymentConstants.STATUS_PENDING, null,
-			BigDecimal.ZERO, null, BigDecimal.ZERO, BigDecimal.ZERO,
-			BigDecimal.ZERO, BigDecimal.ZERO, BigDecimal.ZERO, BigDecimal.ZERO,
-			_commerceContext, _serviceContext);
+			CommerceOrderPaymentConstants.STATUS_PENDING, null, BigDecimal.ZERO,
+			null, BigDecimal.ZERO, BigDecimal.ZERO, BigDecimal.ZERO,
+			BigDecimal.ZERO, BigDecimal.ZERO, BigDecimal.ZERO, _commerceContext,
+			_serviceContext);
 
 		Assert.assertEquals(
 			_accountEntry.getAccountEntryId(),

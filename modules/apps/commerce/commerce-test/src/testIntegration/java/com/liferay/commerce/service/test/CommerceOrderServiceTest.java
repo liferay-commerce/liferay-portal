@@ -426,8 +426,9 @@ public class CommerceOrderServiceTest {
 		}
 
 		Assert.assertNull(
-			_commerceOrderLocalService.fetchCommerceOrderByExternalReferenceCode(
-				externalReferenceCode, TestPropsValues.getCompanyId()));
+			_commerceOrderLocalService.
+				fetchCommerceOrderByExternalReferenceCode(
+					externalReferenceCode, TestPropsValues.getCompanyId()));
 
 		try (SafeCloseable safeCloseable =
 				LazyReferencingThreadLocal.setEnabledWithSafeCloseable(true)) {

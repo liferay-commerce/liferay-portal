@@ -558,7 +558,6 @@ public class OrderResourceImpl
 			commerceOrder.getGroupId(), actionId);
 	}
 
-
 	private CommerceOrder _executeWithServiceContext(
 			Order order,
 			UnsafeSupplier<CommerceOrder, Exception> unsafeSupplier)
@@ -591,6 +590,7 @@ public class OrderResourceImpl
 			ServiceContextThreadLocal.popServiceContext();
 		}
 	}
+
 	private Map<String, Map<String, String>> _getActions(
 			CommerceOrder commerceOrder)
 		throws Exception {

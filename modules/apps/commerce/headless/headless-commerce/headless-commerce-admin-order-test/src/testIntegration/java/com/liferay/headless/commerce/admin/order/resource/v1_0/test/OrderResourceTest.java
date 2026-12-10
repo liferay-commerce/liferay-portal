@@ -53,6 +53,7 @@ import com.liferay.headless.commerce.admin.order.client.pagination.Page;
 import com.liferay.headless.commerce.admin.order.client.pagination.Pagination;
 import com.liferay.headless.commerce.admin.order.client.problem.Problem;
 import com.liferay.headless.commerce.admin.order.client.resource.v1_0.OrderResource;
+import com.liferay.headless.commerce.admin.order.dto.v1_0.Status;
 import com.liferay.headless.commerce.core.util.DateConfig;
 import com.liferay.petra.function.UnsafeConsumer;
 import com.liferay.petra.lang.SafeCloseable;
@@ -1223,8 +1224,7 @@ public class OrderResourceTest extends BaseOrderResourceTestCase {
 		order.setOrderStatus(CommerceOrderConstants.ORDER_STATUS_COMPLETED);
 		order.setPaymentStatus(CommerceOrderPaymentConstants.STATUS_COMPLETED);
 
-		JSONObject jsonObject = _jsonFactory.createJSONObject(
-			order.toString());
+		JSONObject jsonObject = _jsonFactory.createJSONObject(order.toString());
 
 		jsonObject.put(
 			"workflowStatusInfo",
@@ -1458,8 +1458,7 @@ public class OrderResourceTest extends BaseOrderResourceTestCase {
 		order.setOrderStatus(CommerceOrderConstants.ORDER_STATUS_COMPLETED);
 		order.setPaymentStatus(CommerceOrderPaymentConstants.STATUS_COMPLETED);
 
-		com.liferay.headless.commerce.admin.order.dto.v1_0.Status status =
-			new com.liferay.headless.commerce.admin.order.dto.v1_0.Status();
+		Status status = new Status();
 
 		status.setCode(WorkflowConstants.STATUS_APPROVED);
 
@@ -1632,8 +1631,9 @@ public class OrderResourceTest extends BaseOrderResourceTestCase {
 	private Address _orderAddress;
 
 	@Inject
-	private com.liferay.headless.commerce.admin.order.resource.v1_0.
-		OrderResource.Factory _orderResourceFactory;
+	private
+		com.liferay.headless.commerce.admin.order.resource.v1_0.OrderResource.
+			Factory _orderResourceFactory;
 
 	private Region _region;
 

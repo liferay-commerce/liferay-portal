@@ -284,8 +284,8 @@ public class CommerceShipmentLocalServiceTest {
 				_commerceShipmentLocalService.updateCommerceShipment(
 					commerceShipment.getCommerceShipmentId(),
 					commerceShipment.getCommerceShippingMethodId(),
-					commerceShipment.getCarrier(), 0, 0, 0, 0, 0, 0, 0, 0, 0,
-					0, commerceShipment.getTrackingNumber(),
+					commerceShipment.getCarrier(), 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+					commerceShipment.getTrackingNumber(),
 					commerceShipment.getTrackingURL(),
 					CommerceShipmentConstants.SHIPMENT_STATUS_PROCESSING,
 					serviceContext);

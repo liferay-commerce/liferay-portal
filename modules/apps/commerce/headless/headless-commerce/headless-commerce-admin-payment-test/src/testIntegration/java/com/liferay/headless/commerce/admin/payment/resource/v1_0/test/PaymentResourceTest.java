@@ -816,8 +816,9 @@ public class PaymentResourceTest extends BasePaymentResourceTestCase {
 	private CommercePaymentEntryLocalService _commercePaymentEntryLocalService;
 
 	@Inject
-	private com.liferay.headless.commerce.admin.payment.resource.v1_0.
-		PaymentResource.Factory _paymentResourceFactory;
+	private
+		com.liferay.headless.commerce.admin.payment.resource.v1_0.
+			PaymentResource.Factory _paymentResourceFactory;
 
 	private ServiceContext _serviceContext;
 

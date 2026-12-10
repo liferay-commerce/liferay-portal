@@ -259,6 +259,7 @@ public class CommercePaymentEntryLocalServiceTest {
 		Assert.assertEquals(
 			CommerceOrderConstants.ORDER_STATUS_COMPLETED,
 			commerceOrder.getOrderStatus());
+
 		Assert.assertEquals(
 			0,
 			_commerceOrderPaymentLocalService.getCommerceOrderPaymentsCount(

@@ -366,7 +366,8 @@ public class ShipmentResourceImpl
 	}
 
 	private Shipment _executeWithServiceContext(
-			Shipment shipment, UnsafeSupplier<Shipment, Exception> unsafeSupplier)
+			Shipment shipment,
+			UnsafeSupplier<Shipment, Exception> unsafeSupplier)
 		throws Exception {
 
 		if (!LazyReferencingThreadLocal.isEnabled()) {

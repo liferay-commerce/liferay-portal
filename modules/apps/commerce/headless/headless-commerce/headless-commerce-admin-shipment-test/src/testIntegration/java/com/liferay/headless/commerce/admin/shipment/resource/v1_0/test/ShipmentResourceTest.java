@@ -31,6 +31,7 @@ import com.liferay.headless.commerce.admin.shipment.client.dto.v1_0.ShippingAddr
 import com.liferay.headless.commerce.admin.shipment.client.pagination.Page;
 import com.liferay.headless.commerce.admin.shipment.client.pagination.Pagination;
 import com.liferay.headless.commerce.admin.shipment.client.resource.v1_0.ShipmentResource;
+import com.liferay.headless.commerce.admin.shipment.dto.v1_0.Status;
 import com.liferay.petra.lang.SafeCloseable;
 import com.liferay.petra.string.StringPool;
 import com.liferay.portal.kernel.json.JSONFactoryUtil;
@@ -600,8 +601,7 @@ public class ShipmentResourceTest extends BaseShipmentResourceTestCase {
 
 		shipment.setDateModified(dateModified);
 
-		com.liferay.headless.commerce.admin.shipment.dto.v1_0.Status status =
-			new com.liferay.headless.commerce.admin.shipment.dto.v1_0.Status();
+		Status status = new Status();
 
 		status.setCode(CommerceShipmentConstants.SHIPMENT_STATUS_DELIVERED);
 
@@ -789,8 +789,9 @@ public class ShipmentResourceTest extends BaseShipmentResourceTestCase {
 	private ServiceContext _serviceContext;
 
 	@Inject
-	private com.liferay.headless.commerce.admin.shipment.resource.v1_0.
-		ShipmentResource.Factory _shipmentResourceFactory;
+	private
+		com.liferay.headless.commerce.admin.shipment.resource.v1_0.
+			ShipmentResource.Factory _shipmentResourceFactory;
 
 	@Inject
 	private SystemEventLocalService _systemEventLocalService;
