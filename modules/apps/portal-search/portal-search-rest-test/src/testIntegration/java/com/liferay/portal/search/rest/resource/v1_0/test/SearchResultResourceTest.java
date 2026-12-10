@@ -44,6 +44,8 @@ import com.liferay.portal.kernel.json.JSONArray;
 import com.liferay.portal.kernel.json.JSONFactory;
 import com.liferay.portal.kernel.json.JSONObject;
 import com.liferay.portal.kernel.json.JSONUtil;
+import com.liferay.portal.kernel.model.Address;
+import com.liferay.portal.kernel.model.Contact;
 import com.liferay.portal.kernel.model.Group;
 import com.liferay.portal.kernel.model.Layout;
 import com.liferay.portal.kernel.model.User;
@@ -413,6 +415,7 @@ public class SearchResultResourceTest extends BaseSearchResultResourceTestCase {
 		_testPostSearchPageWithStatusFilter();
 		_testPostSearchPageWithTagFacetConfiguration();
 		_testPostSearchPageWithTypeFacetConfiguration();
+		_testPostSearchPageWithUnsupportedEntryClassNames();
 		_testPostSearchPageWithUserFacetConfiguration();
 		_testPostSearchPageZeroResults();
 	}
@@ -704,6 +707,24 @@ public class SearchResultResourceTest extends BaseSearchResultResourceTestCase {
 
 		Assert.assertEquals(
 			Arrays.toString(expectedValues), String.valueOf(titles));
+	}
+
+	private void _assertUnsupportedEntryClassName(String entryClassName)
+		throws Exception {
+
+		JSONObject jsonObject = HTTPTestUtil.invokeToJSONObject(
+			new SearchRequestBody(
+			).toString(),
+			_getEndpoint(
+				HashMapBuilder.put(
+					"entryClassNames", entryClassName
+				).build()),
+			Http.Method.POST);
+
+		Assert.assertEquals("BAD_REQUEST", jsonObject.getString("status"));
+		Assert.assertEquals(
+			"Unsupported entry class name " + entryClassName,
+			jsonObject.getString("title"));
 	}
 
 	private String _getEndpoint(Map<String, String> parameters)
@@ -1738,6 +1759,13 @@ public class SearchResultResourceTest extends BaseSearchResultResourceTestCase {
 				User.class.getName()),
 			null, "type", StringPool.BLANK, JournalArticle.class.getName(),
 			JournalFolder.class.getName(), User.class.getName());
+	}
+
+	private void _testPostSearchPageWithUnsupportedEntryClassNames()
+		throws Exception {
+
+		_assertUnsupportedEntryClassName(Address.class.getName());
+		_assertUnsupportedEntryClassName(Contact.class.getName());
 	}
 
 	private void _testPostSearchPageWithUserFacetConfiguration()
