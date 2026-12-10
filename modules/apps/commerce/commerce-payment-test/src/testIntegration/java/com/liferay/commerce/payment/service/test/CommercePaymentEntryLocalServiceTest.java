@@ -21,8 +21,11 @@ import com.liferay.commerce.product.model.CommerceChannel;
 import com.liferay.commerce.product.service.CommerceChannelLocalService;
 import com.liferay.commerce.product.test.util.CPTestUtil;
 import com.liferay.commerce.service.CommerceOrderLocalService;
+import com.liferay.commerce.service.CommerceOrderPaymentLocalService;
 import com.liferay.commerce.test.util.CommerceTestUtil;
+import com.liferay.petra.lang.SafeCloseable;
 import com.liferay.portal.kernel.dao.orm.QueryUtil;
+import com.liferay.portal.kernel.lazy.referencing.LazyReferencingThreadLocal;
 import com.liferay.portal.kernel.model.Group;
 import com.liferay.portal.kernel.model.User;
 import com.liferay.portal.kernel.service.ClassNameLocalService;
@@ -212,6 +215,54 @@ public class CommercePaymentEntryLocalServiceTest {
 		Assert.assertEquals(
 			CommercePaymentEntryConstants.STATUS_COMPLETED,
 			refundCommercePaymentEntry.getPaymentStatus());
+	}
+
+	@Test
+	public void testAddOrUpdateCommercePaymentEntry3() throws Exception {
+		String externalReferenceCode = RandomTestUtil.randomString();
+
+		try (SafeCloseable safeCloseable =
+				LazyReferencingThreadLocal.setEnabledWithSafeCloseable(true)) {
+
+			CommercePaymentEntry commercePaymentEntry =
+				_addOrUpdateCommercePaymentEntry(
+					externalReferenceCode,
+					CommercePaymentEntryConstants.STATUS_COMPLETED);
+
+			_commercePaymentEntries.add(commercePaymentEntry);
+
+			Assert.assertEquals(
+				CommercePaymentEntryConstants.STATUS_COMPLETED,
+				commercePaymentEntry.getPaymentStatus());
+
+			commercePaymentEntry = _addOrUpdateCommercePaymentEntry(
+				externalReferenceCode,
+				CommercePaymentEntryConstants.STATUS_REFUNDED);
+
+			Assert.assertEquals(
+				CommercePaymentEntryConstants.STATUS_REFUNDED,
+				commercePaymentEntry.getPaymentStatus());
+
+			commercePaymentEntry = _addOrUpdateCommercePaymentEntry(
+				externalReferenceCode,
+				CommercePaymentEntryConstants.STATUS_REFUNDED);
+
+			Assert.assertEquals(
+				CommercePaymentEntryConstants.STATUS_REFUNDED,
+				commercePaymentEntry.getPaymentStatus());
+		}
+
+		CommerceOrder commerceOrder =
+			_commerceOrderLocalService.getCommerceOrder(
+				_commerceOrder.getCommerceOrderId());
+
+		Assert.assertEquals(
+			CommerceOrderConstants.ORDER_STATUS_COMPLETED,
+			commerceOrder.getOrderStatus());
+		Assert.assertEquals(
+			0,
+			_commerceOrderPaymentLocalService.getCommerceOrderPaymentsCount(
+				_commerceOrder.getCommerceOrderId()));
 	}
 
 	@Test
@@ -641,6 +692,24 @@ public class CommercePaymentEntryLocalServiceTest {
 			reasonKey, refundCommercePaymentEntry.getReasonKey());
 	}
 
+	private CommercePaymentEntry _addOrUpdateCommercePaymentEntry(
+			String externalReferenceCode, int paymentStatus)
+		throws Exception {
+
+		return _commercePaymentEntryLocalService.
+			addOrUpdateCommercePaymentEntry(
+				externalReferenceCode, _user.getUserId(),
+				_classNameLocalService.getClassNameId(CommerceOrder.class),
+				_commerceOrder.getCommerceOrderId(),
+				_commerceChannel.getCommerceChannelId(), BigDecimal.TEN,
+				RandomTestUtil.randomString(), RandomTestUtil.randomString(),
+				_commerceCurrency.getCode(), RandomTestUtil.randomString(),
+				_user.getLanguageId(), RandomTestUtil.randomString(),
+				RandomTestUtil.randomString(), null, 0, paymentStatus, null,
+				RandomTestUtil.randomString(), RandomTestUtil.randomString(),
+				CommercePaymentEntryConstants.TYPE_PAYMENT, _serviceContext);
+	}
+
 	@Inject
 	private ClassNameLocalService _classNameLocalService;
 
@@ -661,6 +730,9 @@ public class CommercePaymentEntryLocalServiceTest {
 
 	@Inject
 	private CommerceOrderLocalService _commerceOrderLocalService;
+
+	@Inject
+	private CommerceOrderPaymentLocalService _commerceOrderPaymentLocalService;
 
 	@DeleteAfterTestRun
 	private List<CommercePaymentEntry> _commercePaymentEntries =
