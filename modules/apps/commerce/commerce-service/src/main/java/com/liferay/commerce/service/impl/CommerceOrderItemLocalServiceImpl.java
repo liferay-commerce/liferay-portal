@@ -81,6 +81,7 @@ import com.liferay.portal.aop.AopService;
 import com.liferay.portal.configuration.metatype.bnd.util.ConfigurableUtil;
 import com.liferay.portal.kernel.dao.orm.QueryUtil;
 import com.liferay.portal.kernel.exception.PortalException;
+import com.liferay.portal.kernel.lazy.referencing.LazyReferencingThreadLocal;
 import com.liferay.portal.kernel.json.JSONArray;
 import com.liferay.portal.kernel.json.JSONException;
 import com.liferay.portal.kernel.json.JSONFactory;
@@ -2913,10 +2914,12 @@ public class CommerceOrderItemLocalServiceImpl
 			GetterUtil.getBoolean(
 				serviceContext.getAttribute("validateOrder"), true));
 
-		_updateCommerceInventoryBookedQuantity(
-			userId, commerceOrderItem,
-			commerceOrderItem.getCommerceInventoryBookedQuantityId(), quantity,
-			commerceOrderItem.getQuantity());
+		if (!LazyReferencingThreadLocal.isEnabled()) {
+			_updateCommerceInventoryBookedQuantity(
+				userId, commerceOrderItem,
+				commerceOrderItem.getCommerceInventoryBookedQuantityId(),
+				quantity, commerceOrderItem.getQuantity());
+		}
 
 		commerceOrder = _updateWorkflow(userId, commerceOrder);
 
@@ -2927,7 +2930,7 @@ public class CommerceOrderItemLocalServiceImpl
 			unitOfMeasureIncrementalOrderQuantity);
 		commerceOrderItem.setUnitOfMeasureKey(unitOfMeasureKey);
 
-		if (commerceOrder.isOpen()) {
+		if (commerceOrder.isOpen() && !LazyReferencingThreadLocal.isEnabled()) {
 			if (commerceProductPrice == null) {
 				commerceProductPrice = _getCommerceProductPrice(
 					commerceOrderItem.getCommerceOrder(),
@@ -2955,7 +2958,7 @@ public class CommerceOrderItemLocalServiceImpl
 		commerceOrderItem = commerceOrderItemPersistence.update(
 			commerceOrderItem);
 
-		if (commerceOrder.isOpen()) {
+		if (commerceOrder.isOpen() && !LazyReferencingThreadLocal.isEnabled()) {
 			CommerceOrderLocalService commerceOrderLocalService =
 				_commerceOrderLocalServiceSnapshot.get();
 
@@ -2969,6 +2972,10 @@ public class CommerceOrderItemLocalServiceImpl
 	private CommerceOrder _updateWorkflow(
 			long userId, CommerceOrder commerceOrder)
 		throws PortalException {
+
+		if (LazyReferencingThreadLocal.isEnabled()) {
+			return commerceOrder;
+		}
 
 		WorkflowDefinitionLink workflowDefinitionLink =
 			_workflowDefinitionLinkLocalService.fetchWorkflowDefinitionLink(
