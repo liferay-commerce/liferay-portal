@@ -242,6 +242,14 @@ public class CommerceOrderServiceUtil {
 		return getService().getCommerceOrdersCount(groupId, commerceAccountId);
 	}
 
+	public static CommerceOrder getOrAddEmptyCommerceOrder(
+			String externalReferenceCode, long groupId)
+		throws PortalException {
+
+		return getService().getOrAddEmptyCommerceOrder(
+			externalReferenceCode, groupId);
+	}
+
 	/**
 	 * Returns the OSGi service identifier.
 	 *
@@ -721,4 +729,4 @@ public class CommerceOrderServiceUtil {
 			CommerceOrderServiceUtil.class, CommerceOrderService.class);
 
 }
-// LIFERAY-SERVICE-BUILDER-HASH:792812979
+// LIFERAY-SERVICE-BUILDER-HASH:-1610413166

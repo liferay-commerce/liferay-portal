@@ -533,6 +533,15 @@ public class CommerceOrderLocalServiceUtil {
 		return getService().getIndexableActionableDynamicQuery();
 	}
 
+	public static CommerceOrder getOrAddEmptyCommerceOrder(
+			String externalReferenceCode, long groupId, long companyId,
+			long userId)
+		throws PortalException {
+
+		return getService().getOrAddEmptyCommerceOrder(
+			externalReferenceCode, groupId, companyId, userId);
+	}
+
 	/**
 	 * Returns the OSGi service identifier.
 	 *
@@ -1068,4 +1077,4 @@ public class CommerceOrderLocalServiceUtil {
 			CommerceOrderLocalService.class);
 
 }
-// LIFERAY-SERVICE-BUILDER-HASH:-168540620
+// LIFERAY-SERVICE-BUILDER-HASH:337381903
