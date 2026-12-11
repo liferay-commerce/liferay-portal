@@ -9,13 +9,61 @@ import '@testing-library/jest-dom';
 import {checkAccessibility} from '@liferay/layout-js-components-web/test/__lib__/index';
 import {render, screen, within} from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import {openToast} from 'frontend-js-components-web';
 import React from 'react';
 
 import DefaultValuesForm from '../../../../../../src/main/resources/META-INF/resources/js/main_view/folders/default_values/components/DefaultValuesForm';
 import {
+	AvailableField,
 	DefaultValue,
 	InheritedDefaultValue,
 } from '../../../../../../src/main/resources/META-INF/resources/js/main_view/folders/default_values/types/EditFolder';
+
+jest.mock('@liferay/object-js-components-web', () => ({
+	...((jest.requireActual('@liferay/object-js-components-web') ?? {}) as any),
+	RichTextEntryBaseField: ({
+		label,
+		value,
+	}: {
+		label: string;
+		value: string;
+	}) => (
+		<label>
+			{label}
+
+			<textarea readOnly value={value} />
+		</label>
+	),
+}));
+
+jest.mock('frontend-js-components-web', () => ({
+	...((jest.requireActual('frontend-js-components-web') ?? {}) as any),
+	openToast: jest.fn(),
+}));
+
+const AVAILABLE_FIELDS: AvailableField[] = [
+	{
+		label: 'Description',
+		localized: true,
+		name: 'description',
+		type: 'RichText',
+		typeLabel: 'Rich Text',
+	},
+	{
+		label: 'Pages',
+		localized: false,
+		name: 'pages',
+		type: 'Integer',
+		typeLabel: 'Integer',
+	},
+	{
+		label: 'Title',
+		localized: true,
+		name: 'title',
+		type: 'Text',
+		typeLabel: 'Text',
+	},
+];
 
 const INHERITED_ITEMS: InheritedDefaultValue[] = [
 	{
@@ -26,7 +74,7 @@ const INHERITED_ITEMS: InheritedDefaultValue[] = [
 			name: 'Space',
 		},
 		type: 'RichText',
-		value: {en_US: 'Space description'},
+		value: {en_US: '<p>Space description</p>'},
 	},
 	{
 		name: 'title',
@@ -47,11 +95,13 @@ const LOCALES = [
 ];
 
 const renderComponent = ({
+	availableFields = AVAILABLE_FIELDS,
 	inheritedItems = INHERITED_ITEMS,
 	items = [],
 	languageId = 'en_US',
 	onItemsChange = jest.fn(),
 }: {
+	availableFields?: AvailableField[];
 	inheritedItems?: InheritedDefaultValue[];
 	items?: DefaultValue[];
 	languageId?: string;
@@ -59,6 +109,7 @@ const renderComponent = ({
 } = {}) =>
 	render(
 		<DefaultValuesForm
+			availableFields={availableFields}
 			defaultLanguageId="en_US"
 			folderName="Folder"
 			inheritedItems={inheritedItems}
@@ -71,6 +122,10 @@ const renderComponent = ({
 	);
 
 describe('DefaultValuesForm', () => {
+	beforeEach(() => {
+		(openToast as jest.Mock).mockClear();
+	});
+
 	it('lists the default values inherited from the parent folders and the space', async () => {
 		const {container} = renderComponent({languageId: 'it_IT'});
 
@@ -80,22 +135,23 @@ describe('DefaultValuesForm', () => {
 
 		const rows = screen.getAllByRole('row');
 
-		expect(within(rows[1]).getByText('title')).toBeInTheDocument();
-		expect(within(rows[1]).getByText('Titolo padre')).toBeInTheDocument();
+		expect(within(rows[1]).getByText('Description')).toBeInTheDocument();
 		expect(
-			within(rows[1]).getByRole('link', {name: 'Parent Folder'})
-		).toHaveAttribute('href', '/edit-folder/parent');
-
-		expect(within(rows[2]).getByText('description')).toBeInTheDocument();
-		expect(
-			within(rows[2]).getByText('Space description')
+			within(rows[1]).getByText('Space description')
 		).toBeInTheDocument();
-		expect(within(rows[2]).getByText('Space')).toBeInTheDocument();
-		expect(within(rows[2]).queryByRole('link')).not.toBeInTheDocument();
+		expect(within(rows[1]).getByText('Space')).toBeInTheDocument();
+		expect(within(rows[1]).queryByRole('link')).not.toBeInTheDocument();
+
+		expect(within(rows[2]).getByText('Title')).toBeInTheDocument();
+		expect(within(rows[2]).getByText('Titolo padre')).toBeInTheDocument();
+		expect(
+			within(rows[2]).getByRole('link', {name: 'Parent Folder'})
+		).toHaveAttribute('href', '/edit-folder/parent');
 
 		expect(rows).toHaveLength(3);
 
 		expect(screen.queryByRole('textbox')).not.toBeInTheDocument();
+		expect(screen.getByRole('button', {name: 'add-field'})).toBeEnabled();
 
 		await checkAccessibility({bestPractices: true, context: container});
 	});
@@ -108,7 +164,7 @@ describe('DefaultValuesForm', () => {
 		const rows = screen.getAllByRole('row');
 
 		await userEvent.click(
-			within(rows[1]).getByRole('button', {
+			within(rows[2]).getByRole('button', {
 				name: 'add-to-this-folder-x',
 			})
 		);
@@ -122,6 +178,105 @@ describe('DefaultValuesForm', () => {
 		]);
 	});
 
+	it('adds the selected fields with a copy of the nearest parent value', async () => {
+		const onItemsChange = jest.fn();
+
+		renderComponent({
+			items: [{name: 'title', type: 'Text', value: {en_US: 'Title'}}],
+			onItemsChange,
+		});
+
+		await userEvent.click(screen.getByRole('button', {name: 'add-field'}));
+
+		const dialog = await screen.findByRole('dialog');
+
+		const titleCheckbox = await within(dialog).findByRole('checkbox', {
+			name: 'Title',
+		});
+
+		expect(titleCheckbox).toBeChecked();
+		expect(titleCheckbox).toBeDisabled();
+		expect(within(dialog).getByText('already-added')).toBeInTheDocument();
+		expect(within(dialog).getByText('Rich Text')).toBeInTheDocument();
+
+		const addButton = within(dialog).getByRole('button', {
+			name: 'add-field',
+		});
+
+		expect(addButton).toBeDisabled();
+
+		await userEvent.click(
+			within(dialog).getByRole('checkbox', {name: 'Description'})
+		);
+		await userEvent.click(
+			within(dialog).getByRole('checkbox', {name: 'Pages'})
+		);
+
+		await userEvent.click(
+			within(dialog).getByRole('button', {name: 'add-x-fields'})
+		);
+
+		expect(onItemsChange).toHaveBeenCalledWith([
+			{name: 'title', type: 'Text', value: {en_US: 'Title'}},
+			{
+				name: 'description',
+				type: 'RichText',
+				value: {en_US: '<p>Space description</p>'},
+			},
+			{name: 'pages', type: 'Integer', value: undefined},
+		]);
+		expect(openToast).toHaveBeenCalledWith({
+			message: 'x-fields-were-added-to-x',
+			type: 'success',
+		});
+	});
+
+	it('selects every field that is not added yet', async () => {
+		const onItemsChange = jest.fn();
+
+		renderComponent({
+			inheritedItems: [],
+			items: [{name: 'title', type: 'Text', value: {en_US: 'Title'}}],
+			onItemsChange,
+		});
+
+		await userEvent.click(screen.getByRole('button', {name: 'add-field'}));
+
+		const dialog = await screen.findByRole('dialog');
+
+		await userEvent.click(
+			await within(dialog).findByRole('checkbox', {name: 'select-all'})
+		);
+
+		await userEvent.click(
+			within(dialog).getByRole('button', {name: 'add-x-fields'})
+		);
+
+		expect(onItemsChange).toHaveBeenCalledWith([
+			{name: 'title', type: 'Text', value: {en_US: 'Title'}},
+			{name: 'description', type: 'RichText', value: undefined},
+			{name: 'pages', type: 'Integer', value: undefined},
+		]);
+	});
+
+	it('disables Add Field when every field is added', () => {
+		renderComponent({
+			items: AVAILABLE_FIELDS.map(({name, type}) => ({
+				name,
+				type,
+				value: undefined,
+			})),
+		});
+
+		const addFieldButton = screen.getByRole('button', {name: 'add-field'});
+
+		expect(addFieldButton).toBeDisabled();
+		expect(addFieldButton).toHaveAttribute(
+			'title',
+			'all-fields-have-already-been-added'
+		);
+	});
+
 	it('edits a default value of the folder in the selected language', async () => {
 		const onItemsChange = jest.fn();
 
@@ -132,7 +287,7 @@ describe('DefaultValuesForm', () => {
 			onItemsChange,
 		});
 
-		const titleInput = screen.getByLabelText('title');
+		const titleInput = screen.getByLabelText('Title');
 
 		expect(titleInput).toHaveValue('');
 		expect(titleInput).toHaveAttribute('placeholder', 'Title');
@@ -144,7 +299,24 @@ describe('DefaultValuesForm', () => {
 		]);
 	});
 
-	it('removes a default value of the folder in every language', async () => {
+	it('edits a default value that is not localized', async () => {
+		const onItemsChange = jest.fn();
+
+		renderComponent({
+			inheritedItems: [],
+			items: [{name: 'pages', type: 'Integer', value: undefined}],
+			languageId: 'it_IT',
+			onItemsChange,
+		});
+
+		await userEvent.type(screen.getByLabelText('Pages'), '5');
+
+		expect(onItemsChange).toHaveBeenLastCalledWith([
+			{name: 'pages', type: 'Integer', value: '5'},
+		]);
+	});
+
+	it('removes a field after confirming that its parent value applies', async () => {
 		const onItemsChange = jest.fn();
 
 		renderComponent({
@@ -158,11 +330,44 @@ describe('DefaultValuesForm', () => {
 			onItemsChange,
 		});
 
-		expect(screen.getByLabelText('title')).toHaveValue('Title');
+		expect(screen.getByLabelText('Title')).toHaveValue('Title');
 
 		await userEvent.click(screen.getByRole('button', {name: 'remove-x'}));
 
+		const dialog = await screen.findByRole('alertdialog');
+
+		expect(
+			await within(dialog).findByText('remove-x-field')
+		).toBeInTheDocument();
+		expect(
+			within(dialog).getByText(
+				'entries-already-inside-keep-their-x-value.-new-entries-will-get-the-default-of-x'
+			)
+		).toBeInTheDocument();
+		expect(onItemsChange).not.toHaveBeenCalled();
+
+		await userEvent.click(
+			within(dialog).getByRole('button', {name: 'remove'})
+		);
+
 		expect(onItemsChange).toHaveBeenCalledWith([]);
+	});
+
+	it('warns that new entries get no default when no parent sets the field', async () => {
+		renderComponent({
+			inheritedItems: [],
+			items: [{name: 'pages', type: 'Integer', value: 5}],
+		});
+
+		await userEvent.click(screen.getByRole('button', {name: 'remove-x'}));
+
+		const dialog = await screen.findByRole('alertdialog');
+
+		expect(
+			await within(dialog).findByText(
+				'entries-already-inside-keep-their-x-value.-new-entries-will-not-get-a-default-x'
+			)
+		).toBeInTheDocument();
 	});
 
 	it('keeps a cleared default value in the folder', () => {
@@ -176,14 +381,14 @@ describe('DefaultValuesForm', () => {
 		expect(
 			screen.getByRole('heading', {name: 'set-in-this-folder'})
 		).toBeInTheDocument();
-		expect(screen.getByLabelText('title')).toHaveValue('');
+		expect(screen.getByLabelText('Title')).toHaveValue('');
 		expect(
 			screen.getByRole('button', {name: 'remove-x'})
 		).not.toBeDisabled();
 
 		const rows = screen.getAllByRole('row');
 
-		expect(within(rows[1]).getByText('description')).toBeInTheDocument();
+		expect(within(rows[1]).getByText('Description')).toBeInTheDocument();
 
 		expect(rows).toHaveLength(2);
 	});
@@ -207,7 +412,7 @@ describe('DefaultValuesForm', () => {
 		);
 	});
 
-	it('hides the parent folders when they have no default values', () => {
+	it('shows only the Add Field button when nothing is set', () => {
 		renderComponent({inheritedItems: []});
 
 		expect(
@@ -217,7 +422,7 @@ describe('DefaultValuesForm', () => {
 		expect(
 			screen.queryByText('set-in-this-folder')
 		).not.toBeInTheDocument();
-		expect(screen.getByLabelText('title')).toHaveValue('');
-		expect(screen.getByLabelText('description')).toHaveValue('');
+		expect(screen.queryByRole('textbox')).not.toBeInTheDocument();
+		expect(screen.getByRole('button', {name: 'add-field'})).toBeEnabled();
 	});
 });

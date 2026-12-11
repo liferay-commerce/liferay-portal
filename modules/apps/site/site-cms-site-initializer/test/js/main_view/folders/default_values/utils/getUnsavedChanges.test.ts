@@ -60,10 +60,21 @@ describe('getUnsavedChanges', () => {
 				],
 			})
 		).toEqual([
-			{field: 'title', navigation: 'default-values', type: 'changed'},
-			{field: 'category', navigation: 'default-values', type: 'added'},
+			{
+				field: 'title',
+				key: '#title#Text',
+				navigation: 'default-values',
+				type: 'changed',
+			},
+			{
+				field: 'category',
+				key: 'list#category#Picklist',
+				navigation: 'default-values',
+				type: 'added',
+			},
 			{
 				field: 'description',
+				key: '#description#RichText',
 				navigation: 'default-values',
 				type: 'removed',
 			},
@@ -86,6 +97,7 @@ describe('getUnsavedChanges', () => {
 		).toEqual([
 			{
 				field: 'description',
+				key: '#description#RichText',
 				navigation: 'default-values',
 				type: 'removed',
 			},
@@ -126,8 +138,18 @@ describe('getUnsavedChanges', () => {
 				],
 			})
 		).toEqual([
-			{field: 'title', navigation: 'default-values', type: 'added'},
-			{field: 'title', navigation: 'default-values', type: 'removed'},
+			{
+				field: 'title',
+				key: '#title#LongText',
+				navigation: 'default-values',
+				type: 'added',
+			},
+			{
+				field: 'title',
+				key: '#title#Text',
+				navigation: 'default-values',
+				type: 'removed',
+			},
 		]);
 	});
 });
