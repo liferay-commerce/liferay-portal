@@ -62,7 +62,22 @@ public abstract class BaseObjectBulkSelectionAction
 			values.put(
 				"executionStatus", BulkSelectionActionStatusConstants.STARTED);
 
-			List<Object> items = getItems(user, bulkSelection);
+			List<Object> items = null;
+
+			try {
+				items = getItems(user, bulkSelection);
+			}
+			catch (Exception exception) {
+				if (_log.isWarnEnabled()) {
+					_log.warn(exception);
+				}
+
+				numberOfFailedItems.set((int)bulkSelection.getSize());
+
+				failureReasons.add(getTaskResult(exception));
+
+				return;
+			}
 
 			if (items != null) {
 				values.put("numberOfItems", items.size());
@@ -99,12 +114,14 @@ public abstract class BaseObjectBulkSelectionAction
 				}
 			}
 		}
-		catch (PortalException portalException) {
+		catch (Exception exception) {
 			if (_log.isWarnEnabled()) {
-				_log.warn(portalException);
+				_log.warn(exception);
 			}
 
 			executionStatus = BulkSelectionActionStatusConstants.FAILED;
+
+			failureReasons.add(getTaskResult(exception));
 		}
 		finally {
 			values.put("completionDate", new Date());
