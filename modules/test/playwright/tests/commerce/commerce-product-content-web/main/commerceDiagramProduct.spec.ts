@@ -193,7 +193,8 @@ async function addRelatedDiagramsCollectionDisplay(
 async function addMappedDiagramProduct(
 	apiHelpers: DataApiHelpers,
 	catalogId: number,
-	diagramName: string
+	diagramName: string,
+	diagramShortDescription: string
 ) {
 	const mappedProduct =
 		await apiHelpers.headlessCommerceAdminCatalog.postProduct({
@@ -207,6 +208,7 @@ async function addMappedDiagramProduct(
 			diagram: getDiagram(),
 			name: {en_US: diagramName},
 			productType: 'diagram',
+			shortDescription: {en_US: diagramShortDescription},
 		});
 
 	await apiHelpers.headlessCommerceAdminCatalog.postPin(
@@ -1523,6 +1525,7 @@ test(
 			});
 
 		const name = `Diagram${getRandomInt()}<img src="x">`;
+		const shortDescription = `${getRandomString()}<img src="x">`;
 
 		const diagramProduct =
 			await apiHelpers.headlessCommerceAdminCatalog.postProduct({
@@ -1530,6 +1533,7 @@ test(
 				diagram: getDiagram(),
 				name: {en_US: name},
 				productType: 'diagram',
+				shortDescription: {en_US: shortDescription},
 			});
 
 		await apiHelpers.headlessCommerceAdminCatalog.postPin(
@@ -1554,6 +1558,7 @@ test(
 		);
 
 		await expect(productDetailsPage.relatedDiagramLink(name)).toBeVisible();
+		await expect(page.getByText(shortDescription)).toBeVisible();
 	}
 );
 
@@ -1576,10 +1581,13 @@ test(
 
 		const name = `Diagram${getRandomInt()}<img src="x">`;
 
+		const shortDescription = `${getRandomString()}<img src="x">`;
+
 		const mappedProduct = await addMappedDiagramProduct(
 			apiHelpers,
 			catalog.id,
-			name
+			name,
+			shortDescription
 		);
 
 		await addRelatedDiagramsCollectionDisplay(apiHelpers, {
@@ -1617,10 +1625,13 @@ test(
 
 		const name = `Diagram${getRandomInt()}<img src="x">`;
 
+		const shortDescription = `${getRandomString()}<img src="x">`;
+
 		const mappedProduct = await addMappedDiagramProduct(
 			apiHelpers,
 			catalog.id,
-			name
+			name,
+			shortDescription
 		);
 
 		await addRelatedDiagramsCollectionDisplay(apiHelpers, {
@@ -1638,6 +1649,7 @@ test(
 		await expect(
 			page.locator('.card-title a', {hasText: name})
 		).toBeVisible();
+		await expect(page.getByText(shortDescription)).toBeVisible();
 	}
 );
 
