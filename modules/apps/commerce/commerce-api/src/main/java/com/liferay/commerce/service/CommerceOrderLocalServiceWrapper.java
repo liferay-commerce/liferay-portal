@@ -609,12 +609,12 @@ public class CommerceOrderLocalServiceWrapper
 
 	@Override
 	public com.liferay.commerce.model.CommerceOrder getOrAddEmptyCommerceOrder(
-			String externalReferenceCode, long groupId, long companyId,
+			String externalReferenceCode, long companyId, long groupId,
 			long userId)
 		throws com.liferay.portal.kernel.exception.PortalException {
 
 		return _commerceOrderLocalService.getOrAddEmptyCommerceOrder(
-			externalReferenceCode, groupId, companyId, userId);
+			externalReferenceCode, companyId, groupId, userId);
 	}
 
 	/**
@@ -1212,4 +1212,4 @@ public class CommerceOrderLocalServiceWrapper
 	private CommerceOrderLocalService _commerceOrderLocalService;
 
 }
-// LIFERAY-SERVICE-BUILDER-HASH:1177995528
+// LIFERAY-SERVICE-BUILDER-HASH:-1068796348

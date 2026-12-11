@@ -421,7 +421,7 @@ public interface CommerceOrderLocalService
 
 	@Transactional(propagation = Propagation.SUPPORTS, readOnly = true)
 	public CommerceOrder getOrAddEmptyCommerceOrder(
-			String externalReferenceCode, long groupId, long companyId,
+			String externalReferenceCode, long companyId, long groupId,
 			long userId)
 		throws PortalException;
 
@@ -735,4 +735,4 @@ public interface CommerceOrderLocalService
 		throws PortalException;
 
 }
-// LIFERAY-SERVICE-BUILDER-HASH:-1580439845
+// LIFERAY-SERVICE-BUILDER-HASH:615519711

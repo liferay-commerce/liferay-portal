@@ -715,8 +715,8 @@ public class CommerceOrderLocalServiceTest {
 				externalReferenceCode, ", companyId=", _group.getCompanyId(),
 				"}"),
 			() -> _commerceOrderLocalService.getOrAddEmptyCommerceOrder(
-				externalReferenceCode, _commerceChannel.getGroupId(),
-				_group.getCompanyId(), _user.getUserId()));
+				externalReferenceCode, _group.getCompanyId(),
+				_commerceChannel.getGroupId(), _user.getUserId()));
 
 		CommerceOrder commerceOrder;
 
@@ -725,8 +725,8 @@ public class CommerceOrderLocalServiceTest {
 
 			commerceOrder =
 				_commerceOrderLocalService.getOrAddEmptyCommerceOrder(
-					externalReferenceCode, _commerceChannel.getGroupId(),
-					_group.getCompanyId(), _user.getUserId());
+					externalReferenceCode, _group.getCompanyId(),
+					_commerceChannel.getGroupId(), _user.getUserId());
 
 			Assert.assertEquals(
 				AccountConstants.ACCOUNT_ENTRY_ID_GUEST,
@@ -741,8 +741,8 @@ public class CommerceOrderLocalServiceTest {
 			Assert.assertEquals(
 				commerceOrder,
 				_commerceOrderLocalService.getOrAddEmptyCommerceOrder(
-					externalReferenceCode, _commerceChannel.getGroupId(),
-					_group.getCompanyId(), _user.getUserId()));
+					externalReferenceCode, _group.getCompanyId(),
+					_commerceChannel.getGroupId(), _user.getUserId()));
 		}
 
 		_accountEntry = CommerceAccountTestUtil.addBusinessAccountEntry(

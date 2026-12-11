@@ -429,7 +429,7 @@ public class CommerceOrderServiceImpl extends CommerceOrderServiceBaseImpl {
 			CommerceOrderActionKeys.MANAGE_COMMERCE_ORDERS);
 
 		return commerceOrderLocalService.getOrAddEmptyCommerceOrder(
-			externalReferenceCode, groupId, permissionChecker.getCompanyId(),
+			externalReferenceCode, permissionChecker.getCompanyId(), groupId,
 			permissionChecker.getUserId());
 	}
 

@@ -534,12 +534,12 @@ public class CommerceOrderLocalServiceUtil {
 	}
 
 	public static CommerceOrder getOrAddEmptyCommerceOrder(
-			String externalReferenceCode, long groupId, long companyId,
+			String externalReferenceCode, long companyId, long groupId,
 			long userId)
 		throws PortalException {
 
 		return getService().getOrAddEmptyCommerceOrder(
-			externalReferenceCode, groupId, companyId, userId);
+			externalReferenceCode, companyId, groupId, userId);
 	}
 
 	/**
@@ -1077,4 +1077,4 @@ public class CommerceOrderLocalServiceUtil {
 			CommerceOrderLocalService.class);
 
 }
-// LIFERAY-SERVICE-BUILDER-HASH:337381903
+// LIFERAY-SERVICE-BUILDER-HASH:19661131

@@ -905,7 +905,7 @@ public class CommerceOrderLocalServiceImpl
 
 	@Override
 	public CommerceOrder getOrAddEmptyCommerceOrder(
-			String externalReferenceCode, long groupId, long companyId,
+			String externalReferenceCode, long companyId, long groupId,
 			long userId)
 		throws PortalException {
 
