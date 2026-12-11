@@ -1557,8 +1557,10 @@ test(
 			`/web/${miniumSite.name}/p/${mappedProduct.name['en_US']}`
 		);
 
-		await expect(productDetailsPage.relatedDiagramLink(name)).toBeVisible();
-		await expect(page.getByText(shortDescription)).toBeVisible();
+		await expect(
+			productDetailsPage.relatedDiagramLink(name).first()
+		).toBeVisible();
+		await expect(page.getByText(shortDescription).first()).toBeVisible();
 	}
 );
 
