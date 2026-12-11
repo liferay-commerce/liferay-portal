@@ -10,8 +10,10 @@ import {expect, mergeTests} from '@playwright/test';
 import {commercePagesTest} from '../../../../fixtures/commercePagesTest';
 import {dataApiHelpersTest} from '../../../../fixtures/dataApiHelpersTest';
 import {loginTest} from '../../../../fixtures/loginTest';
+import {clickAndExpectToBeVisible} from '../../../../utils/clickAndExpectToBeVisible';
 import getRandomString from '../../../../utils/getRandomString';
 import {waitForAlert} from '../../../../utils/waitForAlert';
+import {miniumSetUp} from '../../utils/commerce';
 
 export const test = mergeTests(
 	commercePagesTest,
@@ -238,5 +240,130 @@ test(
 		await commerceAdminProductDetailsProductOptionsPage.deleteMenuItem.click();
 
 		await waitForAlert(page);
+	}
+);
+
+test(
+	'Product option can be deleted after generating all its SKUs',
+	{tag: ['@LPD-120181']},
+	async ({
+		apiHelpers,
+		commerceAdminProductDetailsPage,
+		commerceAdminProductDetailsProductOptionsPage,
+		commerceAdminProductPage,
+		page,
+	}) => {
+		await page.goto('/');
+
+		// Create a Minium site and add a SKU contributor option to a product
+
+		const {catalog} = await miniumSetUp(apiHelpers);
+
+		const option =
+			await apiHelpers.headlessCommerceAdminCatalog.postOption();
+
+		const optionName = option.name['en_US'];
+
+		const valueNames = [getRandomString(), getRandomString()];
+
+		const product =
+			await apiHelpers.headlessCommerceAdminCatalog.getProductByName(
+				'ABS Sensor',
+				{catalogId: catalog.id}
+			);
+
+		await apiHelpers.headlessCommerceAdminCatalog.patchProduct(
+			product.productId,
+			{
+				name: product.name,
+				productOptions: [
+					{
+						fieldType: 'select',
+						key: option.key,
+						name: {en_US: optionName},
+						optionId: option.id,
+						productOptionValues: valueNames.map((name, index) => ({
+							key: name.toLowerCase(),
+							name: {en_US: name},
+							priority: index + 1,
+						})),
+						required: true,
+						skuContributor: true,
+					},
+				],
+			}
+		);
+
+		// Generate all SKU combinations
+
+		await commerceAdminProductPage.gotoProduct('ABS Sensor');
+
+		await commerceAdminProductPage.generateSkus();
+
+		for (const valueName of valueNames) {
+			const skuRow = commerceAdminProductPage.productsTableRow(valueName);
+
+			await expect(skuRow).toBeVisible();
+			await expect(skuRow).toContainText('Approved');
+		}
+
+		// Delete the option
+
+		await commerceAdminProductDetailsPage.goToProductOptions();
+
+		await clickAndExpectToBeVisible({
+			autoClick: true,
+			target: commerceAdminProductDetailsProductOptionsPage.deleteMenuItem,
+			trigger:
+				commerceAdminProductDetailsProductOptionsPage.optionActionsButton(
+					optionName
+				),
+		});
+
+		await waitForAlert(page);
+
+		await expect(
+			commerceAdminProductDetailsProductOptionsPage.optionLink(optionName)
+		).toHaveCount(0);
+
+		// Check that the products are still listed, sorted by name
+
+		await commerceAdminProductPage.sortProductsByName();
+
+		await expect(
+			commerceAdminProductPage.paginationText(
+				'Showing 1 to 20 of 50 entries.'
+			)
+		).toBeVisible();
+
+		for (const productName of ['ABS Sensor', 'Calipers', 'Hoses']) {
+			await expect(
+				commerceAdminProductPage.productsTableRowLink(productName)
+			).toBeVisible();
+		}
+
+		// Check that the generated SKUs are inactive
+
+		await commerceAdminProductPage.productSkusLink.click();
+
+		for (const valueName of valueNames) {
+			await expect(async () => {
+				await commerceAdminProductPage.managementToolbarSearchInput.fill(
+					valueName,
+					{timeout: 5000}
+				);
+				await commerceAdminProductPage.managementToolbarSearchInput.press(
+					'Enter',
+					{timeout: 5000}
+				);
+
+				await expect(
+					commerceAdminProductPage.productsTableRowWithStatus(
+						valueName.toUpperCase(),
+						'Inactive'
+					)
+				).toBeVisible({timeout: 5000});
+			}).toPass();
+		}
 	}
 );
