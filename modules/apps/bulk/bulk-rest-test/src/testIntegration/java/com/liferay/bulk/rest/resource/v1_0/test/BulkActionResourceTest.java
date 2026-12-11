@@ -71,6 +71,8 @@ import com.liferay.portal.kernel.json.JSONFactory;
 import com.liferay.portal.kernel.json.JSONFactoryUtil;
 import com.liferay.portal.kernel.json.JSONObject;
 import com.liferay.portal.kernel.json.JSONUtil;
+import com.liferay.portal.kernel.model.Address;
+import com.liferay.portal.kernel.model.Contact;
 import com.liferay.portal.kernel.model.Group;
 import com.liferay.portal.kernel.model.ResourceConstants;
 import com.liferay.portal.kernel.model.ResourcePermission;
@@ -187,6 +189,7 @@ public class BulkActionResourceTest extends BaseBulkActionResourceTestCase {
 		_testPostBulkActionWithTypePermissionSingleRole();
 		_testPostBulkActionWithTypeResetPermission();
 		_testPostBulkActionWithTypeTaxonomyCategory();
+		_testPostBulkActionWithUnsupportedEntryClassNames();
 	}
 
 	@Override
@@ -294,6 +297,27 @@ public class BulkActionResourceTest extends BaseBulkActionResourceTestCase {
 			else {
 				Assert.assertFalse(resourcePermission.hasActionId(actionId));
 			}
+		}
+	}
+
+	private void _assertUnsupportedEntryClassName(
+			BulkAction bulkAction, String entryClassName)
+		throws Exception {
+
+		try {
+			bulkActionResource.postBulkAction(
+				null, null, entryClassName, null, null, null, null, null,
+				bulkAction);
+
+			Assert.fail();
+		}
+		catch (Problem.ProblemException problemException) {
+			Problem problem = problemException.getProblem();
+
+			Assert.assertEquals("BAD_REQUEST", problem.getStatus());
+			Assert.assertEquals(
+				"Unsupported entry class name " + entryClassName,
+				problem.getTitle());
 		}
 	}
 
@@ -2196,6 +2220,17 @@ public class BulkActionResourceTest extends BaseBulkActionResourceTestCase {
 			_assetCategoryLocalService.getCategoryIds(
 				_cmsBasicWebContentObjectDefinition.getClassName(),
 				objectEntry.getObjectEntryId()));
+	}
+
+	private void _testPostBulkActionWithUnsupportedEntryClassNames()
+		throws Exception {
+
+		BulkAction bulkAction = new DeleteObjectBulkSelectionAction();
+
+		bulkAction.setType(BulkAction.Type.DELETE_OBJECT_BULK_SELECTION_ACTION);
+
+		_assertUnsupportedEntryClassName(bulkAction, Address.class.getName());
+		_assertUnsupportedEntryClassName(bulkAction, Contact.class.getName());
 	}
 
 	private BulkActionItem _toBulkActionItem(

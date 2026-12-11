@@ -11,6 +11,8 @@ import com.liferay.asset.kernel.model.AssetRendererFactory;
 import com.liferay.petra.function.UnsafeConsumer;
 import com.liferay.portal.kernel.log.Log;
 import com.liferay.portal.kernel.log.LogFactoryUtil;
+import com.liferay.portal.kernel.model.Address;
+import com.liferay.portal.kernel.model.Contact;
 import com.liferay.portal.kernel.search.BooleanClause;
 import com.liferay.portal.kernel.search.BooleanClauseOccur;
 import com.liferay.portal.kernel.search.BooleanQuery;
@@ -61,6 +63,8 @@ import com.liferay.portal.vulcan.dto.converter.DTOConverterRegistry;
 import com.liferay.portal.vulcan.fields.NestedFieldsSupplier;
 import com.liferay.portal.vulcan.pagination.Page;
 import com.liferay.portal.vulcan.pagination.Pagination;
+
+import jakarta.validation.ValidationException;
 
 import jakarta.ws.rs.core.MultivaluedMap;
 
@@ -391,6 +395,15 @@ public class SearchResultResourceImpl extends BaseSearchResultResourceImpl {
 		String[] entryClassNamesArray = ValueUtil.toArray(entryClassNames);
 
 		if (ArrayUtil.isNotEmpty(entryClassNamesArray)) {
+			for (String entryClassName : entryClassNamesArray) {
+				if (Objects.equals(entryClassName, Address.class.getName()) ||
+					Objects.equals(entryClassName, Contact.class.getName())) {
+
+					throw new ValidationException(
+						"Unsupported entry class name " + entryClassName);
+				}
+			}
+
 			searchRequestBuilder.entryClassNames(entryClassNamesArray);
 			searchRequestBuilder.modelIndexerClassNames(entryClassNamesArray);
 		}
