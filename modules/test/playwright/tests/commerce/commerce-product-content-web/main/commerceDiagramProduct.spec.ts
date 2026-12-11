@@ -1368,6 +1368,90 @@ test(
 );
 
 test(
+	'The diagram name and short description show as text on the product details page',
+	{tag: '@LPD-119643'},
+	async ({
+		apiHelpers,
+		commerceAdminChannelsPage,
+		page,
+		productDetailsPage,
+		site,
+	}) => {
+		await setUpStorefrontSite(apiHelpers, commerceAdminChannelsPage, site);
+		await createAccount(apiHelpers, 'test@liferay.com');
+
+		const catalog =
+			await apiHelpers.headlessCommerceAdminCatalog.postCatalog({
+				name: getRandomString(),
+			});
+
+		const name = `Diagram${getRandomInt()}<img src="x">`;
+		const shortDescription = `${getRandomString()}<img src="x">`;
+
+		const diagramProduct =
+			await apiHelpers.headlessCommerceAdminCatalog.postProduct({
+				catalogId: catalog.id,
+				diagram: getDiagram(),
+				name: {en_US: name},
+				productType: 'diagram',
+				shortDescription: {en_US: shortDescription},
+			});
+
+		await page.goto(`/web/${site.name}/p/${diagramProduct.urls['en_US']}`);
+
+		await expect(productDetailsPage.productTitle(name)).toBeVisible();
+		await expect(
+			await productDetailsPage.shortDescriptionField(shortDescription)
+		).toBeVisible();
+	}
+);
+
+test(
+	'The related diagrams widget shows the diagram name as text',
+	{tag: '@LPD-119645'},
+	async ({apiHelpers, page, productDetailsPage}) => {
+		const mappedProduct =
+			await apiHelpers.headlessCommerceAdminCatalog.postProduct({
+				catalogId: miniumCatalog.id,
+				name: {en_US: `Mapped${getRandomInt()}`},
+			});
+
+		const name = `Diagram${getRandomInt()}<img src="x">`;
+
+		const diagramProduct =
+			await apiHelpers.headlessCommerceAdminCatalog.postProduct({
+				catalogId: miniumCatalog.id,
+				diagram: getDiagram(),
+				name: {en_US: name},
+				productType: 'diagram',
+			});
+
+		await apiHelpers.headlessCommerceAdminCatalog.postPin(
+			diagramProduct.productId,
+			{
+				mappedProduct: {
+					productId: mappedProduct.productId,
+					quantity: 1,
+					sequence: '1',
+					sku: mappedProduct.skus[0].sku,
+					skuId: mappedProduct.skus[0].id,
+					type: 'sku',
+				},
+				positionX: 40,
+				positionY: 40,
+				sequence: '1',
+			}
+		);
+
+		await page.goto(
+			`/web/${miniumSite.name}/p/${mappedProduct.name['en_US']}`
+		);
+
+		await expect(productDetailsPage.relatedDiagramLink(name)).toBeVisible();
+	}
+);
+
+test(
 	'A discontinued mapped product offers its replacement from the pin and the table',
 	{tag: ['@COMMERCE-8151', '@LPD-76575']},
 	async ({apiHelpers, commerceMiniCartPage, page, productDetailsPage}) => {
