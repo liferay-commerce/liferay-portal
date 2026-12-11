@@ -1518,39 +1518,14 @@ test(
 	'The related diagrams widget shows the diagram name as text',
 	{tag: '@LPD-119645'},
 	async ({apiHelpers, page, productDetailsPage}) => {
-		const mappedProduct =
-			await apiHelpers.headlessCommerceAdminCatalog.postProduct({
-				catalogId: miniumCatalog.id,
-				name: {en_US: `Mapped${getRandomInt()}`},
-			});
-
 		const name = `Diagram${getRandomInt()}<img src="x">`;
 		const shortDescription = `${getRandomString()}<img src="x">`;
 
-		const diagramProduct =
-			await apiHelpers.headlessCommerceAdminCatalog.postProduct({
-				catalogId: miniumCatalog.id,
-				diagram: getDiagram(),
-				name: {en_US: name},
-				productType: 'diagram',
-				shortDescription: {en_US: shortDescription},
-			});
-
-		await apiHelpers.headlessCommerceAdminCatalog.postPin(
-			diagramProduct.productId,
-			{
-				mappedProduct: {
-					productId: mappedProduct.productId,
-					quantity: 1,
-					sequence: '1',
-					sku: mappedProduct.skus[0].sku,
-					skuId: mappedProduct.skus[0].id,
-					type: 'sku',
-				},
-				positionX: 40,
-				positionY: 40,
-				sequence: '1',
-			}
+		const mappedProduct = await addMappedDiagramProduct(
+			apiHelpers,
+			miniumCatalog.id,
+			name,
+			shortDescription
 		);
 
 		await page.goto(
@@ -1582,7 +1557,6 @@ test(
 			await apiHelpers.headlessCommerceAdminCatalog.postCatalog();
 
 		const name = `Diagram${getRandomInt()}<img src="x">`;
-
 		const shortDescription = `${getRandomString()}<img src="x">`;
 
 		const mappedProduct = await addMappedDiagramProduct(
@@ -1626,7 +1600,6 @@ test(
 			await apiHelpers.headlessCommerceAdminCatalog.postCatalog();
 
 		const name = `Diagram${getRandomInt()}<img src="x">`;
-
 		const shortDescription = `${getRandomString()}<img src="x">`;
 
 		const mappedProduct = await addMappedDiagramProduct(
