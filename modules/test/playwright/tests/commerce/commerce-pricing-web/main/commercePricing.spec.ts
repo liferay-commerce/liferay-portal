@@ -449,14 +449,6 @@ test(
 	'The price list item selector shows price list names as text',
 	{tag: ['@LPD-119699', '@LPD-119700']},
 	async ({apiHelpers, commercePriceListItemSelectorPage, page}) => {
-		const catalog =
-			await apiHelpers.headlessCommerceAdminCatalog.postCatalog();
-
-		const currencies =
-			await apiHelpers.headlessCommerceAdminCatalog.getCurrenciesPage(
-				'USD'
-			);
-
 		const user = await apiHelpers.headlessAdminUser.postUserAccount({
 			givenName: '<img src="x">',
 		});
@@ -475,6 +467,14 @@ test(
 			password: 'test',
 			screenName: user.alternateName,
 		});
+
+		const catalog =
+			await apiHelpers.headlessCommerceAdminCatalog.postCatalog();
+
+		const currencies =
+			await apiHelpers.headlessCommerceAdminCatalog.getCurrenciesPage(
+				'USD'
+			);
 
 		const name = `Price List${getRandomInt()}<img src="x">`;
 
