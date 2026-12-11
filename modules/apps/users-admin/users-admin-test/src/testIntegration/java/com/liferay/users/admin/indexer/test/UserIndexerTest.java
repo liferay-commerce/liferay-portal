@@ -474,6 +474,33 @@ public class UserIndexerTest {
 	}
 
 	@Test
+	public void testUserInMovedOrganization() throws Exception {
+		User user = addUser();
+
+		Organization organization1 = addOrganization();
+
+		organizationLocalService.addUserOrganization(
+			user.getUserId(), organization1);
+
+		Organization organization2 = addOrganization();
+
+		Group group = organization1.getGroup();
+
+		organizationLocalService.updateOrganization(
+			organization1.getExternalReferenceCode(),
+			organization1.getCompanyId(), organization1.getOrganizationId(),
+			organization2.getOrganizationId(), organization1.getName(),
+			organization1.getType(), organization1.getRegionId(),
+			organization1.getCountryId(), organization1.getStatusListTypeId(),
+			organization1.getComments(), false, null, group.isSite(), null);
+
+		assertFieldValue(
+			"ancestorOrganizationIds",
+			String.valueOf(organization2.getOrganizationId()),
+			byQueryString(user.getScreenName()));
+	}
+
+	@Test
 	public void testUserInOrganizationGroup() throws Exception {
 		User user = addUser();
 

@@ -61,85 +61,9 @@ public class UserSearchPermissionFilterContributorTest {
 			PermissionCheckerMethodTestRule.INSTANCE);
 
 	@Test
-	public void testWhenHasOrganizationManageAccountsPermissionSearch()
-		throws Exception {
-
-		Organization organization = OrganizationTestUtil.addOrganization();
-
-		User userA = _addOrganizationUser(organization);
-
-		AccountEntry accountEntry = AccountEntryTestUtil.addAccountEntry(
-			AccountEntryArgs.withOrganizations(organization),
-			AccountEntryArgs.withUsers(UserTestUtil.addUser()));
-
-		Assert.assertEquals(
-			0,
-			_performUserSearchCount(accountEntry.getAccountEntryId(), userA));
-
-		Role organizationRole = RoleTestUtil.addRole(
-			RoleConstants.TYPE_ORGANIZATION);
-
-		_resourcePermissionLocalService.addResourcePermission(
-			TestPropsValues.getCompanyId(), Organization.class.getName(),
-			ResourceConstants.SCOPE_GROUP_TEMPLATE,
-			String.valueOf(
-				OrganizationConstants.DEFAULT_PARENT_ORGANIZATION_ID),
-			organizationRole.getRoleId(), AccountActionKeys.MANAGE_ACCOUNTS);
-
-		_userGroupRoleLocalService.addUserGroupRole(
-			userA.getUserId(), organization.getGroupId(),
-			organizationRole.getRoleId());
-
-		Assert.assertEquals(
-			1,
-			_performUserSearchCount(accountEntry.getAccountEntryId(), userA));
-	}
-
-	@Test
-	public void testWhenHasOrganizationManageSuborganizationPermissionSearch()
-		throws Exception {
-
-		Organization organization = OrganizationTestUtil.addOrganization();
-
-		Organization suborganization = OrganizationTestUtil.addOrganization(
-			organization.getOrganizationId(), RandomTestUtil.randomString(),
-			false);
-
-		User suborganizationUser = _addOrganizationUser(suborganization);
-
-		AccountEntry accountEntry = AccountEntryTestUtil.addAccountEntry(
-			AccountEntryArgs.withOrganizations(suborganization),
-			AccountEntryArgs.withUsers(suborganizationUser));
-
-		User organizationUser = _addOrganizationUser(organization);
-
-		Assert.assertEquals(
-			0,
-			_performUserSearchCount(
-				accountEntry.getAccountEntryId(), organizationUser));
-
-		Role organizationRole = RoleTestUtil.addRole(
-			RoleConstants.TYPE_ORGANIZATION);
-
-		RoleTestUtil.addResourcePermission(
-			organizationRole, AccountEntry.class.getName(),
-			ResourceConstants.SCOPE_GROUP_TEMPLATE,
-			String.valueOf(GroupConstants.DEFAULT_PARENT_GROUP_ID),
-			AccountActionKeys.VIEW_USERS);
-		RoleTestUtil.addResourcePermission(
-			organizationRole, Organization.class.getName(),
-			ResourceConstants.SCOPE_GROUP_TEMPLATE,
-			String.valueOf(GroupConstants.DEFAULT_PARENT_GROUP_ID),
-			AccountActionKeys.MANAGE_SUBORGANIZATIONS_ACCOUNTS);
-
-		_userGroupRoleLocalService.addUserGroupRole(
-			organizationUser.getUserId(), organization.getGroupId(),
-			organizationRole.getRoleId());
-
-		Assert.assertEquals(
-			1,
-			_performUserSearchCount(
-				accountEntry.getAccountEntryId(), organizationUser));
+	public void testContribute() throws Exception {
+		_testContributeWithManageAccountsPermission();
+		_testContributeWithManageSuborganizationsAccountsPermission();
 	}
 
 	private User _addOrganizationUser(Organization organization)
@@ -175,6 +99,97 @@ public class UserSearchPermissionFilterContributorTest {
 			PermissionThreadLocal.setPermissionChecker(
 				originalPermissionChecker);
 		}
+	}
+
+	private void _testContributeWithManageAccountsPermission()
+		throws Exception {
+
+		Organization organization = OrganizationTestUtil.addOrganization();
+
+		User user = _addOrganizationUser(organization);
+
+		AccountEntry accountEntry = AccountEntryTestUtil.addAccountEntry(
+			AccountEntryArgs.withOrganizations(organization),
+			AccountEntryArgs.withUsers(UserTestUtil.addUser()));
+
+		Assert.assertEquals(
+			0, _performUserSearchCount(accountEntry.getAccountEntryId(), user));
+
+		Role organizationRole = RoleTestUtil.addRole(
+			RoleConstants.TYPE_ORGANIZATION);
+
+		_resourcePermissionLocalService.addResourcePermission(
+			TestPropsValues.getCompanyId(), Organization.class.getName(),
+			ResourceConstants.SCOPE_GROUP_TEMPLATE,
+			String.valueOf(
+				OrganizationConstants.DEFAULT_PARENT_ORGANIZATION_ID),
+			organizationRole.getRoleId(), AccountActionKeys.MANAGE_ACCOUNTS);
+
+		_userGroupRoleLocalService.addUserGroupRole(
+			user.getUserId(), organization.getGroupId(),
+			organizationRole.getRoleId());
+
+		Assert.assertEquals(
+			1, _performUserSearchCount(accountEntry.getAccountEntryId(), user));
+	}
+
+	private void _testContributeWithManageSuborganizationsAccountsPermission()
+		throws Exception {
+
+		Organization organization = OrganizationTestUtil.addOrganization();
+
+		Organization suborganization1 = OrganizationTestUtil.addOrganization(
+			organization.getOrganizationId(), RandomTestUtil.randomString(),
+			false);
+
+		User suborganizationUser = _addOrganizationUser(suborganization1);
+
+		AccountEntry accountEntry1 = AccountEntryTestUtil.addAccountEntry(
+			AccountEntryArgs.withOrganizations(suborganization1),
+			AccountEntryArgs.withUsers(suborganizationUser));
+
+		User organizationUser = _addOrganizationUser(organization);
+
+		Assert.assertEquals(
+			0,
+			_performUserSearchCount(
+				accountEntry1.getAccountEntryId(), organizationUser));
+
+		Role organizationRole = RoleTestUtil.addRole(
+			RoleConstants.TYPE_ORGANIZATION);
+
+		RoleTestUtil.addResourcePermission(
+			organizationRole, AccountEntry.class.getName(),
+			ResourceConstants.SCOPE_GROUP_TEMPLATE,
+			String.valueOf(GroupConstants.DEFAULT_PARENT_GROUP_ID),
+			AccountActionKeys.VIEW_USERS);
+		RoleTestUtil.addResourcePermission(
+			organizationRole, Organization.class.getName(),
+			ResourceConstants.SCOPE_GROUP_TEMPLATE,
+			String.valueOf(GroupConstants.DEFAULT_PARENT_GROUP_ID),
+			AccountActionKeys.MANAGE_SUBORGANIZATIONS_ACCOUNTS);
+
+		_userGroupRoleLocalService.addUserGroupRole(
+			organizationUser.getUserId(), organization.getGroupId(),
+			organizationRole.getRoleId());
+
+		Assert.assertEquals(
+			1,
+			_performUserSearchCount(
+				accountEntry1.getAccountEntryId(), organizationUser));
+
+		Organization suborganization2 = OrganizationTestUtil.addOrganization(
+			suborganization1.getOrganizationId(), RandomTestUtil.randomString(),
+			false);
+
+		AccountEntry accountEntry2 = AccountEntryTestUtil.addAccountEntry(
+			AccountEntryArgs.withOrganizations(suborganization2),
+			AccountEntryArgs.withUsers(UserTestUtil.addUser()));
+
+		Assert.assertEquals(
+			1,
+			_performUserSearchCount(
+				accountEntry2.getAccountEntryId(), organizationUser));
 	}
 
 	@Inject
