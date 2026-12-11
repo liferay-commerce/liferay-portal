@@ -9,9 +9,11 @@ import path from 'node:path';
 
 import {commercePagesTest} from '../../../../fixtures/commercePagesTest';
 import {dataApiHelpersTest} from '../../../../fixtures/dataApiHelpersTest';
+import {displayPageTemplatesPagesTest} from '../../../../fixtures/displayPageTemplatesPagesTest';
 import {featureFlagsTest} from '../../../../fixtures/featureFlagsTest';
 import {isolatedSiteTest} from '../../../../fixtures/isolatedSiteTest';
 import {loginTest} from '../../../../fixtures/loginTest';
+import {pageEditorPagesTest} from '../../../../fixtures/pageEditorPagesTest';
 import {DataApiHelpers} from '../../../../helpers/ApiHelpers';
 import {getRandomInt} from '../../../../utils/getRandomInt';
 import getRandomString from '../../../../utils/getRandomString';
@@ -28,11 +30,13 @@ import {createAccountWithBuyerUser, miniumSetUp} from '../../utils/commerce';
 export const test = mergeTests(
 	commercePagesTest,
 	dataApiHelpersTest,
+	displayPageTemplatesPagesTest,
 	featureFlagsTest({
 		'LPS-178052': {enabled: true},
 	}),
 	isolatedSiteTest,
-	loginTest()
+	loginTest(),
+	pageEditorPagesTest
 );
 
 let miniumCatalog: {id: number; name: string};
@@ -121,6 +125,108 @@ async function setUpStorefrontSite(
 	);
 
 	return channel;
+}
+
+async function addRelatedDiagramsCollectionDisplay(
+	apiHelpers: DataApiHelpers,
+	{displayPageTemplatesPage, listItemStyle, page, pageEditorPage, site}
+) {
+	const className = await apiHelpers.jsonWebServicesClassName.fetchClassName(
+		'com.liferay.commerce.product.model.CPDefinition'
+	);
+
+	const displayPageTemplateName = getRandomString();
+
+	const displayPageTemplate =
+		await apiHelpers.jsonWebServicesLayoutPageTemplateEntry.addDisplayPageLayoutPageTemplateEntry(
+			{
+				classNameId: className.classNameId,
+				groupId: site.id,
+				name: displayPageTemplateName,
+			}
+		);
+
+	apiHelpers.data.push({
+		id: displayPageTemplate.layoutPageTemplateEntryId,
+		type: 'layoutPageTemplateEntry',
+	});
+
+	await apiHelpers.jsonWebServicesLayoutPageTemplateEntry.markAsDefaultDisplayPageLayoutPageTemplateEntry(
+		{
+			layoutPageTemplateEntryId:
+				displayPageTemplate.layoutPageTemplateEntryId,
+		}
+	);
+
+	await displayPageTemplatesPage.goto(site.friendlyUrlPath);
+
+	await displayPageTemplatesPage.editTemplate(displayPageTemplateName);
+
+	await pageEditorPage.addFragment('Content Display', 'Collection Display');
+	await pageEditorPage.selectFragment(
+		await pageEditorPage.getFragmentId('Collection Display')
+	);
+
+	await page.getByText('Select a collection to display.').click();
+
+	await pageEditorPage.chooseCollectionDisplayCollection(
+		'Related Items Collection Providers',
+		'Related Diagrams'
+	);
+	await pageEditorPage.waitForChangesSaved();
+
+	await page
+		.getByLabel('Style Display', {exact: true})
+		.selectOption('Bordered List');
+
+	await pageEditorPage.waitForChangesSaved();
+
+	await page
+		.getByLabel('List Item Style', {exact: true})
+		.selectOption(listItemStyle);
+
+	await pageEditorPage.waitForChangesSaved();
+
+	await displayPageTemplatesPage.publishTemplate();
+}
+
+async function addMappedDiagramProduct(
+	apiHelpers: DataApiHelpers,
+	catalogId: number,
+	diagramName: string
+) {
+	const mappedProduct =
+		await apiHelpers.headlessCommerceAdminCatalog.postProduct({
+			catalogId,
+			name: {en_US: `Mapped${getRandomInt()}`},
+		});
+
+	const diagramProduct =
+		await apiHelpers.headlessCommerceAdminCatalog.postProduct({
+			catalogId,
+			diagram: getDiagram(),
+			name: {en_US: diagramName},
+			productType: 'diagram',
+		});
+
+	await apiHelpers.headlessCommerceAdminCatalog.postPin(
+		diagramProduct.productId,
+		{
+			mappedProduct: {
+				productId: mappedProduct.productId,
+				quantity: 1,
+				sequence: '1',
+				sku: mappedProduct.skus[0].sku,
+				skuId: mappedProduct.skus[0].id,
+				type: 'sku',
+			},
+			positionX: 40,
+			positionY: 40,
+			sequence: '1',
+		}
+	);
+
+	return mappedProduct;
 }
 
 async function createAccount(apiHelpers: DataApiHelpers, emailAddress: string) {
@@ -1448,6 +1554,90 @@ test(
 		);
 
 		await expect(productDetailsPage.relatedDiagramLink(name)).toBeVisible();
+	}
+);
+
+test(
+	'The Related Diagram list item style shows the diagram name as text',
+	{tag: '@LPD-119568'},
+	async ({
+		apiHelpers,
+		displayPageTemplatesPage,
+		page,
+		pageEditorPage,
+		site,
+	}) => {
+		await apiHelpers.headlessCommerceAdminChannel.postChannel({
+			siteGroupId: site.id,
+		});
+
+		const catalog =
+			await apiHelpers.headlessCommerceAdminCatalog.postCatalog();
+
+		const name = `Diagram${getRandomInt()}<img src="x">`;
+
+		const mappedProduct = await addMappedDiagramProduct(
+			apiHelpers,
+			catalog.id,
+			name
+		);
+
+		await addRelatedDiagramsCollectionDisplay(apiHelpers, {
+			displayPageTemplatesPage,
+			listItemStyle: 'Related Diagram',
+			page,
+			pageEditorPage,
+			site,
+		});
+
+		await page.goto(
+			`/web${site.friendlyUrlPath}/p/${mappedProduct.urls['en_US']}`
+		);
+
+		await expect(page.getByRole('link', {name})).toBeVisible();
+	}
+);
+
+test(
+	'The Diagram Card list item style shows the diagram name as text',
+	{tag: '@LPD-119569'},
+	async ({
+		apiHelpers,
+		displayPageTemplatesPage,
+		page,
+		pageEditorPage,
+		site,
+	}) => {
+		await apiHelpers.headlessCommerceAdminChannel.postChannel({
+			siteGroupId: site.id,
+		});
+
+		const catalog =
+			await apiHelpers.headlessCommerceAdminCatalog.postCatalog();
+
+		const name = `Diagram${getRandomInt()}<img src="x">`;
+
+		const mappedProduct = await addMappedDiagramProduct(
+			apiHelpers,
+			catalog.id,
+			name
+		);
+
+		await addRelatedDiagramsCollectionDisplay(apiHelpers, {
+			displayPageTemplatesPage,
+			listItemStyle: 'Diagram Card',
+			page,
+			pageEditorPage,
+			site,
+		});
+
+		await page.goto(
+			`/web${site.friendlyUrlPath}/p/${mappedProduct.urls['en_US']}`
+		);
+
+		await expect(
+			page.locator('.card-title a', {hasText: name})
+		).toBeVisible();
 	}
 );
 
