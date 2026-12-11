@@ -5,12 +5,14 @@
 
 package com.liferay.commerce.service.impl;
 
+import com.liferay.account.model.AccountEntry;
 import com.liferay.commerce.constants.CommerceAddressConstants;
 import com.liferay.commerce.constants.CommerceShipmentConstants;
 import com.liferay.commerce.exception.CommerceShipmentExpectedDateException;
 import com.liferay.commerce.exception.CommerceShipmentItemQuantityException;
 import com.liferay.commerce.exception.CommerceShipmentShippingDateException;
 import com.liferay.commerce.exception.CommerceShipmentStatusException;
+import com.liferay.commerce.exception.NoSuchAddressException;
 import com.liferay.commerce.model.CommerceAddress;
 import com.liferay.commerce.model.CommerceOrder;
 import com.liferay.commerce.model.CommerceOrderItem;
@@ -32,6 +34,7 @@ import com.liferay.petra.sql.dsl.DSLQueryFactoryUtil;
 import com.liferay.petra.sql.dsl.query.FromStep;
 import com.liferay.petra.sql.dsl.query.GroupByStep;
 import com.liferay.petra.sql.dsl.query.LimitStep;
+import com.liferay.petra.string.StringBundler;
 import com.liferay.petra.string.StringPool;
 import com.liferay.portal.aop.AopService;
 import com.liferay.portal.kernel.dao.orm.QueryUtil;
@@ -67,6 +70,8 @@ import com.liferay.portal.kernel.util.GetterUtil;
 import com.liferay.portal.kernel.util.LocaleUtil;
 import com.liferay.portal.kernel.util.OrderByComparator;
 import com.liferay.portal.kernel.util.Portal;
+import com.liferay.portal.kernel.util.Validator;
+import com.liferay.portal.kernel.workflow.WorkflowConstants;
 import com.liferay.portal.vulcan.dto.converter.DTOConverter;
 import com.liferay.portal.vulcan.dto.converter.DTOConverterRegistry;
 import com.liferay.portal.vulcan.dto.converter.DefaultDTOConverterContext;
@@ -896,6 +901,39 @@ public class CommerceShipmentLocalServiceImpl
 		CommerceAddress commerceAddress =
 			commerceShipment.fetchCommerceAddress();
 
+		if (Validator.isNotNull(externalReferenceCode)) {
+			CommerceAddress externalReferenceCodeCommerceAddress =
+				_commerceAddressLocalService.
+					fetchCommerceAddressByExternalReferenceCode(
+						externalReferenceCode, commerceShipment.getCompanyId());
+
+			if ((externalReferenceCodeCommerceAddress != null) &&
+				(externalReferenceCodeCommerceAddress.getCommerceAddressId() !=
+					commerceShipment.getCommerceAddressId())) {
+
+				_validateCommerceAddress(
+					externalReferenceCodeCommerceAddress, commerceShipment);
+
+				if (externalReferenceCodeCommerceAddress.getStatus() ==
+						WorkflowConstants.STATUS_EMPTY) {
+
+					externalReferenceCodeCommerceAddress =
+						_commerceAddressLocalService.updateCommerceAddress(
+							externalReferenceCode,
+							externalReferenceCodeCommerceAddress.
+								getCommerceAddressId(),
+							countryId, regionId, city, description, name,
+							phoneNumber, street1, street2, street3,
+							StringPool.BLANK,
+							CommerceAddressConstants.
+								ADDRESS_TYPE_BILLING_AND_SHIPPING,
+							zip, serviceContext);
+				}
+
+				return externalReferenceCodeCommerceAddress;
+			}
+		}
+
 		if (Objects.equals(name, commerceAddress.getName()) &&
 			Objects.equals(description, commerceAddress.getDescription()) &&
 			Objects.equals(street1, commerceAddress.getStreet1()) &&
@@ -910,6 +948,27 @@ public class CommerceShipmentLocalServiceImpl
 			return commerceAddress;
 		}
 
+		if (Objects.equals(
+				externalReferenceCode,
+				commerceAddress.getExternalReferenceCode())) {
+
+			if (Objects.equals(
+					commerceAddress.getClassName(),
+					commerceShipment.getModelClassName()) &&
+				(commerceAddress.getClassPK() ==
+					commerceShipment.getCommerceShipmentId())) {
+
+				return _commerceAddressLocalService.updateCommerceAddress(
+					externalReferenceCode,
+					commerceAddress.getCommerceAddressId(), countryId, regionId,
+					city, description, name, phoneNumber, street1, street2,
+					street3, commerceAddress.getSubtype(),
+					commerceAddress.getType(), zip, serviceContext);
+			}
+
+			externalReferenceCode = null;
+		}
+
 		return _commerceAddressLocalService.addCommerceAddress(
 			externalReferenceCode, commerceShipment.getModelClassName(),
 			commerceShipment.getCommerceShipmentId(), countryId, regionId, city,
@@ -917,6 +976,52 @@ public class CommerceShipmentLocalServiceImpl
 			StringPool.BLANK,
 			CommerceAddressConstants.ADDRESS_TYPE_BILLING_AND_SHIPPING, zip,
 			serviceContext);
+	}
+
+	private void _validateCommerceAddress(
+			CommerceAddress commerceAddress, CommerceShipment commerceShipment)
+		throws PortalException {
+
+		if (Objects.equals(
+				commerceAddress.getClassName(), AccountEntry.class.getName()) &&
+			(commerceAddress.getClassPK() ==
+				commerceShipment.getCommerceAccountId())) {
+
+			return;
+		}
+
+		if (Objects.equals(
+				commerceAddress.getClassName(),
+				CommerceOrder.class.getName())) {
+
+			CommerceOrder commerceOrder =
+				_commerceOrderPersistence.fetchByPrimaryKey(
+					commerceAddress.getClassPK());
+
+			if ((commerceOrder != null) &&
+				(commerceOrder.getCommerceAccountId() ==
+					commerceShipment.getCommerceAccountId())) {
+
+				return;
+			}
+		}
+
+		if (Objects.equals(
+				commerceAddress.getClassName(),
+				commerceShipment.getModelClassName()) &&
+			(commerceAddress.getClassPK() ==
+				commerceShipment.getCommerceShipmentId())) {
+
+			return;
+		}
+
+		throw new NoSuchAddressException(
+			StringBundler.concat(
+				"Commerce address ", commerceAddress.getCommerceAddressId(),
+				" does not belong to commerce account ",
+				commerceShipment.getCommerceAccountId(),
+				" or commerce shipment ",
+				commerceShipment.getCommerceShipmentId()));
 	}
 
 	private void _validateStatus(int status, int oldStatus)
