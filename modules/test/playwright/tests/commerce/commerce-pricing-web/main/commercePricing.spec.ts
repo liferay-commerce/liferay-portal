@@ -16,6 +16,7 @@ import getRandomString from '../../../../utils/getRandomString';
 import {
 	performLoginViaApi,
 	performLogout,
+	performUserSwitch,
 } from '../../../../utils/performLogin';
 import getFragmentDefinition from '../../../layout-content-page-editor-web/main/utils/getFragmentDefinition';
 import getPageDefinition from '../../../layout-content-page-editor-web/main/utils/getPageDefinition';
@@ -447,7 +448,7 @@ test(
 
 test(
 	'The price list item selector shows price list names as text',
-	{tag: '@LPD-119699'},
+	{tag: ['@LPD-119699', '@LPD-119700']},
 	async ({apiHelpers, page}) => {
 		const catalog =
 			await apiHelpers.headlessCommerceAdminCatalog.postCatalog();
@@ -457,6 +458,20 @@ test(
 				'USD'
 			);
 
+		const user = await apiHelpers.headlessAdminUser.postUserAccount({
+			givenName: '<img src="x">',
+		});
+
+		const role =
+			await apiHelpers.headlessAdminUser.getRoleByName('Administrator');
+
+		await apiHelpers.headlessAdminUser.assignUserToRole(
+			role.externalReferenceCode,
+			user.id
+		);
+
+		await performUserSwitch(page, user.alternateName);
+
 		const name = `Price List${getRandomInt()}<img src="x">`;
 
 		await apiHelpers.headlessCommerceAdminPricing.postPriceList({
@@ -465,6 +480,8 @@ test(
 			name,
 			type: 'price-list',
 		});
+
+		await performUserSwitch(page, 'test');
 
 		const portletNamespace =
 			'_com_liferay_item_selector_web_portlet_ItemSelectorPortlet_';
@@ -487,5 +504,10 @@ test(
 		);
 
 		await expect(page.getByRole('cell', {name})).toBeVisible();
+		await expect(
+			page.getByRole('cell', {
+				name: `${user.givenName} ${user.familyName}`,
+			})
+		).toBeVisible();
 	}
 );
