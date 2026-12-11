@@ -536,8 +536,7 @@ public class SkuResourceTest extends BaseSkuResourceTestCase {
 
 		CommercePriceList commercePriceList =
 			CommercePriceListTestUtil.addCommercePriceList(
-				commerceCatalog.getGroupId(), false, "price-list",
-				RandomTestUtil.nextDouble());
+				commerceCatalog.getGroupId(), false, "price-list", 1.0);
 
 		CPInstance cpInstance = _cpInstanceLocalService.getCPInstance(
 			sku.getId());
@@ -779,8 +778,7 @@ public class SkuResourceTest extends BaseSkuResourceTestCase {
 
 		CommercePriceList commercePriceList =
 			CommercePriceListTestUtil.addCommercePriceList(
-				commerceCatalog.getGroupId(), false, "price-list",
-				RandomTestUtil.nextDouble());
+				commerceCatalog.getGroupId(), false, "price-list", 1.0);
 
 		CPInstance cpInstance = _cpInstanceLocalService.getCPInstance(
 			sku1.getId());
