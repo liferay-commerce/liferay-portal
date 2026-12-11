@@ -448,7 +448,7 @@ test(
 test(
 	'The price list item selector shows price list names as text',
 	{tag: ['@LPD-119699', '@LPD-119700']},
-	async ({apiHelpers, page}) => {
+	async ({apiHelpers, commercePriceListItemSelectorPage, page}) => {
 		const catalog =
 			await apiHelpers.headlessCommerceAdminCatalog.postCatalog();
 
@@ -488,31 +488,15 @@ test(
 		await performLogout(page);
 		await performLoginViaApi({page, screenName: 'test'});
 
-		const portletNamespace =
-			'_com_liferay_item_selector_web_portlet_ItemSelectorPortlet_';
+		await commercePriceListItemSelectorPage.goto();
 
-		const urlSearchParams = new URLSearchParams({
-			[`${portletNamespace}0_json`]: JSON.stringify({
-				desiredItemSelectorReturnTypes:
-					'com.liferay.item.selector.criteria.UUIDItemSelectorReturnType',
-			}),
-			[`${portletNamespace}criteria`]:
-				'com.liferay.commerce.item.selector.CommercePriceListItemSelectorCriterion',
-			[`${portletNamespace}itemSelectedEventName`]: getRandomString(),
-			p_p_id: 'com_liferay_item_selector_web_portlet_ItemSelectorPortlet',
-			p_p_lifecycle: '0',
-			p_p_state: 'pop_up',
-		});
-
-		await page.goto(
-			`/group/guest/~/control_panel/manage?${urlSearchParams.toString()}`
-		);
-
-		await expect(page.getByRole('cell', {name})).toBeVisible();
 		await expect(
-			page.getByRole('cell', {
-				name: `${user.givenName} ${user.familyName}`,
-			})
+			commercePriceListItemSelectorPage.cell(name)
+		).toBeVisible();
+		await expect(
+			commercePriceListItemSelectorPage.cell(
+				`${user.givenName} ${user.familyName}`
+			)
 		).toBeVisible();
 	}
 );
