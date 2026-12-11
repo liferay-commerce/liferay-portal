@@ -12,7 +12,6 @@ import com.liferay.commerce.price.list.exception.CommerceTierPriceEntryExpiratio
 import com.liferay.commerce.price.list.exception.CommerceTierPriceEntryMinQuantityException;
 import com.liferay.commerce.price.list.exception.DuplicateCommerceTierPriceEntryException;
 import com.liferay.commerce.price.list.exception.NoSuchPriceEntryException;
-import com.liferay.commerce.price.list.exception.NoSuchTierPriceEntryException;
 import com.liferay.commerce.price.list.model.CommercePriceEntry;
 import com.liferay.commerce.price.list.model.CommercePriceList;
 import com.liferay.commerce.price.list.model.CommerceTierPriceEntry;
@@ -239,7 +238,15 @@ public class CommerceTierPriceEntryLocalServiceImpl
 		// Update
 
 		if (commerceTierPriceEntryId > 0) {
-			try {
+			CommerceTierPriceEntry commerceTierPriceEntry =
+				commerceTierPriceEntryPersistence.fetchByPrimaryKey(
+					commerceTierPriceEntryId);
+
+			if ((commerceTierPriceEntry != null) &&
+				_hasCommercePriceEntry(
+					commerceTierPriceEntry, commercePriceEntryId,
+					priceEntryExternalReferenceCode)) {
+
 				return commerceTierPriceEntryLocalService.
 					updateCommerceTierPriceEntry(
 						commerceTierPriceEntryId, price, promoPrice,
@@ -251,15 +258,11 @@ public class CommerceTierPriceEntryLocalServiceImpl
 						expirationDateYear, expirationDateHour,
 						expirationDateMinute, neverExpire, serviceContext);
 			}
-			catch (NoSuchTierPriceEntryException
-						noSuchTierPriceEntryException) {
 
-				if (_log.isDebugEnabled()) {
-					_log.debug(
-						"Unable to find tier price entry with ID: " +
-							commerceTierPriceEntryId,
-						noSuchTierPriceEntryException);
-				}
+			if (_log.isDebugEnabled()) {
+				_log.debug(
+					"Unable to find tier price entry with ID: " +
+						commerceTierPriceEntryId);
 			}
 		}
 
@@ -268,7 +271,11 @@ public class CommerceTierPriceEntryLocalServiceImpl
 				commerceTierPriceEntryPersistence.fetchByERC_C(
 					externalReferenceCode, serviceContext.getCompanyId());
 
-			if (commerceTierPriceEntry != null) {
+			if ((commerceTierPriceEntry != null) &&
+				_hasCommercePriceEntry(
+					commerceTierPriceEntry, commercePriceEntryId,
+					priceEntryExternalReferenceCode)) {
+
 				return commerceTierPriceEntryLocalService.
 					updateCommerceTierPriceEntry(
 						commerceTierPriceEntry.getCommerceTierPriceEntryId(),
@@ -852,6 +859,32 @@ public class CommerceTierPriceEntryLocalServiceImpl
 		}
 
 		return commerceTierPriceEntries;
+	}
+
+	private boolean _hasCommercePriceEntry(
+			CommerceTierPriceEntry commerceTierPriceEntry,
+			long commercePriceEntryId, String priceEntryExternalReferenceCode)
+		throws PortalException {
+
+		if (commercePriceEntryId > 0) {
+			if (commerceTierPriceEntry.getCommercePriceEntryId() ==
+					commercePriceEntryId) {
+
+				return true;
+			}
+
+			return false;
+		}
+
+		if (Validator.isNull(priceEntryExternalReferenceCode)) {
+			return true;
+		}
+
+		CommercePriceEntry commercePriceEntry =
+			commerceTierPriceEntry.getCommercePriceEntry();
+
+		return priceEntryExternalReferenceCode.equals(
+			commercePriceEntry.getExternalReferenceCode());
 	}
 
 	private BigDecimal _normalizeMinQuantity(

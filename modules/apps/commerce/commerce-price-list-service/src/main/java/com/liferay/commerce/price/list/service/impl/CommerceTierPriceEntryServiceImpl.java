@@ -115,22 +115,10 @@ public class CommerceTierPriceEntryServiceImpl
 			ServiceContext serviceContext)
 		throws PortalException {
 
-		CommercePriceEntry commercePriceEntry =
-			_commercePriceEntryPersistence.fetchByPrimaryKey(
-				commercePriceEntryId);
-
-		if ((commercePriceEntry == null) &&
-			Validator.isNotNull(priceEntryExternalReferenceCode)) {
-
-			commercePriceEntry = _commercePriceEntryPersistence.fetchByERC_C(
-				priceEntryExternalReferenceCode, serviceContext.getCompanyId());
-		}
-
-		if (commercePriceEntry != null) {
-			_commercePriceListModelResourcePermission.check(
-				getPermissionChecker(),
-				commercePriceEntry.getCommercePriceListId(), ActionKeys.UPDATE);
-		}
+		_checkCommerceTierPriceEntry(
+			externalReferenceCode, commerceTierPriceEntryId,
+			commercePriceEntryId, priceEntryExternalReferenceCode,
+			serviceContext);
 
 		return commerceTierPriceEntryLocalService.
 			addOrUpdateCommerceTierPriceEntry(
@@ -154,22 +142,10 @@ public class CommerceTierPriceEntryServiceImpl
 			ServiceContext serviceContext)
 		throws PortalException {
 
-		CommercePriceEntry commercePriceEntry =
-			_commercePriceEntryPersistence.fetchByPrimaryKey(
-				commercePriceEntryId);
-
-		if ((commercePriceEntry == null) &&
-			Validator.isNotNull(priceEntryExternalReferenceCode)) {
-
-			commercePriceEntry = _commercePriceEntryPersistence.fetchByERC_C(
-				priceEntryExternalReferenceCode, serviceContext.getCompanyId());
-		}
-
-		if (commercePriceEntry != null) {
-			_commercePriceListModelResourcePermission.check(
-				getPermissionChecker(),
-				commercePriceEntry.getCommercePriceListId(), ActionKeys.UPDATE);
-		}
+		_checkCommerceTierPriceEntry(
+			externalReferenceCode, commerceTierPriceEntryId,
+			commercePriceEntryId, priceEntryExternalReferenceCode,
+			serviceContext);
 
 		return commerceTierPriceEntryLocalService.
 			addOrUpdateCommerceTierPriceEntry(
@@ -439,6 +415,55 @@ public class CommerceTierPriceEntryServiceImpl
 
 		return commerceTierPriceEntryLocalService.updateExternalReferenceCode(
 			commerceTierPriceEntry, externalReferenceCode);
+	}
+
+	private void _checkCommerceTierPriceEntry(
+			String externalReferenceCode, long commerceTierPriceEntryId,
+			long commercePriceEntryId, String priceEntryExternalReferenceCode,
+			ServiceContext serviceContext)
+		throws PortalException {
+
+		CommerceTierPriceEntry commerceTierPriceEntry = null;
+
+		if (commerceTierPriceEntryId > 0) {
+			commerceTierPriceEntry =
+				commerceTierPriceEntryPersistence.fetchByPrimaryKey(
+					commerceTierPriceEntryId);
+		}
+
+		if ((commerceTierPriceEntry == null) &&
+			Validator.isNotNull(externalReferenceCode)) {
+
+			commerceTierPriceEntry =
+				commerceTierPriceEntryPersistence.fetchByERC_C(
+					externalReferenceCode, serviceContext.getCompanyId());
+		}
+
+		if (commerceTierPriceEntry != null) {
+			CommercePriceEntry commercePriceEntry =
+				commerceTierPriceEntry.getCommercePriceEntry();
+
+			_commercePriceListModelResourcePermission.check(
+				getPermissionChecker(),
+				commercePriceEntry.getCommercePriceListId(), ActionKeys.UPDATE);
+		}
+
+		CommercePriceEntry commercePriceEntry =
+			_commercePriceEntryPersistence.fetchByPrimaryKey(
+				commercePriceEntryId);
+
+		if ((commercePriceEntry == null) &&
+			Validator.isNotNull(priceEntryExternalReferenceCode)) {
+
+			commercePriceEntry = _commercePriceEntryPersistence.fetchByERC_C(
+				priceEntryExternalReferenceCode, serviceContext.getCompanyId());
+		}
+
+		if (commercePriceEntry != null) {
+			_commercePriceListModelResourcePermission.check(
+				getPermissionChecker(),
+				commercePriceEntry.getCommercePriceListId(), ActionKeys.UPDATE);
+		}
 	}
 
 	@Reference

@@ -6,6 +6,7 @@
 package com.liferay.commerce.product.service.test;
 
 import com.liferay.arquillian.extension.junit.bridge.junit.Arquillian;
+import com.liferay.commerce.product.exception.CPConfigurationListGroupIdException;
 import com.liferay.commerce.product.exception.RequiredCPConfigurationListException;
 import com.liferay.commerce.product.model.CPConfigurationList;
 import com.liferay.commerce.product.model.CommerceCatalog;
@@ -59,9 +60,85 @@ public class CPConfigurationListServiceTest {
 	}
 
 	@Test
+	public void testAddOrUpdateCPConfigurationList() throws Exception {
+		CommerceCatalog commerceCatalog1 = _addCommerceCatalog(
+			ActionKeys.UPDATE);
+
+		CPConfigurationList cpConfigurationList1 = _addCPConfigurationList(
+			commerceCatalog1.getGroupId());
+
+		CommerceCatalog commerceCatalog2 = _addCommerceCatalog();
+
+		CPConfigurationList cpConfigurationList2 = _addCPConfigurationList(
+			commerceCatalog2.getGroupId());
+
+		try (ContextUserReplace contextUserReplace = new ContextUserReplace(
+				_user)) {
+
+			PrincipalException.MustHavePermission principalException =
+				Assert.assertThrows(
+					PrincipalException.MustHavePermission.class,
+					() -> _addOrUpdateCPConfigurationList(
+						commerceCatalog2.getGroupId(),
+						RandomTestUtil.randomString()));
+
+			Assert.assertEquals(
+				commerceCatalog2.getCommerceCatalogId(),
+				principalException.resourceId);
+
+			Assert.assertThrows(
+				CPConfigurationListGroupIdException.class,
+				() -> _addOrUpdateCPConfigurationList(
+					commerceCatalog1.getGroupId(),
+					cpConfigurationList2.getExternalReferenceCode()));
+
+			_assertGroupId(
+				commerceCatalog1.getGroupId(),
+				_addOrUpdateCPConfigurationList(
+					commerceCatalog1.getGroupId(),
+					RandomTestUtil.randomString()));
+			_assertGroupId(
+				commerceCatalog1.getGroupId(),
+				_addOrUpdateCPConfigurationList(
+					commerceCatalog1.getGroupId(),
+					cpConfigurationList1.getExternalReferenceCode()));
+		}
+
+		_assertGroupId(commerceCatalog2.getGroupId(), cpConfigurationList2);
+	}
+
+	@Test
 	public void testDeleteCPConfigurationList() throws Exception {
 		_testDeleteCPConfigurationListMasterCPConfigurationList();
 		_testDeleteCPConfigurationListWithoutPermission();
+	}
+
+	@Test
+	public void testUpdateCPConfigurationList() throws Exception {
+		CommerceCatalog commerceCatalog1 = _addCommerceCatalog(
+			ActionKeys.UPDATE);
+
+		CPConfigurationList cpConfigurationList1 = _addCPConfigurationList(
+			commerceCatalog1.getGroupId());
+
+		CommerceCatalog commerceCatalog2 = _addCommerceCatalog();
+
+		CPConfigurationList cpConfigurationList2 = _addCPConfigurationList(
+			commerceCatalog2.getGroupId());
+
+		try (ContextUserReplace contextUserReplace = new ContextUserReplace(
+				_user)) {
+
+			Assert.assertThrows(
+				CPConfigurationListGroupIdException.class,
+				() -> _updateCPConfigurationList(
+					cpConfigurationList2, commerceCatalog1.getGroupId()));
+
+			_updateCPConfigurationList(
+				cpConfigurationList1, commerceCatalog1.getGroupId());
+		}
+
+		_assertGroupId(commerceCatalog2.getGroupId(), cpConfigurationList2);
 	}
 
 	private CPConfigurationList _addCPConfigurationList(long groupId)
@@ -77,6 +154,49 @@ public class CPConfigurationListServiceTest {
 			calendar.get(Calendar.HOUR_OF_DAY), calendar.get(Calendar.MINUTE),
 			0, 0, 0, 0, 0, true,
 			ServiceContextTestUtil.getServiceContext(groupId));
+	}
+
+	private CommerceCatalog _addCommerceCatalog(String... actionIds)
+		throws Exception {
+
+		CommerceCatalog commerceCatalog = CommerceTestUtil.addCommerceCatalog(
+			TestPropsValues.getCompanyId(), TestPropsValues.getGroupId(),
+			TestPropsValues.getUserId(), RandomTestUtil.randomString());
+
+		if (actionIds.length > 0) {
+			_resourcePermissionLocalService.setResourcePermissions(
+				commerceCatalog.getCompanyId(), CommerceCatalog.class.getName(),
+				ResourceConstants.SCOPE_INDIVIDUAL,
+				String.valueOf(commerceCatalog.getCommerceCatalogId()),
+				_role.getRoleId(), actionIds);
+		}
+
+		return commerceCatalog;
+	}
+
+	private CPConfigurationList _addOrUpdateCPConfigurationList(
+			long groupId, String externalReferenceCode)
+		throws Exception {
+
+		Calendar calendar = CalendarFactoryUtil.getCalendar();
+
+		return _cpConfigurationListService.addOrUpdateCPConfigurationList(
+			externalReferenceCode, TestPropsValues.getCompanyId(), groupId, 0,
+			false, RandomTestUtil.randomString(), RandomTestUtil.randomDouble(),
+			calendar.get(Calendar.MONTH), calendar.get(Calendar.DATE),
+			calendar.get(Calendar.YEAR), calendar.get(Calendar.HOUR_OF_DAY),
+			calendar.get(Calendar.MINUTE), 0, 0, 0, 0, 0, true,
+			ServiceContextTestUtil.getServiceContext(groupId));
+	}
+
+	private void _assertGroupId(
+		long groupId, CPConfigurationList cpConfigurationList) {
+
+		cpConfigurationList =
+			_cpConfigurationListLocalService.fetchCPConfigurationList(
+				cpConfigurationList.getCPConfigurationListId());
+
+		Assert.assertEquals(groupId, cpConfigurationList.getGroupId());
 	}
 
 	private void _testDeleteCPConfigurationListMasterCPConfigurationList()
@@ -157,6 +277,22 @@ public class CPConfigurationListServiceTest {
 				_cpConfigurationListLocalService.fetchCPConfigurationList(
 					cpConfigurationList1.getCPConfigurationListId()));
 		}
+	}
+
+	private CPConfigurationList _updateCPConfigurationList(
+			CPConfigurationList cpConfigurationList, long groupId)
+		throws Exception {
+
+		Calendar calendar = CalendarFactoryUtil.getCalendar();
+
+		return _cpConfigurationListService.updateCPConfigurationList(
+			cpConfigurationList.getExternalReferenceCode(),
+			cpConfigurationList.getCPConfigurationListId(), groupId, 0, false,
+			RandomTestUtil.randomString(), RandomTestUtil.randomDouble(),
+			calendar.get(Calendar.MONTH), calendar.get(Calendar.DATE),
+			calendar.get(Calendar.YEAR), calendar.get(Calendar.HOUR_OF_DAY),
+			calendar.get(Calendar.MINUTE), 0, 0, 0, 0, 0, true,
+			ServiceContextTestUtil.getServiceContext(groupId));
 	}
 
 	@Inject
