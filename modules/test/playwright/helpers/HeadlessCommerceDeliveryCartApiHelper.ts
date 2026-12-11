@@ -34,6 +34,7 @@ type TCartComment = {
 type TCartItem = {
 	deliveryGroupName?: string;
 	id?: number;
+	name?: string;
 	options?: string;
 	price?: any;
 	quantity: number;
