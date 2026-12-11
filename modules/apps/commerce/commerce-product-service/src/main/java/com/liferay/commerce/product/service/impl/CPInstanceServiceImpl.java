@@ -5,6 +5,7 @@
 
 package com.liferay.commerce.product.service.impl;
 
+import com.liferay.commerce.product.constants.CPField;
 import com.liferay.commerce.product.exception.NoSuchCPDefinitionException;
 import com.liferay.commerce.product.model.CPDefinition;
 import com.liferay.commerce.product.model.CPInstance;
@@ -20,17 +21,27 @@ import com.liferay.portal.aop.AopService;
 import com.liferay.portal.kernel.dao.orm.QueryUtil;
 import com.liferay.portal.kernel.exception.PortalException;
 import com.liferay.portal.kernel.search.BaseModelSearchResult;
+import com.liferay.portal.kernel.search.Field;
+import com.liferay.portal.kernel.search.QueryConfig;
+import com.liferay.portal.kernel.search.SearchContext;
 import com.liferay.portal.kernel.search.Sort;
 import com.liferay.portal.kernel.security.auth.PrincipalException;
 import com.liferay.portal.kernel.security.permission.ActionKeys;
 import com.liferay.portal.kernel.security.permission.PermissionChecker;
 import com.liferay.portal.kernel.security.permission.resource.ModelResourcePermission;
 import com.liferay.portal.kernel.service.ServiceContext;
+import com.liferay.portal.kernel.util.HashMapBuilder;
+import com.liferay.portal.kernel.util.LinkedHashMapBuilder;
 import com.liferay.portal.kernel.util.OrderByComparator;
 import com.liferay.portal.kernel.util.UnicodeProperties;
+import com.liferay.portal.kernel.util.Validator;
+import com.liferay.portal.kernel.workflow.WorkflowConstants;
+
+import java.io.Serializable;
 
 import java.math.BigDecimal;
 
+import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 
@@ -312,10 +323,12 @@ public class CPInstanceServiceImpl extends CPInstanceServiceBaseImpl {
 			int start, int end, Sort sort)
 		throws PortalException {
 
-		if (cpDefinitionId > 0) {
-			_checkCommerceCatalogByCPDefinitionId(
-				cpDefinitionId, ActionKeys.VIEW);
+		if (cpDefinitionId <= 0) {
+			return _searchCPDefinitionInstances(
+				companyId, keywords, status, start, end, sort);
 		}
+
+		_checkCommerceCatalogByCPDefinitionId(cpDefinitionId, ActionKeys.VIEW);
 
 		return cpInstanceLocalService.searchCPDefinitionInstances(
 			companyId, cpDefinitionId, keywords, status, start, end, sort);
@@ -327,10 +340,13 @@ public class CPInstanceServiceImpl extends CPInstanceServiceBaseImpl {
 			Sort sort)
 		throws PortalException {
 
-		if (cpDefinitionId > 0) {
-			_checkCommerceCatalogByCPDefinitionId(
-				cpDefinitionId, ActionKeys.VIEW);
+		if (cpDefinitionId <= 0) {
+			return _searchCPDefinitionInstances(
+				companyId, keywords, status, QueryUtil.ALL_POS,
+				QueryUtil.ALL_POS, sort);
 		}
+
+		_checkCommerceCatalogByCPDefinitionId(cpDefinitionId, ActionKeys.VIEW);
 
 		return cpInstanceLocalService.searchCPDefinitionInstances(
 			companyId, cpDefinitionId, keywords, status, sort);
@@ -355,13 +371,15 @@ public class CPInstanceServiceImpl extends CPInstanceServiceBaseImpl {
 			Sort sort)
 		throws PortalException {
 
+		long[] groupIds = _getCommerceCatalogGroupIds(companyId);
+
+		if (groupIds.length == 0) {
+			return new BaseModelSearchResult<>(
+				Collections.<CPInstance>emptyList(), 0);
+		}
+
 		return cpInstanceLocalService.searchCPInstances(
-			companyId,
-			TransformUtil.transformToLongArray(
-				_commerceCatalogService.getCommerceCatalogs(
-					companyId, QueryUtil.ALL_POS, QueryUtil.ALL_POS),
-				CommerceCatalog::getGroupId),
-			keywords, status, start, end, sort);
+			companyId, groupIds, keywords, status, start, end, sort);
 	}
 
 	@Override
@@ -522,6 +540,62 @@ public class CPInstanceServiceImpl extends CPInstanceServiceBaseImpl {
 
 		_commerceCatalogModelResourcePermission.check(
 			getPermissionChecker(), commerceCatalog, actionId);
+	}
+
+	private long[] _getCommerceCatalogGroupIds(long companyId) {
+		return TransformUtil.transformToLongArray(
+			_commerceCatalogService.getCommerceCatalogs(
+				companyId, QueryUtil.ALL_POS, QueryUtil.ALL_POS),
+			CommerceCatalog::getGroupId);
+	}
+
+	private BaseModelSearchResult<CPInstance> _searchCPDefinitionInstances(
+			long companyId, String keywords, int status, int start, int end,
+			Sort sort)
+		throws PortalException {
+
+		long[] groupIds = _getCommerceCatalogGroupIds(companyId);
+
+		if (groupIds.length == 0) {
+			return new BaseModelSearchResult<>(
+				Collections.<CPInstance>emptyList(), 0);
+		}
+
+		SearchContext searchContext = new SearchContext();
+
+		searchContext.setAttributes(
+			HashMapBuilder.<String, Serializable>put(
+				CPField.CP_DEFINITION_STATUS, WorkflowConstants.STATUS_ANY
+			).put(
+				Field.CONTENT, keywords
+			).put(
+				Field.STATUS, status
+			).put(
+				"params",
+				LinkedHashMapBuilder.<String, Object>put(
+					"keywords", keywords
+				).build()
+			).build());
+		searchContext.setCompanyId(companyId);
+		searchContext.setEnd(end);
+		searchContext.setGroupIds(groupIds);
+
+		if (Validator.isNotNull(keywords)) {
+			searchContext.setKeywords(keywords);
+		}
+
+		if (sort != null) {
+			searchContext.setSorts(sort);
+		}
+
+		searchContext.setStart(start);
+
+		QueryConfig queryConfig = searchContext.getQueryConfig();
+
+		queryConfig.setHighlightEnabled(false);
+		queryConfig.setScoreEnabled(false);
+
+		return cpInstanceLocalService.searchCPInstances(searchContext);
 	}
 
 	@Reference
