@@ -16,7 +16,6 @@ import getRandomString from '../../../../utils/getRandomString';
 import {
 	performLoginViaApi,
 	performLogout,
-	performUserSwitch,
 } from '../../../../utils/performLogin';
 import getFragmentDefinition from '../../../layout-content-page-editor-web/main/utils/getFragmentDefinition';
 import getPageDefinition from '../../../layout-content-page-editor-web/main/utils/getPageDefinition';
@@ -470,7 +469,12 @@ test(
 			user.id
 		);
 
-		await performUserSwitch(page, user.alternateName);
+		await performLogout(page);
+		await performLoginViaApi({
+			page,
+			password: 'test',
+			screenName: user.alternateName,
+		});
 
 		const name = `Price List${getRandomInt()}<img src="x">`;
 
@@ -481,7 +485,8 @@ test(
 			type: 'price-list',
 		});
 
-		await performUserSwitch(page, 'test');
+		await performLogout(page);
+		await performLoginViaApi({page, screenName: 'test'});
 
 		const portletNamespace =
 			'_com_liferay_item_selector_web_portlet_ItemSelectorPortlet_';
