@@ -444,3 +444,48 @@ test(
 		}
 	}
 );
+
+test(
+	'The price list item selector shows price list names as text',
+	{tag: '@LPD-119699'},
+	async ({apiHelpers, page}) => {
+		const catalog =
+			await apiHelpers.headlessCommerceAdminCatalog.postCatalog();
+
+		const currencies =
+			await apiHelpers.headlessCommerceAdminCatalog.getCurrenciesPage(
+				'USD'
+			);
+
+		const name = `Price List${getRandomInt()}<img src="x">`;
+
+		await apiHelpers.headlessCommerceAdminPricing.postPriceList({
+			catalogId: catalog.id,
+			currencyCode: currencies.items[0].code,
+			name,
+			type: 'price-list',
+		});
+
+		const portletNamespace =
+			'_com_liferay_item_selector_web_portlet_ItemSelectorPortlet_';
+
+		const urlSearchParams = new URLSearchParams({
+			[`${portletNamespace}0_json`]: JSON.stringify({
+				desiredItemSelectorReturnTypes:
+					'com.liferay.item.selector.criteria.UUIDItemSelectorReturnType',
+			}),
+			[`${portletNamespace}criteria`]:
+				'com.liferay.commerce.item.selector.CommercePriceListItemSelectorCriterion',
+			[`${portletNamespace}itemSelectedEventName`]: getRandomString(),
+			p_p_id: 'com_liferay_item_selector_web_portlet_ItemSelectorPortlet',
+			p_p_lifecycle: '0',
+			p_p_state: 'pop_up',
+		});
+
+		await page.goto(
+			`/group/guest/~/control_panel/manage?${urlSearchParams.toString()}`
+		);
+
+		await expect(page.getByRole('cell', {name})).toBeVisible();
+	}
+);
