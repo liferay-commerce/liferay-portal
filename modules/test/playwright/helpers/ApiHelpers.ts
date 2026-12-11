@@ -63,6 +63,7 @@ import {JSONWebServicesCalendarResourceApiHelper} from './json-web-services/JSON
 import {JSONWebServicesClassNameApiHelper} from './json-web-services/JSONWebServicesClassNameApiHelper';
 import {JSONWebServicesClientExtensionApiHelper} from './json-web-services/JSONWebServicesClientExtensionApiHelper';
 import {JSONWebServicesCommerceChannelApiHelper} from './json-web-services/JSONWebServicesCommerceChannelApiHelper';
+import {JSONWebServicesCommerceOrderItemApiHelper} from './json-web-services/JSONWebServicesCommerceOrderItemApiHelper';
 import {JSONWebServicesCommercePaymentMethodGroupRelApiHelper} from './json-web-services/JSONWebServicesCommercePaymentMethodGroupRelApiHelper';
 import {JSONWebServicesCommerceShippingMethodApiHelper} from './json-web-services/JSONWebServicesCommerceShippingMethodApiHelper';
 import {JSONWebServicesCompanyApiHelper} from './json-web-services/JSONWebServicesCompanyApiHelper';
@@ -141,6 +142,7 @@ export class ApiHelpers extends BaseApiHelpers {
 	readonly jsonWebServicesClassName: JSONWebServicesClassNameApiHelper;
 	readonly jsonWebServicesClientExtension: JSONWebServicesClientExtensionApiHelper;
 	readonly jsonWebServicesCommerceChannel: JSONWebServicesCommerceChannelApiHelper;
+	readonly jsonWebServicesCommerceOrderItem: JSONWebServicesCommerceOrderItemApiHelper;
 	readonly jsonWebServicesCommercePaymentMethodGroupRel: JSONWebServicesCommercePaymentMethodGroupRelApiHelper;
 	readonly jsonWebServicesCommerceShippingMethod: JSONWebServicesCommerceShippingMethodApiHelper;
 	readonly jsonWebServicesCompany: JSONWebServicesCompanyApiHelper;
@@ -255,6 +257,8 @@ export class ApiHelpers extends BaseApiHelpers {
 			new JSONWebServicesClientExtensionApiHelper(this);
 		this.jsonWebServicesCommerceChannel =
 			new JSONWebServicesCommerceChannelApiHelper(this);
+		this.jsonWebServicesCommerceOrderItem =
+			new JSONWebServicesCommerceOrderItemApiHelper(this);
 		this.jsonWebServicesCommercePaymentMethodGroupRel =
 			new JSONWebServicesCommercePaymentMethodGroupRelApiHelper(this);
 		this.jsonWebServicesCommerceShippingMethod =

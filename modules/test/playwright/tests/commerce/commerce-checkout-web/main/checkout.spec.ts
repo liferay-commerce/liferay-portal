@@ -3322,6 +3322,84 @@ test(
 );
 
 test(
+	'Buyers see measurement unit names as text in the order summary',
+	{tag: '@LPD-119553'},
+	async ({
+		apiHelpers,
+		checkoutPage,
+		commerceAdminChannelsPage,
+		page,
+		site,
+	}) => {
+		const {account, buyerUser, channel, checkoutLayout, sku} =
+			await checkoutStorefrontSetUp(
+				apiHelpers,
+				commerceAdminChannelsPage,
+				page,
+				site
+			);
+
+		await apiHelpers.headlessCommerceAdminAccount.postAddress(account.id, {
+			countryISOCode: 'US',
+			defaultBilling: true,
+			defaultShipping: true,
+		});
+
+		await commerceAdminChannelsPage.setupCommerceChannelShippingMethod(
+			channel.name,
+			'Flat Rate',
+			['Standard Delivery'],
+			true
+		);
+
+		await activateChannelPaymentMethod(
+			apiHelpers,
+			channel.id,
+			'money-order'
+		);
+
+		const cart = await apiHelpers.headlessCommerceDeliveryCart.postCart(
+			{
+				accountId: account.id,
+				cartItems: [{quantity: 1, skuId: sku.id}],
+			},
+			channel.id
+		);
+
+		const measurementUnitName = '<img src="x">';
+
+		const measurementUnit =
+			await apiHelpers.headlessCommerceAdminSiteSetting.postMeasurementUnit(
+				{
+					name: {en_US: measurementUnitName},
+					type: 'Weight',
+				}
+			);
+
+		await apiHelpers.jsonWebServicesCommerceOrderItem.updateCommerceOrderItem(
+			cart.cartItems[0].id,
+			measurementUnit.id,
+			1
+		);
+
+		await performUserSwitch(page, buyerUser.alternateName);
+
+		await page.goto(
+			`/web${site.friendlyUrlPath}${checkoutLayout.friendlyUrlPath}`
+		);
+
+		await checkoutPage.performCheckoutUntilStep('Order Summary');
+
+		await expect(
+			checkoutPage.orderSummaryItemCell(
+				cart.cartItems[0].name,
+				'quantity'
+			)
+		).toContainText(measurementUnitName);
+	}
+);
+
+test(
 	'Buyers without the manage term permissions skip the term steps at checkout',
 	{tag: ['@LPD-108800', '@LPD-110849', '@LPD-113924']},
 	async ({

@@ -21,11 +21,11 @@ CSDiagramSetting csDiagramSetting = csDiagramCPTypeHelper.getCSDiagramSetting(co
 
 <div class="col my-4 p-0">
 	<div class="component-title mb-4 text-7">
-		<%= cpCatalogEntry.getName() %>
+		<%= HtmlUtil.escape(cpCatalogEntry.getName()) %>
 	</div>
 
 	<p class="text-3">
-		<%= cpCatalogEntry.getShortDescription() %>
+		<%= HtmlUtil.escape(cpCatalogEntry.getShortDescription()) %>
 	</p>
 </div>
 

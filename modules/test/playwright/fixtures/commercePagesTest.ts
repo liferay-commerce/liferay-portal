@@ -53,6 +53,7 @@ import {CommerceAdminPriceListsPage} from '../pages/commerce/commerce-pricing-we
 import {CommerceAdminProductGroupDetailsPage} from '../pages/commerce/commerce-pricing-web/commerceAdminProductGroupDetailsPage';
 import {CommerceAdminProductGroupsPage} from '../pages/commerce/commerce-pricing-web/commerceAdminProductGroupsPage';
 import {CommerceAdminPromotionsPage} from '../pages/commerce/commerce-pricing-web/commerceAdminPromotionsPage';
+import {CommercePriceListItemSelectorPage} from '../pages/commerce/commerce-pricing-web/commercePriceListItemSelectorPage';
 import {SearchResultsPage} from '../pages/commerce/commerce-product-content-search-web/searchResultsPage';
 import {SpecificationFacetsPage} from '../pages/commerce/commerce-product-content-search-web/specificationFacetsPage';
 import {ProductComparisonPage} from '../pages/commerce/commerce-product-content-web/productComparisonPage';
@@ -153,6 +154,7 @@ const commercePagesTest = test.extend<{
 	commerceLayoutsPage: CommerceLayoutsPage;
 	commerceMiniCartPage: CommerceMiniCartPage;
 	commercePaymentsPage: CommercePaymentsPage;
+	commercePriceListItemSelectorPage: CommercePriceListItemSelectorPage;
 	commercePricingSystemSettingsPage: CommercePricingSystemSettingsPage;
 	commerceShipmentContentPage: CommerceShipmentContentPage;
 	commerceShippingFixedOptionRelPage: CommerceShippingFixedOptionRelPage;
@@ -363,6 +365,9 @@ const commercePagesTest = test.extend<{
 	},
 	commercePaymentsPage: async ({page}, use) => {
 		await use(new CommercePaymentsPage(page));
+	},
+	commercePriceListItemSelectorPage: async ({page}, use) => {
+		await use(new CommercePriceListItemSelectorPage(page));
 	},
 	commercePricingSystemSettingsPage: async ({page}, use) => {
 		await use(new CommercePricingSystemSettingsPage(page));

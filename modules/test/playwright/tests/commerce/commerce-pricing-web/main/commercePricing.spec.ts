@@ -444,3 +444,59 @@ test(
 		}
 	}
 );
+
+test(
+	'The price list item selector shows price list names as text',
+	{tag: ['@LPD-119699', '@LPD-119700']},
+	async ({apiHelpers, commercePriceListItemSelectorPage, page}) => {
+		const user = await apiHelpers.headlessAdminUser.postUserAccount({
+			givenName: '<img src="x">',
+		});
+
+		const role =
+			await apiHelpers.headlessAdminUser.getRoleByName('Administrator');
+
+		await apiHelpers.headlessAdminUser.assignUserToRole(
+			role.externalReferenceCode,
+			user.id
+		);
+
+		await performLogout(page);
+		await performLoginViaApi({
+			page,
+			password: 'test',
+			screenName: user.alternateName,
+		});
+
+		const catalog =
+			await apiHelpers.headlessCommerceAdminCatalog.postCatalog();
+
+		const currencies =
+			await apiHelpers.headlessCommerceAdminCatalog.getCurrenciesPage(
+				'USD'
+			);
+
+		const name = `Price List${getRandomInt()}<img src="x">`;
+
+		await apiHelpers.headlessCommerceAdminPricing.postPriceList({
+			catalogId: catalog.id,
+			currencyCode: currencies.items[0].code,
+			name,
+			type: 'price-list',
+		});
+
+		await performLogout(page);
+		await performLoginViaApi({page, screenName: 'test'});
+
+		await commercePriceListItemSelectorPage.goto();
+
+		await expect(
+			commercePriceListItemSelectorPage.cell(name)
+		).toBeVisible();
+		await expect(
+			commercePriceListItemSelectorPage.cell(
+				`${user.givenName} ${user.familyName}`
+			)
+		).toBeVisible();
+	}
+);

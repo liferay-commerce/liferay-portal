@@ -36,10 +36,10 @@ String url = cpContentHelper.getFriendlyURL(cpCatalogEntry, themeDisplay);
 				</p>
 
 				<c:if test="<%= showName %>">
-					<p class="card-title" title="<%= cpCatalogEntry.getName() %>">
+					<p class="card-title" title="<%= HtmlUtil.escapeAttribute(cpCatalogEntry.getName()) %>">
 						<a href="<%= url %>">
 							<span class="text-truncate-inline">
-								<span class="text-truncate"><%= cpCatalogEntry.getName() %></span>
+								<span class="text-truncate"><%= HtmlUtil.escape(cpCatalogEntry.getName()) %></span>
 							</span>
 						</a>
 					</p>
@@ -48,7 +48,7 @@ String url = cpContentHelper.getFriendlyURL(cpCatalogEntry, themeDisplay);
 				<c:if test="<%= showPrice %>">
 					<p class="card-body">
 						<span class="two-lined-description">
-							<%= cpCatalogEntry.getShortDescription() %>
+							<%= HtmlUtil.escape(cpCatalogEntry.getShortDescription()) %>
 						</span>
 					</p>
 				</c:if>
