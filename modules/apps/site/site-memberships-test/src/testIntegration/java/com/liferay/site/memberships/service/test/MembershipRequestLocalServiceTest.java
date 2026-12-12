@@ -14,21 +14,15 @@ import com.liferay.portal.kernel.model.GroupConstants;
 import com.liferay.portal.kernel.model.MembershipRequest;
 import com.liferay.portal.kernel.model.MembershipRequestConstants;
 import com.liferay.portal.kernel.model.User;
-import com.liferay.portal.kernel.service.GroupLocalService;
 import com.liferay.portal.kernel.service.MembershipRequestLocalService;
-import com.liferay.portal.kernel.service.ServiceContext;
 import com.liferay.portal.kernel.test.rule.AggregateTestRule;
+import com.liferay.portal.kernel.test.util.GroupTestUtil;
 import com.liferay.portal.kernel.test.util.RandomTestUtil;
 import com.liferay.portal.kernel.test.util.ServiceContextTestUtil;
-import com.liferay.portal.kernel.test.util.TestPropsValues;
 import com.liferay.portal.kernel.test.util.UserTestUtil;
-import com.liferay.portal.kernel.util.FriendlyURLNormalizerUtil;
-import com.liferay.portal.kernel.util.LocaleUtil;
 import com.liferay.portal.kernel.uuid.PortalUUIDUtil;
 import com.liferay.portal.test.rule.Inject;
 import com.liferay.portal.test.rule.LiferayIntegrationTestRule;
-
-import java.util.Collections;
 
 import org.junit.Assert;
 import org.junit.ClassRule;
@@ -49,32 +43,60 @@ public class MembershipRequestLocalServiceTest {
 
 	@Test
 	public void testAddMembershipRequest() throws Exception {
-		ServiceContext serviceContext =
-			ServiceContextTestUtil.getServiceContext();
+		_testAddMembershipRequestWithLock();
+		_testAddMembershipRequestWithPendingMembershipRequest();
+	}
 
-		Group group = _groupLocalService.addGroup(
-			StringPool.BLANK, TestPropsValues.getUserId(), 0, null, 0,
-			GroupConstants.DEFAULT_LIVE_GROUP_ID,
-			Collections.singletonMap(
-				LocaleUtil.getDefault(), RandomTestUtil.randomString()),
-			Collections.singletonMap(
-				LocaleUtil.getDefault(), RandomTestUtil.randomString()),
-			GroupConstants.TYPE_SITE_RESTRICTED, null, true,
-			GroupConstants.DEFAULT_MEMBERSHIP_RESTRICTION,
-			FriendlyURLNormalizerUtil.normalize(RandomTestUtil.randomString()),
-			true, false, true, serviceContext);
+	private void _testAddMembershipRequestWithLock() throws Exception {
+		Group group = GroupTestUtil.addGroupWithType(
+			GroupConstants.TYPE_SITE_RESTRICTED);
+		User user = UserTestUtil.addUser();
 
-		User user = UserTestUtil.addUser(null, group.getGroupId());
+		String key =
+			user.getUserId() + StringPool.UNDERLINE + group.getGroupId();
 
-		MembershipRequest membershipRequest =
-			_membershipRequestLocalService.addMembershipRequest(
-				user.getUserId(), group.getGroupId(),
-				RandomTestUtil.randomString(), serviceContext);
+		String owner = PortalUUIDUtil.generate();
+
+		LockManagerUtil.lock(MembershipRequest.class.getName(), key, owner);
 
 		try {
 			_membershipRequestLocalService.addMembershipRequest(
 				user.getUserId(), group.getGroupId(),
-				RandomTestUtil.randomString(), serviceContext);
+				RandomTestUtil.randomString(),
+				ServiceContextTestUtil.getServiceContext(group.getGroupId()));
+
+			Assert.fail();
+		}
+		catch (PortalException portalException) {
+			String message = portalException.getMessage();
+
+			Assert.assertTrue(
+				message.contains("Pending membership request already exists"));
+		}
+		finally {
+			LockManagerUtil.unlock(
+				MembershipRequest.class.getName(), key, owner);
+		}
+	}
+
+	private void _testAddMembershipRequestWithPendingMembershipRequest()
+		throws Exception {
+
+		Group group = GroupTestUtil.addGroupWithType(
+			GroupConstants.TYPE_SITE_RESTRICTED);
+		User user = UserTestUtil.addUser();
+
+		MembershipRequest membershipRequest =
+			_membershipRequestLocalService.addMembershipRequest(
+				user.getUserId(), group.getGroupId(),
+				RandomTestUtil.randomString(),
+				ServiceContextTestUtil.getServiceContext(group.getGroupId()));
+
+		try {
+			_membershipRequestLocalService.addMembershipRequest(
+				user.getUserId(), group.getGroupId(),
+				RandomTestUtil.randomString(),
+				ServiceContextTestUtil.getServiceContext(group.getGroupId()));
 
 			Assert.fail();
 		}
@@ -90,32 +112,14 @@ public class MembershipRequestLocalServiceTest {
 		_membershipRequestLocalService.updateMembershipRequest(
 			membershipRequest);
 
-		String key =
-			user.getUserId() + StringPool.UNDERLINE + group.getGroupId();
+		membershipRequest = _membershipRequestLocalService.addMembershipRequest(
+			user.getUserId(), group.getGroupId(), RandomTestUtil.randomString(),
+			ServiceContextTestUtil.getServiceContext(group.getGroupId()));
 
-		LockManagerUtil.lock(
-			MembershipRequest.class.getName(), key, PortalUUIDUtil.generate());
-
-		try {
-			_membershipRequestLocalService.addMembershipRequest(
-				user.getUserId(), group.getGroupId(),
-				RandomTestUtil.randomString(), serviceContext);
-
-			Assert.fail();
-		}
-		catch (PortalException portalException) {
-			String message = portalException.getMessage();
-
-			Assert.assertTrue(
-				message.contains("Pending membership request already exists"));
-		}
-		finally {
-			LockManagerUtil.unlock(MembershipRequest.class.getName(), key);
-		}
+		Assert.assertEquals(
+			MembershipRequestConstants.STATUS_PENDING,
+			membershipRequest.getStatusId());
 	}
-
-	@Inject
-	private GroupLocalService _groupLocalService;
 
 	@Inject
 	private MembershipRequestLocalService _membershipRequestLocalService;
