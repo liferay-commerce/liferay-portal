@@ -302,4 +302,4 @@ public interface MembershipRequestLocalService
 		throws PortalException;
 
 }
-// LIFERAY-SERVICE-BUILDER-HASH:551488430
+// LIFERAY-SERVICE-BUILDER-HASH:-1861238796
