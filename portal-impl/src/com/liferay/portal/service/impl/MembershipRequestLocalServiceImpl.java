@@ -18,6 +18,7 @@ import com.liferay.portal.kernel.exception.MembershipRequestCommentsException;
 import com.liferay.portal.kernel.exception.PortalException;
 import com.liferay.portal.kernel.exception.SystemException;
 import com.liferay.portal.kernel.language.LanguageUtil;
+import com.liferay.portal.kernel.lock.Lock;
 import com.liferay.portal.kernel.lock.LockManagerUtil;
 import com.liferay.portal.kernel.model.Company;
 import com.liferay.portal.kernel.model.Group;
@@ -61,6 +62,7 @@ import java.util.ArrayList;
 import java.util.Date;
 import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Objects;
 import java.util.Set;
 
 /**
@@ -76,11 +78,12 @@ public class MembershipRequestLocalServiceImpl
 		throws PortalException {
 
 		String key = userId + StringPool.UNDERLINE + groupId;
+		String owner = PortalUUIDUtil.generate();
 
-		boolean locked = LockManagerUtil.isLocked(
-			MembershipRequest.class.getName(), key);
+		Lock lock = LockManagerUtil.lock(
+			MembershipRequest.class.getName(), key, owner);
 
-		if (locked) {
+		if (!Objects.equals(lock.getOwner(), owner)) {
 			throw new PortalException(
 				StringBundler.concat(
 					"Pending membership request already exists for group ",
@@ -88,10 +91,6 @@ public class MembershipRequestLocalServiceImpl
 		}
 
 		try {
-			LockManagerUtil.lock(
-				MembershipRequest.class.getName(), key,
-				PortalUUIDUtil.generate());
-
 			validateSiteMembershipPolicy(userId, groupId);
 
 			User user = _userPersistence.findByPrimaryKey(userId);
@@ -116,10 +115,15 @@ public class MembershipRequestLocalServiceImpl
 
 			notifyGroupAdministrators(membershipRequest, serviceContext);
 
+			LockManagerUtil.unlock(MembershipRequest.class.getName(), key);
+
 			return membershipRequest;
 		}
-		finally {
-			LockManagerUtil.unlock(MembershipRequest.class.getName(), key);
+		catch (Exception exception) {
+			LockManagerUtil.unlock(
+				MembershipRequest.class.getName(), key, owner);
+
+			throw exception;
 		}
 	}
 

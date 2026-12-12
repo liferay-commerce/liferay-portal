@@ -5,6 +5,7 @@
 
 package com.liferay.portal.lock.internal.upgrade.registry;
 
+import com.liferay.portal.kernel.model.MembershipRequest;
 import com.liferay.portal.kernel.upgrade.BaseSQLServerDatetimeUpgradeProcess;
 import com.liferay.portal.kernel.upgrade.UpgradeProcessFactory;
 import com.liferay.portal.lock.internal.upgrade.v2_0_0.util.LockTable;
@@ -35,6 +36,12 @@ public class LockServiceUpgradeStepRegistrator
 			"2.0.0", "2.0.1",
 			UpgradeProcessFactory.alterColumnType(
 				"Lock_", "key_", "VARCHAR(255) null"));
+
+		registry.register(
+			"2.0.1", "2.0.2",
+			UpgradeProcessFactory.runSQL(
+				"delete from Lock_ where className = '" +
+					MembershipRequest.class.getName() + "'"));
 	}
 
 }
