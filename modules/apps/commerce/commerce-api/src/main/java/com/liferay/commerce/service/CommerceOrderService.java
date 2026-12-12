@@ -174,6 +174,11 @@ public interface CommerceOrderService extends BaseService {
 	public int getCommerceOrdersCount(long groupId, long commerceAccountId)
 		throws PortalException;
 
+	@Transactional(propagation = Propagation.SUPPORTS, readOnly = true)
+	public CommerceOrder getOrAddEmptyCommerceOrder(
+			String externalReferenceCode, long groupId)
+		throws PortalException;
+
 	/**
 	 * Returns the OSGi service identifier.
 	 *
@@ -442,4 +447,4 @@ public interface CommerceOrderService extends BaseService {
 		throws PortalException;
 
 }
-// LIFERAY-SERVICE-BUILDER-HASH:1299818158
+// LIFERAY-SERVICE-BUILDER-HASH:-916382221

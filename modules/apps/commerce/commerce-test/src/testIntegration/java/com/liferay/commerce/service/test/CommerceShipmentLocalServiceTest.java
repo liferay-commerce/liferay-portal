@@ -18,6 +18,7 @@ import com.liferay.commerce.model.CommerceShippingMethod;
 import com.liferay.commerce.product.model.CPInstance;
 import com.liferay.commerce.product.model.CommerceChannel;
 import com.liferay.commerce.product.test.util.CPTestUtil;
+import com.liferay.commerce.service.CommerceOrderItemLocalService;
 import com.liferay.commerce.service.CommerceOrderLocalService;
 import com.liferay.commerce.service.CommerceShipmentItemLocalService;
 import com.liferay.commerce.service.CommerceShipmentLocalService;
@@ -25,8 +26,10 @@ import com.liferay.commerce.shipping.engine.fixed.model.CommerceShippingFixedOpt
 import com.liferay.commerce.test.util.CommerceInventoryTestUtil;
 import com.liferay.commerce.test.util.CommerceTestUtil;
 import com.liferay.commerce.util.comparator.CommerceShipmentCreateDateComparator;
+import com.liferay.petra.lang.SafeCloseable;
 import com.liferay.petra.string.StringPool;
 import com.liferay.portal.kernel.dao.orm.QueryUtil;
+import com.liferay.portal.kernel.lazy.referencing.LazyReferencingThreadLocal;
 import com.liferay.portal.kernel.model.Group;
 import com.liferay.portal.kernel.model.User;
 import com.liferay.portal.kernel.service.ServiceContext;
@@ -35,6 +38,7 @@ import com.liferay.portal.kernel.test.util.GroupTestUtil;
 import com.liferay.portal.kernel.test.util.RandomTestUtil;
 import com.liferay.portal.kernel.test.util.ServiceContextTestUtil;
 import com.liferay.portal.kernel.test.util.UserTestUtil;
+import com.liferay.portal.kernel.util.BigDecimalUtil;
 import com.liferay.portal.test.rule.Inject;
 import com.liferay.portal.test.rule.LiferayIntegrationTestRule;
 import com.liferay.portal.test.rule.PermissionCheckerMethodTestRule;
@@ -76,6 +80,29 @@ public class CommerceShipmentLocalServiceTest {
 			_group.getGroupId(), _commerceCurrency.getCode());
 
 		_user = UserTestUtil.addUser();
+	}
+
+	@Test
+	public void testAddCommerceShipment() throws Exception {
+		CommerceOrder commerceOrder = _addCommerceOrder();
+
+		ServiceContext serviceContext =
+			ServiceContextTestUtil.getServiceContext(
+				commerceOrder.getGroupId());
+
+		serviceContext.setAttribute(
+			"status", CommerceShipmentConstants.SHIPMENT_STATUS_DELIVERED);
+
+		_testAddCommerceShipmentWithLazyReferencingDisabled(
+			commerceOrder, serviceContext);
+
+		List<CommerceOrderItem> commerceOrderItems =
+			commerceOrder.getCommerceOrderItems();
+
+		CommerceOrderItem commerceOrderItem = commerceOrderItems.get(0);
+
+		_testAddCommerceShipmentWithLazyReferencingEnabled(
+			commerceOrder, commerceOrderItem, serviceContext);
 	}
 
 	@Test
@@ -209,6 +236,66 @@ public class CommerceShipmentLocalServiceTest {
 		return commerceShipment;
 	}
 
+	private void _testAddCommerceShipmentWithLazyReferencingDisabled(
+			CommerceOrder commerceOrder, ServiceContext serviceContext)
+		throws Exception {
+
+		CommerceShipment commerceShipment =
+			_commerceShipmentLocalService.addCommerceShipment(
+				commerceOrder.getCommerceOrderId(), serviceContext);
+
+		Assert.assertEquals(
+			CommerceShipmentConstants.SHIPMENT_STATUS_PROCESSING,
+			commerceShipment.getStatus());
+	}
+
+	private void _testAddCommerceShipmentWithLazyReferencingEnabled(
+			CommerceOrder commerceOrder, CommerceOrderItem commerceOrderItem,
+			ServiceContext serviceContext)
+		throws Exception {
+
+		try (SafeCloseable safeCloseable =
+				LazyReferencingThreadLocal.setEnabledWithSafeCloseable(true)) {
+
+			CommerceShipment commerceShipment =
+				_commerceShipmentLocalService.addCommerceShipment(
+					commerceOrder.getCommerceOrderId(), serviceContext);
+
+			Assert.assertEquals(
+				CommerceShipmentConstants.SHIPMENT_STATUS_DELIVERED,
+				commerceShipment.getStatus());
+
+			_commerceShipmentItemLocalService.addCommerceShipmentItem(
+				null, commerceShipment.getCommerceShipmentId(),
+				commerceOrderItem.getCommerceOrderItemId(),
+				_commerceInventoryWarehouse.getCommerceInventoryWarehouseId(),
+				BigDecimal.ONE, null, true, serviceContext);
+
+			CommerceOrderItem importedCommerceOrderItem =
+				_commerceOrderItemLocalService.getCommerceOrderItem(
+					commerceOrderItem.getCommerceOrderItemId());
+
+			Assert.assertTrue(
+				BigDecimalUtil.eq(
+					commerceOrderItem.getShippedQuantity(),
+					importedCommerceOrderItem.getShippedQuantity()));
+
+			commerceShipment =
+				_commerceShipmentLocalService.updateCommerceShipment(
+					commerceShipment.getCommerceShipmentId(),
+					commerceShipment.getCommerceShippingMethodId(),
+					commerceShipment.getCarrier(), 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+					commerceShipment.getTrackingNumber(),
+					commerceShipment.getTrackingURL(),
+					CommerceShipmentConstants.SHIPMENT_STATUS_PROCESSING,
+					serviceContext);
+
+			Assert.assertEquals(
+				CommerceShipmentConstants.SHIPMENT_STATUS_PROCESSING,
+				commerceShipment.getStatus());
+		}
+	}
+
 	private void _testGetCommerceShipments(CommerceOrder commerceOrder)
 		throws Exception {
 
@@ -307,6 +394,9 @@ public class CommerceShipmentLocalServiceTest {
 	private CommerceChannel _commerceChannel;
 	private CommerceCurrency _commerceCurrency;
 	private CommerceInventoryWarehouse _commerceInventoryWarehouse;
+
+	@Inject
+	private CommerceOrderItemLocalService _commerceOrderItemLocalService;
 
 	@Inject
 	private CommerceOrderLocalService _commerceOrderLocalService;

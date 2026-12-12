@@ -27,9 +27,11 @@ import com.liferay.headless.commerce.admin.payment.client.http.HttpInvoker;
 import com.liferay.headless.commerce.admin.payment.client.pagination.Page;
 import com.liferay.headless.commerce.admin.payment.client.pagination.Pagination;
 import com.liferay.headless.commerce.admin.payment.client.resource.v1_0.PaymentResource;
+import com.liferay.petra.lang.SafeCloseable;
 import com.liferay.petra.string.StringPool;
 import com.liferay.portal.kernel.json.JSONFactoryUtil;
 import com.liferay.portal.kernel.json.JSONObject;
+import com.liferay.portal.kernel.lazy.referencing.LazyReferencingThreadLocal;
 import com.liferay.portal.kernel.model.SystemEvent;
 import com.liferay.portal.kernel.model.SystemEventConstants;
 import com.liferay.portal.kernel.model.User;
@@ -197,6 +199,7 @@ public class PaymentResourceTest extends BasePaymentResourceTestCase {
 		_testPostPaymentWithCommercePaymentIntegration();
 		_testPostPaymentWithCommercePaymentMethod();
 		_testPostPaymentWithCreator();
+		_testPostPaymentWithLazyReferencing();
 	}
 
 	@Override
@@ -758,6 +761,42 @@ public class PaymentResourceTest extends BasePaymentResourceTestCase {
 			creator.getExternalReferenceCode());
 	}
 
+	private void _testPostPaymentWithLazyReferencing() throws Exception {
+		com.liferay.headless.commerce.admin.payment.dto.v1_0.Payment payment =
+			com.liferay.headless.commerce.admin.payment.dto.v1_0.Payment.toDTO(
+				String.valueOf(randomPayment()));
+
+		Date dateCreated = new Date(
+			(System.currentTimeMillis() - Time.YEAR) / Time.SECOND *
+				Time.SECOND);
+
+		payment.setDateCreated(dateCreated);
+
+		payment.setPaymentStatus(
+			CommercePaymentEntryConstants.STATUS_COMPLETED);
+
+		com.liferay.headless.commerce.admin.payment.resource.v1_0.
+			PaymentResource paymentResource = _paymentResourceFactory.create(
+			).user(
+				UserTestUtil.getAdminUser(testCompany.getCompanyId())
+			).build();
+
+		try (SafeCloseable safeCloseable =
+				LazyReferencingThreadLocal.setEnabledWithSafeCloseable(true)) {
+
+			payment = paymentResource.postPayment(payment);
+		}
+
+		CommercePaymentEntry commercePaymentEntry =
+			_commercePaymentEntryLocalService.getCommercePaymentEntry(
+				payment.getId());
+
+		Assert.assertEquals(dateCreated, commercePaymentEntry.getCreateDate());
+		Assert.assertEquals(
+			CommercePaymentEntryConstants.STATUS_COMPLETED,
+			commercePaymentEntry.getPaymentStatus());
+	}
+
 	@Inject
 	private ClassNameLocalService _classNameLocalService;
 
@@ -775,6 +814,11 @@ public class PaymentResourceTest extends BasePaymentResourceTestCase {
 
 	@Inject
 	private CommercePaymentEntryLocalService _commercePaymentEntryLocalService;
+
+	@Inject
+	private
+		com.liferay.headless.commerce.admin.payment.resource.v1_0.
+			PaymentResource.Factory _paymentResourceFactory;
 
 	private ServiceContext _serviceContext;
 

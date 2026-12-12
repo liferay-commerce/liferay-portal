@@ -20,6 +20,7 @@ import com.liferay.commerce.service.CommerceOrderItemService;
 import com.liferay.exportimport.kernel.lar.ExportImportThreadLocal;
 import com.liferay.headless.commerce.admin.order.dto.v1_0.OrderItem;
 import com.liferay.petra.string.StringPool;
+import com.liferay.portal.kernel.lazy.referencing.LazyReferencingThreadLocal;
 import com.liferay.portal.kernel.security.permission.PermissionThreadLocal;
 import com.liferay.portal.kernel.security.permission.resource.ModelResourcePermission;
 import com.liferay.portal.kernel.security.permission.resource.PortletResourcePermission;
@@ -47,7 +48,61 @@ public class OrderItemUtil {
 			CommerceContext commerceContext, ServiceContext serviceContext)
 		throws Exception {
 
+		boolean portletImportInProcess =
+			ExportImportThreadLocal.isPortletImportInProcess();
+
 		ExportImportThreadLocal.setPortletImportInProcess(true);
+
+		try {
+			return _addCommerceOrderItem(
+				cpInstanceService, commerceAddressService,
+				commerceOrderItemService, commerceOrderModelResourcePermission,
+				orderItem, commerceOrder, commerceContext, serviceContext);
+		}
+		finally {
+			ExportImportThreadLocal.setPortletImportInProcess(
+				portletImportInProcess);
+		}
+	}
+
+	public static CommerceOrderItem addOrUpdateCommerceOrderItem(
+			CPInstanceService cpInstanceService,
+			CPInstanceUnitOfMeasureService cpInstanceUnitOfMeasureService,
+			CommerceAddressService commerceAddressService,
+			CommerceOrderItemService commerceOrderItemService,
+			ModelResourcePermission<CommerceOrder>
+				commerceOrderModelResourcePermission,
+			OrderItem orderItem, CommerceOrder commerceOrder,
+			CommerceContext commerceContext, ServiceContext serviceContext)
+		throws Exception {
+
+		boolean portletImportInProcess =
+			ExportImportThreadLocal.isPortletImportInProcess();
+
+		ExportImportThreadLocal.setPortletImportInProcess(true);
+
+		try {
+			return _addOrUpdateCommerceOrderItem(
+				cpInstanceService, cpInstanceUnitOfMeasureService,
+				commerceAddressService, commerceOrderItemService,
+				commerceOrderModelResourcePermission, orderItem, commerceOrder,
+				commerceContext, serviceContext);
+		}
+		finally {
+			ExportImportThreadLocal.setPortletImportInProcess(
+				portletImportInProcess);
+		}
+	}
+
+	private static CommerceOrderItem _addCommerceOrderItem(
+			CPInstanceService cpInstanceService,
+			CommerceAddressService commerceAddressService,
+			CommerceOrderItemService commerceOrderItemService,
+			ModelResourcePermission<CommerceOrder>
+				commerceOrderModelResourcePermission,
+			OrderItem orderItem, CommerceOrder commerceOrder,
+			CommerceContext commerceContext, ServiceContext serviceContext)
+		throws Exception {
 
 		CPInstance cpInstance = null;
 
@@ -229,7 +284,7 @@ public class OrderItemUtil {
 		return commerceOrderItem;
 	}
 
-	public static CommerceOrderItem addOrUpdateCommerceOrderItem(
+	private static CommerceOrderItem _addOrUpdateCommerceOrderItem(
 			CPInstanceService cpInstanceService,
 			CPInstanceUnitOfMeasureService cpInstanceUnitOfMeasureService,
 			CommerceAddressService commerceAddressService,
@@ -239,8 +294,6 @@ public class OrderItemUtil {
 			OrderItem orderItem, CommerceOrder commerceOrder,
 			CommerceContext commerceContext, ServiceContext serviceContext)
 		throws Exception {
-
-		ExportImportThreadLocal.setPortletImportInProcess(true);
 
 		CPInstance cpInstance = null;
 
@@ -303,7 +356,7 @@ public class OrderItemUtil {
 			}
 		}
 
-		if (commerceOrder.isOpen()) {
+		if (commerceOrder.isOpen() && !LazyReferencingThreadLocal.isEnabled()) {
 			commerceOrderItem =
 				commerceOrderItemService.addOrUpdateCommerceOrderItem(
 					commerceOrder.getCommerceOrderId(),
