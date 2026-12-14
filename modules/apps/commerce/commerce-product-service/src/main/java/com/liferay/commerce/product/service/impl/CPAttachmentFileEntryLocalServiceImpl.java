@@ -413,19 +413,7 @@ public class CPAttachmentFileEntryLocalServiceImpl
 
 		cpAttachmentFileEntryPersistence.remove(cpAttachmentFileEntry);
 
-		FileEntry fileEntry = cpAttachmentFileEntry.fetchFileEntry();
-
-		int count = cpAttachmentFileEntryPersistence.countByFileEntryId(
-			cpAttachmentFileEntry.getFileEntryId());
-
-		if ((fileEntry != null) &&
-			(fileEntry.getGroupId() == cpAttachmentFileEntry.getGroupId()) &&
-			(fileEntry.getUserId() == cpAttachmentFileEntry.getUserId()) &&
-			(count == 0)) {
-
-			_dlAppLocalService.deleteFileEntry(
-				cpAttachmentFileEntry.getFileEntryId());
-		}
+		_deleteFileEntry(cpAttachmentFileEntry, cpDefinitionClassNameId);
 
 		_expandoRowLocalService.deleteRows(
 			cpAttachmentFileEntry.getCPAttachmentFileEntryId());
@@ -968,6 +956,41 @@ public class CPAttachmentFileEntryLocalServiceImpl
 					new HashMap<String, Serializable>());
 			}
 		}
+	}
+
+	private void _deleteFileEntry(
+			CPAttachmentFileEntry cpAttachmentFileEntry,
+			long cpDefinitionClassNameId)
+		throws PortalException {
+
+		if (cpAttachmentFileEntry.getClassNameId() != cpDefinitionClassNameId) {
+			return;
+		}
+
+		FileEntry fileEntry = cpAttachmentFileEntry.fetchFileEntry();
+
+		if (fileEntry == null) {
+			return;
+		}
+
+		CPDefinition cpDefinition = _cpDefinitionPersistence.fetchByPrimaryKey(
+			cpAttachmentFileEntry.getClassPK());
+
+		if ((cpDefinition == null) ||
+			(fileEntry.getGroupId() != cpDefinition.getGroupId())) {
+
+			return;
+		}
+
+		int count = cpAttachmentFileEntryPersistence.countByG_C_F(
+			cpDefinition.getGroupId(), cpDefinitionClassNameId,
+			fileEntry.getFileEntryId());
+
+		if (count > 0) {
+			return;
+		}
+
+		_dlAppLocalService.deleteFileEntry(fileEntry.getFileEntryId());
 	}
 
 	private long _getFileEntryId(
