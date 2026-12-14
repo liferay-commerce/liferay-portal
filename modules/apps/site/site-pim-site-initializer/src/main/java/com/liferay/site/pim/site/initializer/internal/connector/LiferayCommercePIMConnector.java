@@ -115,6 +115,11 @@ public class LiferayCommercePIMConnector extends BasePIMConnector {
 	}
 
 	@Override
+	public List<String> getPIMConnectorConfigurationSecretObjectFieldNames() {
+		return Collections.singletonList("clientSecret");
+	}
+
+	@Override
 	public boolean isActive(long companyId) {
 		return true;
 	}

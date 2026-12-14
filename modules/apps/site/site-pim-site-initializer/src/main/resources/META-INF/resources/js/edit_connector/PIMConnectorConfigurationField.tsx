@@ -18,6 +18,7 @@ export interface IPIMConnectorConfigurationField {
 	name: string;
 	options?: {label: string; value: string}[] | null;
 	required: boolean;
+	secret?: boolean;
 }
 
 export type PIMConnectorConfigurationValue =
@@ -148,7 +149,11 @@ export default function PIMConnectorConfigurationField({
 				id={id}
 				onChange={(event) => onChange(event.target.value)}
 				required={field.required}
-				type={INPUT_TYPES[field.businessType] ?? 'text'}
+				type={
+					field.secret
+						? 'password'
+						: INPUT_TYPES[field.businessType] ?? 'text'
+				}
 				value={String(value ?? '')}
 			/>
 		</ClayForm.Group>

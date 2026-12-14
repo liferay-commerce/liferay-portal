@@ -7,7 +7,7 @@ package com.liferay.site.pim.site.initializer.internal.fragment.renderer;
 
 import com.liferay.list.type.service.ListTypeEntryLocalService;
 import com.liferay.object.service.ObjectDefinitionLocalService;
-import com.liferay.object.service.ObjectEntryLocalService;
+import com.liferay.object.service.ObjectEntryService;
 import com.liferay.object.service.ObjectFieldLocalService;
 import com.liferay.portal.kernel.language.Language;
 import com.liferay.portal.kernel.theme.ThemeDisplay;
@@ -28,7 +28,7 @@ public class EditPIMConnectorJSPSectionFragmentRenderer
 	public EditPIMConnectorJSPSectionFragmentRenderer(
 		Language language, ListTypeEntryLocalService listTypeEntryLocalService,
 		ObjectDefinitionLocalService objectDefinitionLocalService,
-		ObjectEntryLocalService objectEntryLocalService,
+		ObjectEntryService objectEntryService,
 		ObjectFieldLocalService objectFieldLocalService,
 		PIMConnectorRegistry pimConnectorRegistry,
 		ServletContext servletContext) {
@@ -37,7 +37,7 @@ public class EditPIMConnectorJSPSectionFragmentRenderer
 
 		_listTypeEntryLocalService = listTypeEntryLocalService;
 		_objectDefinitionLocalService = objectDefinitionLocalService;
-		_objectEntryLocalService = objectEntryLocalService;
+		_objectEntryService = objectEntryService;
 		_objectFieldLocalService = objectFieldLocalService;
 		_pimConnectorRegistry = pimConnectorRegistry;
 	}
@@ -62,14 +62,14 @@ public class EditPIMConnectorJSPSectionFragmentRenderer
 					PIMObjectDefinitionConstants.
 						EXTERNAL_REFERENCE_CODE_CONNECTOR,
 					themeDisplay.getCompanyId()),
-			_objectEntryLocalService, _objectFieldLocalService,
+			_objectEntryService, _objectFieldLocalService,
 			_pimConnectorRegistry.getPIMConnectors(
 				themeDisplay.getCompanyId()));
 	}
 
 	private final ListTypeEntryLocalService _listTypeEntryLocalService;
 	private final ObjectDefinitionLocalService _objectDefinitionLocalService;
-	private final ObjectEntryLocalService _objectEntryLocalService;
+	private final ObjectEntryService _objectEntryService;
 	private final ObjectFieldLocalService _objectFieldLocalService;
 	private final PIMConnectorRegistry _pimConnectorRegistry;
 

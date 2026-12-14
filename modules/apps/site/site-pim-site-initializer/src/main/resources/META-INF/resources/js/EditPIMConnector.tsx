@@ -122,10 +122,7 @@ export default function EditPIMConnector({
 		for (const field of pimConnectorConfiguration.fields) {
 			const value = configurationValues[field.name];
 
-			if (
-				field.businessType === 'Encrypted' &&
-				value === TEMP_OBFUSCATION_VALUE
-			) {
+			if (field.secret && value === TEMP_OBFUSCATION_VALUE) {
 				continue;
 			}
 

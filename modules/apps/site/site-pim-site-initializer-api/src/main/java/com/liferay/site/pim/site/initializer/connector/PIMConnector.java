@@ -30,6 +30,8 @@ public interface PIMConnector {
 	public String
 		getPIMConnectorConfigurationObjectDefinitionExternalReferenceCode();
 
+	public List<String> getPIMConnectorConfigurationSecretObjectFieldNames();
+
 	public boolean isActive(long companyId);
 
 }

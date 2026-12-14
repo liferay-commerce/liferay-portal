@@ -13,6 +13,7 @@ import com.liferay.object.service.ObjectDefinitionLocalService;
 import com.liferay.object.service.ObjectDefinitionService;
 import com.liferay.object.service.ObjectEntryFolderLocalService;
 import com.liferay.object.service.ObjectEntryLocalService;
+import com.liferay.object.service.ObjectEntryService;
 import com.liferay.object.service.ObjectFieldLocalService;
 import com.liferay.petra.lang.SafeCloseable;
 import com.liferay.portal.instance.lifecycle.InitialRequestPortalInstanceLifecycleListener;
@@ -91,7 +92,7 @@ public class PIMInitialRequestPortalInstanceLifecycleListener
 				FragmentRenderer.class,
 				new EditPIMConnectorJSPSectionFragmentRenderer(
 					_language, _listTypeEntryLocalService,
-					_objectDefinitionLocalService, _objectEntryLocalService,
+					_objectDefinitionLocalService, _objectEntryService,
 					_objectFieldLocalService, _pimConnectorRegistry,
 					_servletContext),
 				null));
@@ -203,6 +204,9 @@ public class PIMInitialRequestPortalInstanceLifecycleListener
 
 	@Reference
 	private ObjectEntryLocalService _objectEntryLocalService;
+
+	@Reference
+	private ObjectEntryService _objectEntryService;
 
 	@Reference
 	private ObjectFieldLocalService _objectFieldLocalService;

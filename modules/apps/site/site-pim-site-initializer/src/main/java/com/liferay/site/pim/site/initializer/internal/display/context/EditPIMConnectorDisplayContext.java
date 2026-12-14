@@ -10,7 +10,7 @@ import com.liferay.object.constants.ObjectFieldConstants;
 import com.liferay.object.model.ObjectDefinition;
 import com.liferay.object.model.ObjectEntry;
 import com.liferay.object.model.ObjectField;
-import com.liferay.object.service.ObjectEntryLocalService;
+import com.liferay.object.service.ObjectEntryService;
 import com.liferay.object.service.ObjectFieldLocalService;
 import com.liferay.petra.string.StringPool;
 import com.liferay.portal.kernel.json.JSONArray;
@@ -18,6 +18,9 @@ import com.liferay.portal.kernel.json.JSONFactoryUtil;
 import com.liferay.portal.kernel.json.JSONObject;
 import com.liferay.portal.kernel.json.JSONUtil;
 import com.liferay.portal.kernel.language.LanguageUtil;
+import com.liferay.portal.kernel.log.Log;
+import com.liferay.portal.kernel.log.LogFactoryUtil;
+import com.liferay.portal.kernel.security.auth.PrincipalException;
 import com.liferay.portal.kernel.theme.ThemeDisplay;
 import com.liferay.portal.kernel.util.GetterUtil;
 import com.liferay.portal.kernel.util.HashMapBuilder;
@@ -52,14 +55,14 @@ public class EditPIMConnectorDisplayContext {
 		HttpServletRequest httpServletRequest,
 		ListTypeEntryLocalService listTypeEntryLocalService,
 		ObjectDefinition objectDefinition,
-		ObjectEntryLocalService objectEntryLocalService,
+		ObjectEntryService objectEntryService,
 		ObjectFieldLocalService objectFieldLocalService,
 		List<PIMConnector> pimConnectors) {
 
 		_httpServletRequest = httpServletRequest;
 		_listTypeEntryLocalService = listTypeEntryLocalService;
 		_objectDefinition = objectDefinition;
-		_objectEntryLocalService = objectEntryLocalService;
+		_objectEntryService = objectEntryService;
 		_objectFieldLocalService = objectFieldLocalService;
 		_pimConnectors = pimConnectors;
 
@@ -69,8 +72,7 @@ public class EditPIMConnectorDisplayContext {
 	}
 
 	public Map<String, Object> getReactData() throws Exception {
-		ObjectEntry objectEntry = _objectEntryLocalService.fetchObjectEntry(
-			_objectEntryId);
+		ObjectEntry objectEntry = _fetchObjectEntry();
 
 		return HashMapBuilder.<String, Object>put(
 			"apiURL", _getAPIURL()
@@ -107,6 +109,34 @@ public class EditPIMConnectorDisplayContext {
 		).put(
 			"title", _getTitle(objectEntry)
 		).build();
+	}
+
+	private ObjectEntry _fetchObjectEntry() throws Exception {
+		if (_objectDefinition == null) {
+			return null;
+		}
+
+		ObjectEntry objectEntry = null;
+
+		try {
+			objectEntry = _objectEntryService.fetchObjectEntry(_objectEntryId);
+		}
+		catch (PrincipalException principalException) {
+			if (_log.isDebugEnabled()) {
+				_log.debug(principalException);
+			}
+
+			return null;
+		}
+
+		if ((objectEntry == null) ||
+			(objectEntry.getObjectDefinitionId() !=
+				_objectDefinition.getObjectDefinitionId())) {
+
+			return null;
+		}
+
+		return objectEntry;
 	}
 
 	private String _getAPIURL() {
@@ -170,6 +200,8 @@ public class EditPIMConnectorDisplayContext {
 					"options", _getOptionsJSONArray(objectField)
 				).put(
 					"required", objectField.isRequired()
+				).put(
+					"secret", _isSecretObjectField(objectField, pimConnector)
 				))
 		).put(
 			"title",
@@ -178,15 +210,13 @@ public class EditPIMConnectorDisplayContext {
 	}
 
 	private Object _getPIMConnectorConfigurationValue(
-		ObjectField objectField, Object value) {
+		ObjectField objectField, PIMConnector pimConnector, Object value) {
 
 		if (value == null) {
 			return null;
 		}
 
-		if (objectField.compareBusinessType(
-				ObjectFieldConstants.BUSINESS_TYPE_ENCRYPTED)) {
-
+		if (_isSecretObjectField(objectField, pimConnector)) {
 			if (Validator.isNull(String.valueOf(value))) {
 				return StringPool.BLANK;
 			}
@@ -272,7 +302,8 @@ public class EditPIMConnectorDisplayContext {
 			valuesJSONObject.put(
 				objectField.getName(),
 				_getPIMConnectorConfigurationValue(
-					objectField, values.get(objectField.getName())));
+					objectField, pimConnector,
+					values.get(objectField.getName())));
 		}
 
 		return jsonObject.put("values", valuesJSONObject);
@@ -311,11 +342,29 @@ public class EditPIMConnectorDisplayContext {
 		return LanguageUtil.get(_httpServletRequest, "edit-connector");
 	}
 
+	private boolean _isSecretObjectField(
+		ObjectField objectField, PIMConnector pimConnector) {
+
+		if (objectField.compareBusinessType(
+				ObjectFieldConstants.BUSINESS_TYPE_ENCRYPTED)) {
+
+			return true;
+		}
+
+		List<String> secretObjectFieldNames =
+			pimConnector.getPIMConnectorConfigurationSecretObjectFieldNames();
+
+		return secretObjectFieldNames.contains(objectField.getName());
+	}
+
+	private static final Log _log = LogFactoryUtil.getLog(
+		EditPIMConnectorDisplayContext.class);
+
 	private final HttpServletRequest _httpServletRequest;
 	private final ListTypeEntryLocalService _listTypeEntryLocalService;
 	private final ObjectDefinition _objectDefinition;
 	private final long _objectEntryId;
-	private final ObjectEntryLocalService _objectEntryLocalService;
+	private final ObjectEntryService _objectEntryService;
 	private final ObjectFieldLocalService _objectFieldLocalService;
 	private final List<PIMConnector> _pimConnectors;
 	private final ThemeDisplay _themeDisplay;
