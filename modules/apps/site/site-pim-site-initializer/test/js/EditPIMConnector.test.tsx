@@ -48,10 +48,11 @@ const PROPS = {
 				apiURL: '/o/pim/connector-configuration-liferay-commerce',
 				fields: [
 					{
-						businessType: 'Encrypted',
+						businessType: 'Text',
 						label: 'Client Secret',
 						name: 'clientSecret',
 						required: true,
+						secret: true,
 					},
 					{
 						businessType: 'Text',

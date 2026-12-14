@@ -724,6 +724,13 @@ public class BasePIMConnectorTest {
 		}
 
 		@Override
+		public List<String>
+			getPIMConnectorConfigurationSecretObjectFieldNames() {
+
+			return Collections.emptyList();
+		}
+
+		@Override
 		public boolean isActive(long companyId) {
 			return true;
 		}

@@ -188,4 +188,24 @@ describe('PIMConnectorConfigurationField', () => {
 
 		expect(screen.getAllByText('required')).toHaveLength(1);
 	});
+
+	it('renders a secret field as a password input', () => {
+		render(
+			<PIMConnectorConfigurationField
+				field={{
+					businessType: 'Text',
+					label: 'Client Secret',
+					name: 'clientSecret',
+					required: true,
+					secret: true,
+				}}
+				onChange={jest.fn()}
+			/>
+		);
+
+		expect(screen.getByLabelText(/Client Secret/)).toHaveAttribute(
+			'type',
+			'password'
+		);
+	});
 });

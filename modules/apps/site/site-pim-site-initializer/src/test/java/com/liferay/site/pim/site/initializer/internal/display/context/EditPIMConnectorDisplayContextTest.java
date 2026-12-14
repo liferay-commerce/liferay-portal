@@ -11,13 +11,14 @@ import com.liferay.object.model.ObjectDefinition;
 import com.liferay.object.model.ObjectEntry;
 import com.liferay.object.model.ObjectField;
 import com.liferay.object.service.ObjectDefinitionLocalServiceUtil;
-import com.liferay.object.service.ObjectEntryLocalService;
 import com.liferay.object.service.ObjectEntryLocalServiceUtil;
+import com.liferay.object.service.ObjectEntryService;
 import com.liferay.object.service.ObjectFieldLocalService;
 import com.liferay.portal.kernel.json.JSONArray;
 import com.liferay.portal.kernel.json.JSONObject;
 import com.liferay.portal.kernel.language.Language;
 import com.liferay.portal.kernel.language.LanguageUtil;
+import com.liferay.portal.kernel.security.auth.PrincipalException;
 import com.liferay.portal.kernel.test.util.RandomTestUtil;
 import com.liferay.portal.kernel.theme.ThemeDisplay;
 import com.liferay.portal.kernel.util.HashMapBuilder;
@@ -185,15 +186,14 @@ public class EditPIMConnectorDisplayContextTest {
 			"/pim/connectors"
 		);
 
-		ObjectEntryLocalService objectEntryLocalService = Mockito.mock(
-			ObjectEntryLocalService.class);
+		ObjectEntryService objectEntryService = Mockito.mock(
+			ObjectEntryService.class);
 
 		EditPIMConnectorDisplayContext editPIMConnectorDisplayContext =
 			new EditPIMConnectorDisplayContext(
 				httpServletRequest,
 				Mockito.mock(ListTypeEntryLocalService.class), objectDefinition,
-				objectEntryLocalService,
-				Mockito.mock(ObjectFieldLocalService.class),
+				objectEntryService, Mockito.mock(ObjectFieldLocalService.class),
 				ListUtil.fromArray(
 					_mockPIMConnector("liferay-commerce", "Liferay Commerce")));
 
@@ -236,7 +236,7 @@ public class EditPIMConnectorDisplayContextTest {
 		);
 
 		Mockito.when(
-			objectEntryLocalService.fetchObjectEntry(1)
+			objectEntryService.fetchObjectEntry(1)
 		).thenReturn(
 			objectEntry
 		);
@@ -249,7 +249,7 @@ public class EditPIMConnectorDisplayContextTest {
 
 		editPIMConnectorDisplayContext = new EditPIMConnectorDisplayContext(
 			httpServletRequest, Mockito.mock(ListTypeEntryLocalService.class),
-			objectDefinition, objectEntryLocalService,
+			objectDefinition, objectEntryService,
 			Mockito.mock(ObjectFieldLocalService.class),
 			ListUtil.fromArray(
 				_mockPIMConnector("liferay-commerce", "Liferay Commerce")));
@@ -270,6 +270,30 @@ public class EditPIMConnectorDisplayContextTest {
 		Assert.assertEquals(
 			"Liferay Commerce Connector",
 			pimConnectorJSONObject.getString("name"));
+
+		Mockito.when(
+			objectEntry.getObjectDefinitionId()
+		).thenReturn(
+			RandomTestUtil.randomLong()
+		);
+
+		reactData = editPIMConnectorDisplayContext.getReactData();
+
+		Assert.assertNull(reactData.get("configuration"));
+		Assert.assertNull(reactData.get("pimConnector"));
+		Assert.assertEquals("New Connector", reactData.get("title"));
+
+		Mockito.when(
+			objectEntryService.fetchObjectEntry(1)
+		).thenThrow(
+			new PrincipalException()
+		);
+
+		reactData = editPIMConnectorDisplayContext.getReactData();
+
+		Assert.assertNull(reactData.get("configuration"));
+		Assert.assertNull(reactData.get("pimConnector"));
+		Assert.assertEquals("New Connector", reactData.get("title"));
 	}
 
 	private void _testGetReactDataWithConfiguration() throws Exception {
@@ -310,8 +334,8 @@ public class EditPIMConnectorDisplayContextTest {
 			"1"
 		);
 
-		ObjectEntryLocalService objectEntryLocalService = Mockito.mock(
-			ObjectEntryLocalService.class);
+		ObjectEntryService objectEntryService = Mockito.mock(
+			ObjectEntryService.class);
 
 		ObjectEntry objectEntry = Mockito.mock(ObjectEntry.class);
 
@@ -340,7 +364,7 @@ public class EditPIMConnectorDisplayContextTest {
 		);
 
 		Mockito.when(
-			objectEntryLocalService.fetchObjectEntry(1)
+			objectEntryService.fetchObjectEntry(1)
 		).thenReturn(
 			objectEntry
 		);
@@ -392,6 +416,8 @@ public class EditPIMConnectorDisplayContextTest {
 			).put(
 				"id", RandomTestUtil.randomLong()
 			).put(
+				"token", RandomTestUtil.randomString()
+			).put(
 				"url", "https://commerce.minium.com"
 			).build()
 		);
@@ -404,6 +430,12 @@ public class EditPIMConnectorDisplayContextTest {
 				getPIMConnectorConfigurationObjectDefinitionExternalReferenceCode()
 		).thenReturn(
 			_PIM_CONNECTOR_CONFIGURATION_OBJECT_DEFINITION_EXTERNAL_REFERENCE_CODE
+		);
+
+		Mockito.when(
+			pimConnector.getPIMConnectorConfigurationSecretObjectFieldNames()
+		).thenReturn(
+			ListUtil.fromArray("clientSecret")
 		);
 
 		try (MockedStatic<ObjectDefinitionLocalServiceUtil>
@@ -439,11 +471,14 @@ public class EditPIMConnectorDisplayContextTest {
 					ObjectFieldConstants.BUSINESS_TYPE_DATE_TIME,
 					RandomTestUtil.randomString(), false, "dateTime", false),
 				_mockObjectField(
-					ObjectFieldConstants.BUSINESS_TYPE_ENCRYPTED,
-					"Client Secret", false, "clientSecret", true),
+					ObjectFieldConstants.BUSINESS_TYPE_TEXT, "Client Secret",
+					false, "clientSecret", true),
 				_mockObjectField(
 					ObjectFieldConstants.BUSINESS_TYPE_LONG_INTEGER,
 					RandomTestUtil.randomString(), true, "id", false),
+				_mockObjectField(
+					ObjectFieldConstants.BUSINESS_TYPE_ENCRYPTED,
+					RandomTestUtil.randomString(), false, "token", false),
 				_mockObjectField(
 					ObjectFieldConstants.BUSINESS_TYPE_TEXT,
 					RandomTestUtil.randomString(), false, "url", true));
@@ -462,9 +497,8 @@ public class EditPIMConnectorDisplayContextTest {
 				new EditPIMConnectorDisplayContext(
 					httpServletRequest,
 					Mockito.mock(ListTypeEntryLocalService.class),
-					Mockito.mock(ObjectDefinition.class),
-					objectEntryLocalService, objectFieldLocalService,
-					ListUtil.fromArray(pimConnector));
+					Mockito.mock(ObjectDefinition.class), objectEntryService,
+					objectFieldLocalService, ListUtil.fromArray(pimConnector));
 
 			Map<String, Object> reactData =
 				editPIMConnectorDisplayContext.getReactData();
@@ -497,20 +531,27 @@ public class EditPIMConnectorDisplayContextTest {
 			JSONObject fieldJSONObject = fieldsJSONArray.getJSONObject(2);
 
 			Assert.assertEquals(
-				ObjectFieldConstants.BUSINESS_TYPE_ENCRYPTED,
+				ObjectFieldConstants.BUSINESS_TYPE_TEXT,
 				fieldJSONObject.getString("businessType"));
 			Assert.assertEquals(
 				"Client Secret", fieldJSONObject.getString("label"));
 			Assert.assertEquals(
 				"clientSecret", fieldJSONObject.getString("name"));
 			Assert.assertTrue(fieldJSONObject.getBoolean("required"));
+			Assert.assertTrue(fieldJSONObject.getBoolean("secret"));
 
 			fieldJSONObject = fieldsJSONArray.getJSONObject(3);
 
+			Assert.assertEquals("token", fieldJSONObject.getString("name"));
+			Assert.assertTrue(fieldJSONObject.getBoolean("secret"));
+
+			fieldJSONObject = fieldsJSONArray.getJSONObject(4);
+
 			Assert.assertEquals("url", fieldJSONObject.getString("name"));
+			Assert.assertFalse(fieldJSONObject.getBoolean("secret"));
 
 			Assert.assertEquals(
-				fieldsJSONArray.toString(), 4, fieldsJSONArray.length());
+				fieldsJSONArray.toString(), 5, fieldsJSONArray.length());
 
 			JSONObject configurationValuesJSONObject =
 				(JSONObject)reactData.get("configuration");
@@ -531,6 +572,9 @@ public class EditPIMConnectorDisplayContextTest {
 			Assert.assertEquals(
 				"2026-11-02T13:45", valuesJSONObject.getString("dateTime"));
 			Assert.assertFalse(valuesJSONObject.has("id"));
+			Assert.assertEquals(
+				Portal.TEMP_OBFUSCATION_VALUE,
+				valuesJSONObject.getString("token"));
 			Assert.assertEquals(
 				"https://commerce.minium.com",
 				valuesJSONObject.getString("url"));
