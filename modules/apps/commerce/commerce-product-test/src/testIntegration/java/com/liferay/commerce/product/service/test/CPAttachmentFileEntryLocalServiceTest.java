@@ -6,6 +6,10 @@
 package com.liferay.commerce.product.service.test;
 
 import com.liferay.arquillian.extension.junit.bridge.junit.Arquillian;
+import com.liferay.asset.kernel.model.AssetCategory;
+import com.liferay.asset.kernel.model.AssetVocabulary;
+import com.liferay.asset.kernel.service.AssetCategoryLocalService;
+import com.liferay.asset.kernel.service.AssetVocabularyLocalService;
 import com.liferay.commerce.product.constants.CPAttachmentFileEntryConstants;
 import com.liferay.commerce.product.exception.DuplicateCPAttachmentFileEntryException;
 import com.liferay.commerce.product.exception.NoSuchCPAttachmentFileEntryException;
@@ -23,12 +27,15 @@ import com.liferay.petra.lang.SafeCloseable;
 import com.liferay.portal.kernel.dao.orm.QueryUtil;
 import com.liferay.portal.kernel.lazy.referencing.LazyReferencingThreadLocal;
 import com.liferay.portal.kernel.model.Company;
+import com.liferay.portal.kernel.model.Group;
 import com.liferay.portal.kernel.model.User;
 import com.liferay.portal.kernel.repository.model.FileEntry;
 import com.liferay.portal.kernel.service.ClassNameLocalService;
 import com.liferay.portal.kernel.service.ServiceContext;
+import com.liferay.portal.kernel.test.TestInfo;
 import com.liferay.portal.kernel.test.rule.AggregateTestRule;
 import com.liferay.portal.kernel.test.util.CompanyTestUtil;
+import com.liferay.portal.kernel.test.util.GroupTestUtil;
 import com.liferay.portal.kernel.test.util.RandomTestUtil;
 import com.liferay.portal.kernel.test.util.ServiceContextTestUtil;
 import com.liferay.portal.kernel.test.util.UserTestUtil;
@@ -96,6 +103,73 @@ public class CPAttachmentFileEntryLocalServiceTest {
 		}
 
 		_cpOptionLocalService.deleteCPOptions(_company.getCompanyId());
+	}
+
+	@Test
+	@TestInfo("LPD-119906")
+	public void testDeleteCPAttachmentFileEntry() throws Exception {
+		frutillaRule.scenario(
+			"Delete a product attachment"
+		).given(
+			"Attachments of a product and of a category"
+		).when(
+			"The attachments are deleted"
+		).then(
+			"The file of an attachment is deleted only when it belongs to " +
+				"the group of the product"
+		);
+
+		CPDefinition cpDefinition = CPTestUtil.addCPDefinition(
+			_commerceCatalog.getGroupId(), "simple", true, false);
+
+		long cpDefinitionClassNameId = _classNameLocalService.getClassNameId(
+			CPDefinition.class);
+
+		Group group = GroupTestUtil.addGroup(
+			_company.getCompanyId(), _user.getUserId(), 0);
+
+		FileEntry fileEntry1 = _addFileEntry(group.getGroupId());
+
+		_cpAttachmentFileEntryLocalService.deleteCPAttachmentFileEntry(
+			_addCPAttachmentFileEntry(
+				cpDefinitionClassNameId, cpDefinition.getCPDefinitionId(),
+				fileEntry1.getFileEntryId(), group.getGroupId()));
+
+		Assert.assertNotNull(
+			_dlAppLocalService.fetchFileEntry(fileEntry1.getFileEntryId()));
+
+		AssetVocabulary assetVocabulary =
+			_assetVocabularyLocalService.addVocabulary(
+				_user.getUserId(), _company.getGroupId(),
+				RandomTestUtil.randomString(),
+				RandomTestUtil.randomLocaleStringMap(), null, null,
+				_serviceContext);
+
+		AssetCategory assetCategory = _assetCategoryLocalService.addCategory(
+			_user.getUserId(), _company.getGroupId(),
+			RandomTestUtil.randomString(), assetVocabulary.getVocabularyId(),
+			_serviceContext);
+
+		FileEntry fileEntry2 = _addFileEntry(_company.getGroupId());
+
+		_cpAttachmentFileEntryLocalService.deleteCPAttachmentFileEntry(
+			_addCPAttachmentFileEntry(
+				_classNameLocalService.getClassNameId(AssetCategory.class),
+				assetCategory.getCategoryId(), fileEntry2.getFileEntryId(),
+				_company.getGroupId()));
+
+		Assert.assertNotNull(
+			_dlAppLocalService.fetchFileEntry(fileEntry2.getFileEntryId()));
+
+		FileEntry fileEntry3 = _addFileEntry(cpDefinition.getGroupId());
+
+		_cpAttachmentFileEntryLocalService.deleteCPAttachmentFileEntry(
+			_addCPAttachmentFileEntry(
+				cpDefinitionClassNameId, cpDefinition.getCPDefinitionId(),
+				fileEntry3.getFileEntryId(), cpDefinition.getGroupId()));
+
+		Assert.assertNull(
+			_dlAppLocalService.fetchFileEntry(fileEntry3.getFileEntryId()));
 	}
 
 	@Test
@@ -214,8 +288,12 @@ public class CPAttachmentFileEntryLocalServiceTest {
 		CPDefinition cpDefinition2 = CPTestUtil.addCPDefinition(
 			_company.getGroupId(), "simple", true, false);
 
+		FileEntry fileEntry = _addFileEntry(_company.getGroupId());
+
 		CPAttachmentFileEntry cpAttachmentFileEntry = _addCPAttachmentFileEntry(
-			cpDefinition1);
+			_classNameLocalService.getClassNameId(CPDefinition.class),
+			cpDefinition1.getCPDefinitionId(), fileEntry.getFileEntryId(),
+			_company.getGroupId());
 
 		Calendar displayDateCalendar = Calendar.getInstance();
 
@@ -250,14 +328,8 @@ public class CPAttachmentFileEntryLocalServiceTest {
 	public final FrutillaRule frutillaRule = new FrutillaRule();
 
 	private CPAttachmentFileEntry _addCPAttachmentFileEntry(
-			CPDefinition cpDefinition)
+			long classNameId, long classPK, long fileEntryId, long groupId)
 		throws Exception {
-
-		FileEntry fileEntry = _dlAppLocalService.addFileEntry(
-			RandomTestUtil.randomString(), _user.getUserId(),
-			_company.getGroupId(), DLFolderConstants.DEFAULT_PARENT_FOLDER_ID,
-			RandomTestUtil.randomString(), RandomTestUtil.randomString(), null,
-			null, null, RandomTestUtil.nextDate(), _serviceContext);
 
 		Calendar displayDateCalendar = Calendar.getInstance();
 
@@ -268,11 +340,9 @@ public class CPAttachmentFileEntryLocalServiceTest {
 		expirationDateCalendar.setTime(RandomTestUtil.nextDate());
 
 		return _cpAttachmentFileEntryLocalService.addCPAttachmentFileEntry(
-			RandomTestUtil.randomString(), _user.getUserId(),
-			_company.getGroupId(),
-			_classNameLocalService.getClassNameId(CPDefinition.class),
-			cpDefinition.getCPDefinitionId(), fileEntry.getFileEntryId(), false,
-			null, displayDateCalendar.get(Calendar.MONTH),
+			RandomTestUtil.randomString(), _user.getUserId(), groupId,
+			classNameId, classPK, fileEntryId, false, null,
+			displayDateCalendar.get(Calendar.MONTH),
 			displayDateCalendar.get(Calendar.DAY_OF_MONTH),
 			displayDateCalendar.get(Calendar.YEAR),
 			displayDateCalendar.get(Calendar.HOUR),
@@ -287,8 +357,22 @@ public class CPAttachmentFileEntryLocalServiceTest {
 			CPAttachmentFileEntryConstants.TYPE_OTHER, _serviceContext);
 	}
 
+	private FileEntry _addFileEntry(long groupId) throws Exception {
+		return _dlAppLocalService.addFileEntry(
+			RandomTestUtil.randomString(), _user.getUserId(), groupId,
+			DLFolderConstants.DEFAULT_PARENT_FOLDER_ID,
+			RandomTestUtil.randomString(), RandomTestUtil.randomString(), null,
+			null, null, RandomTestUtil.nextDate(), _serviceContext);
+	}
+
 	private static Company _company;
 	private static User _user;
+
+	@Inject
+	private AssetCategoryLocalService _assetCategoryLocalService;
+
+	@Inject
+	private AssetVocabularyLocalService _assetVocabularyLocalService;
 
 	@Inject
 	private ClassNameLocalService _classNameLocalService;
