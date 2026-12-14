@@ -351,10 +351,11 @@ public class EditPIMConnectorDisplayContext {
 			return true;
 		}
 
-		List<String> secretObjectFieldNames =
+		List<String> pimConnectorConfigurationSecretObjectFieldNames =
 			pimConnector.getPIMConnectorConfigurationSecretObjectFieldNames();
 
-		return secretObjectFieldNames.contains(objectField.getName());
+		return pimConnectorConfigurationSecretObjectFieldNames.contains(
+			objectField.getName());
 	}
 
 	private static final Log _log = LogFactoryUtil.getLog(
