@@ -77,7 +77,6 @@ import com.liferay.portal.kernel.util.Constants;
 import com.liferay.portal.kernel.util.ContentTypes;
 import com.liferay.portal.kernel.util.GetterUtil;
 import com.liferay.portal.kernel.util.HashMapBuilder;
-import com.liferay.portal.kernel.util.ListUtil;
 import com.liferay.portal.kernel.util.LocaleUtil;
 import com.liferay.portal.kernel.util.MimeTypesUtil;
 import com.liferay.portal.kernel.util.OrderByComparator;
@@ -414,21 +413,7 @@ public class CPAttachmentFileEntryLocalServiceImpl
 
 		cpAttachmentFileEntryPersistence.remove(cpAttachmentFileEntry);
 
-		FileEntry fileEntry = cpAttachmentFileEntry.fetchFileEntry();
-
-		if ((fileEntry != null) &&
-			(fileEntry.getGroupId() == cpAttachmentFileEntry.getGroupId())) {
-
-			List<CPAttachmentFileEntry> cpAttachmentFileEntries =
-				cpAttachmentFileEntryPersistence.findByG_C_F(
-					cpAttachmentFileEntry.getGroupId(), cpDefinitionClassNameId,
-					cpAttachmentFileEntry.getFileEntryId());
-
-			if (ListUtil.isEmpty(cpAttachmentFileEntries)) {
-				_dlAppLocalService.deleteFileEntry(
-					cpAttachmentFileEntry.getFileEntryId());
-			}
-		}
+		_deleteFileEntry(cpAttachmentFileEntry, cpDefinitionClassNameId);
 
 		_expandoRowLocalService.deleteRows(
 			cpAttachmentFileEntry.getCPAttachmentFileEntryId());
@@ -971,6 +956,41 @@ public class CPAttachmentFileEntryLocalServiceImpl
 					new HashMap<String, Serializable>());
 			}
 		}
+	}
+
+	private void _deleteFileEntry(
+			CPAttachmentFileEntry cpAttachmentFileEntry,
+			long cpDefinitionClassNameId)
+		throws PortalException {
+
+		if (cpAttachmentFileEntry.getClassNameId() != cpDefinitionClassNameId) {
+			return;
+		}
+
+		FileEntry fileEntry = cpAttachmentFileEntry.fetchFileEntry();
+
+		if (fileEntry == null) {
+			return;
+		}
+
+		CPDefinition cpDefinition = _cpDefinitionPersistence.fetchByPrimaryKey(
+			cpAttachmentFileEntry.getClassPK());
+
+		if ((cpDefinition == null) ||
+			(fileEntry.getGroupId() != cpDefinition.getGroupId())) {
+
+			return;
+		}
+
+		int count = cpAttachmentFileEntryPersistence.countByG_C_F(
+			cpDefinition.getGroupId(), cpDefinitionClassNameId,
+			fileEntry.getFileEntryId());
+
+		if (count > 0) {
+			return;
+		}
+
+		_dlAppLocalService.deleteFileEntry(fileEntry.getFileEntryId());
 	}
 
 	private long _getFileEntryId(
