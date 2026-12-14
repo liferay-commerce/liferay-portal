@@ -7,9 +7,11 @@ package com.liferay.commerce.currency.service.impl;
 
 import com.liferay.commerce.currency.constants.CommerceCurrencyActionKeys;
 import com.liferay.commerce.currency.constants.CommerceCurrencyConstants;
+import com.liferay.commerce.currency.exception.NoSuchCurrencyException;
 import com.liferay.commerce.currency.model.CommerceCurrency;
 import com.liferay.commerce.currency.service.base.CommerceCurrencyServiceBaseImpl;
 import com.liferay.commerce.currency.util.comparator.CommerceCurrencyPriorityComparator;
+import com.liferay.petra.string.StringBundler;
 import com.liferay.portal.aop.AopService;
 import com.liferay.portal.kernel.exception.PortalException;
 import com.liferay.portal.kernel.search.BaseModelSearchResult;
@@ -21,6 +23,7 @@ import com.liferay.portal.kernel.util.OrderByComparator;
 
 import java.math.BigDecimal;
 
+import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
@@ -66,9 +69,7 @@ public class CommerceCurrencyServiceImpl
 	public void deleteCommerceCurrency(long commerceCurrencyId)
 		throws PortalException {
 
-		_portletResourcePermission.check(
-			getPermissionChecker(), null,
-			CommerceCurrencyActionKeys.MANAGE_COMMERCE_CURRENCIES);
+		_checkPermission(commerceCurrencyId);
 
 		commerceCurrencyLocalService.deleteCommerceCurrency(commerceCurrencyId);
 	}
@@ -78,9 +79,15 @@ public class CommerceCurrencyServiceImpl
 			String externalReferenceCode, long companyId)
 		throws PortalException {
 
+		PermissionChecker permissionChecker = getPermissionChecker();
+
 		_portletResourcePermission.check(
-			getPermissionChecker(), null,
+			permissionChecker, null,
 			CommerceCurrencyActionKeys.MANAGE_COMMERCE_CURRENCIES);
+
+		if (companyId != permissionChecker.getCompanyId()) {
+			return null;
+		}
 
 		return commerceCurrencyPersistence.fetchByERC_C(
 			externalReferenceCode, companyId);
@@ -90,9 +97,15 @@ public class CommerceCurrencyServiceImpl
 	public CommerceCurrency fetchPrimaryCommerceCurrency(long companyId)
 		throws PortalException {
 
+		PermissionChecker permissionChecker = getPermissionChecker();
+
 		_portletResourcePermission.check(
-			getPermissionChecker(), null,
+			permissionChecker, null,
 			CommerceCurrencyActionKeys.MANAGE_COMMERCE_CURRENCIES);
+
+		if (companyId != permissionChecker.getCompanyId()) {
+			return null;
+		}
 
 		return commerceCurrencyPersistence.fetchByC_P_A_First(
 			companyId, true, true,
@@ -105,9 +118,15 @@ public class CommerceCurrencyServiceImpl
 			OrderByComparator<CommerceCurrency> orderByComparator)
 		throws PortalException {
 
+		PermissionChecker permissionChecker = getPermissionChecker();
+
 		_portletResourcePermission.check(
-			getPermissionChecker(), null,
+			permissionChecker, null,
 			CommerceCurrencyActionKeys.MANAGE_COMMERCE_CURRENCIES);
+
+		if (companyId != permissionChecker.getCompanyId()) {
+			return Collections.emptyList();
+		}
 
 		return commerceCurrencyPersistence.findByC_A(
 			companyId, active, start, end, orderByComparator);
@@ -119,9 +138,15 @@ public class CommerceCurrencyServiceImpl
 			OrderByComparator<CommerceCurrency> orderByComparator)
 		throws PortalException {
 
+		PermissionChecker permissionChecker = getPermissionChecker();
+
 		_portletResourcePermission.check(
-			getPermissionChecker(), null,
+			permissionChecker, null,
 			CommerceCurrencyActionKeys.MANAGE_COMMERCE_CURRENCIES);
+
+		if (companyId != permissionChecker.getCompanyId()) {
+			return Collections.emptyList();
+		}
 
 		return commerceCurrencyPersistence.findByCompanyId(
 			companyId, start, end, orderByComparator);
@@ -131,9 +156,15 @@ public class CommerceCurrencyServiceImpl
 	public int getCommerceCurrenciesCount(long companyId)
 		throws PortalException {
 
+		PermissionChecker permissionChecker = getPermissionChecker();
+
 		_portletResourcePermission.check(
-			getPermissionChecker(), null,
+			permissionChecker, null,
 			CommerceCurrencyActionKeys.MANAGE_COMMERCE_CURRENCIES);
+
+		if (companyId != permissionChecker.getCompanyId()) {
+			return 0;
+		}
 
 		return commerceCurrencyPersistence.countByCompanyId(companyId);
 	}
@@ -142,9 +173,15 @@ public class CommerceCurrencyServiceImpl
 	public int getCommerceCurrenciesCount(long companyId, boolean active)
 		throws PortalException {
 
+		PermissionChecker permissionChecker = getPermissionChecker();
+
 		_portletResourcePermission.check(
-			getPermissionChecker(), null,
+			permissionChecker, null,
 			CommerceCurrencyActionKeys.MANAGE_COMMERCE_CURRENCIES);
+
+		if (companyId != permissionChecker.getCompanyId()) {
+			return 0;
+		}
 
 		return commerceCurrencyPersistence.countByC_A(companyId, active);
 	}
@@ -153,9 +190,7 @@ public class CommerceCurrencyServiceImpl
 	public CommerceCurrency getCommerceCurrency(long commerceCurrencyId)
 		throws PortalException {
 
-		_portletResourcePermission.check(
-			getPermissionChecker(), null,
-			CommerceCurrencyActionKeys.MANAGE_COMMERCE_CURRENCIES);
+		_checkPermission(commerceCurrencyId);
 
 		return commerceCurrencyPersistence.findByPrimaryKey(commerceCurrencyId);
 	}
@@ -164,9 +199,18 @@ public class CommerceCurrencyServiceImpl
 	public CommerceCurrency getCommerceCurrency(long companyId, String code)
 		throws PortalException {
 
+		PermissionChecker permissionChecker = getPermissionChecker();
+
 		_portletResourcePermission.check(
-			getPermissionChecker(), null,
+			permissionChecker, null,
 			CommerceCurrencyActionKeys.MANAGE_COMMERCE_CURRENCIES);
+
+		if (companyId != permissionChecker.getCompanyId()) {
+			throw new NoSuchCurrencyException(
+				StringBundler.concat(
+					"No CommerceCurrency exists with the key {companyId=",
+					companyId, ", code=", code, "}"));
+		}
 
 		return commerceCurrencyPersistence.findByC_C(companyId, code);
 	}
@@ -202,6 +246,13 @@ public class CommerceCurrencyServiceImpl
 			LinkedHashMap<String, Object> params, int start, int end, Sort sort)
 		throws PortalException {
 
+		PermissionChecker permissionChecker = getPermissionChecker();
+
+		if (companyId != permissionChecker.getCompanyId()) {
+			return new BaseModelSearchResult<>(
+				Collections.<CommerceCurrency>emptyList(), 0);
+		}
+
 		return commerceCurrencyLocalService.searchCommerceCurrencies(
 			companyId, keywords, params, start, end, sort);
 	}
@@ -210,9 +261,7 @@ public class CommerceCurrencyServiceImpl
 	public CommerceCurrency setActive(long commerceCurrencyId, boolean active)
 		throws PortalException {
 
-		_portletResourcePermission.check(
-			getPermissionChecker(), null,
-			CommerceCurrencyActionKeys.MANAGE_COMMERCE_CURRENCIES);
+		_checkPermission(commerceCurrencyId);
 
 		return commerceCurrencyLocalService.setActive(
 			commerceCurrencyId, active);
@@ -222,9 +271,7 @@ public class CommerceCurrencyServiceImpl
 	public CommerceCurrency setPrimary(long commerceCurrencyId, boolean primary)
 		throws PortalException {
 
-		_portletResourcePermission.check(
-			getPermissionChecker(), null,
-			CommerceCurrencyActionKeys.MANAGE_COMMERCE_CURRENCIES);
+		_checkPermission(commerceCurrencyId);
 
 		return commerceCurrencyLocalService.setPrimary(
 			commerceCurrencyId, primary);
@@ -239,9 +286,7 @@ public class CommerceCurrencyServiceImpl
 			double priority, boolean active, ServiceContext serviceContext)
 		throws PortalException {
 
-		_portletResourcePermission.check(
-			getPermissionChecker(), null,
-			CommerceCurrencyActionKeys.MANAGE_COMMERCE_CURRENCIES);
+		_checkPermission(commerceCurrencyId);
 
 		return commerceCurrencyLocalService.updateCommerceCurrency(
 			externalReferenceCode, commerceCurrencyId, nameMap, symbol, rate,
@@ -254,9 +299,7 @@ public class CommerceCurrencyServiceImpl
 			long commerceCurrencyId, String exchangeRateProviderKey)
 		throws PortalException {
 
-		_portletResourcePermission.check(
-			getPermissionChecker(), null,
-			CommerceCurrencyActionKeys.MANAGE_COMMERCE_CURRENCIES);
+		_checkPermission(commerceCurrencyId);
 
 		commerceCurrencyLocalService.updateExchangeRate(
 			commerceCurrencyId, exchangeRateProviderKey);
@@ -269,6 +312,27 @@ public class CommerceCurrencyServiceImpl
 			CommerceCurrencyActionKeys.MANAGE_COMMERCE_CURRENCIES);
 
 		commerceCurrencyLocalService.updateExchangeRates();
+	}
+
+	private void _checkPermission(long commerceCurrencyId)
+		throws PortalException {
+
+		PermissionChecker permissionChecker = getPermissionChecker();
+
+		_portletResourcePermission.check(
+			permissionChecker, null,
+			CommerceCurrencyActionKeys.MANAGE_COMMERCE_CURRENCIES);
+
+		CommerceCurrency commerceCurrency =
+			commerceCurrencyPersistence.findByPrimaryKey(commerceCurrencyId);
+
+		if (commerceCurrency.getCompanyId() !=
+				permissionChecker.getCompanyId()) {
+
+			throw new NoSuchCurrencyException(
+				"No CommerceCurrency exists with the primary key " +
+					commerceCurrencyId);
+		}
 	}
 
 	@Reference(
