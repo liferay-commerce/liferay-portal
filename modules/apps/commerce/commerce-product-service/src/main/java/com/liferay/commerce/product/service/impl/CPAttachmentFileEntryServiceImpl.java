@@ -5,6 +5,7 @@
 
 package com.liferay.commerce.product.service.impl;
 
+import com.liferay.asset.kernel.exception.NoSuchCategoryException;
 import com.liferay.asset.kernel.model.AssetCategory;
 import com.liferay.asset.kernel.service.AssetCategoryLocalService;
 import com.liferay.commerce.product.constants.CPActionKeys;
@@ -18,8 +19,10 @@ import com.liferay.commerce.product.service.CommerceCatalogLocalService;
 import com.liferay.commerce.product.service.base.CPAttachmentFileEntryServiceBaseImpl;
 import com.liferay.commerce.product.service.persistence.CPDefinitionPersistence;
 import com.liferay.document.library.kernel.model.DLFileEntry;
+import com.liferay.document.library.kernel.service.DLAppService;
 import com.liferay.document.library.kernel.service.DLFileEntryLocalService;
 import com.liferay.petra.function.transform.TransformUtil;
+import com.liferay.petra.string.StringBundler;
 import com.liferay.portal.aop.AopService;
 import com.liferay.portal.kernel.exception.PortalException;
 import com.liferay.portal.kernel.security.auth.PrincipalException;
@@ -71,6 +74,10 @@ public class CPAttachmentFileEntryServiceImpl
 		_checkGroupId(groupId, classNameId, classPK);
 		_checkFileEntryPermission(fileEntryId);
 
+		_checkGroupId(classNameId, classPK, groupId);
+
+		_checkFileEntryPermission(cdnEnabled, 0, fileEntryId);
+
 		return cpAttachmentFileEntryLocalService.addCPAttachmentFileEntry(
 			null, getUserId(), groupId, classNameId, classPK, fileEntryId,
 			cdnEnabled, cdnURL, displayDateMonth, displayDateDay,
@@ -110,10 +117,17 @@ public class CPAttachmentFileEntryServiceImpl
 		if (cpAttachmentFileEntry == null) {
 			_checkCPAttachmentFileEntryPermissions(
 				serviceContext.getScopeGroupId(), classNameId, classPK, type);
-			_checkGroupId(groupId, classNameId, classPK);
+
+			_checkGroupId(classNameId, classPK, groupId);
+
+			_checkFileEntryPermission(cdnEnabled, 0, fileEntryId);
 		}
 		else {
 			_checkCPAttachmentFileEntryPermissions(cpAttachmentFileEntry);
+
+			_checkFileEntryPermission(
+				cdnEnabled, cpAttachmentFileEntry.getFileEntryId(),
+				fileEntryId);
 		}
 
 		_checkFileEntryPermission(fileEntryId);
@@ -370,8 +384,14 @@ public class CPAttachmentFileEntryServiceImpl
 			double priority, int type, ServiceContext serviceContext)
 		throws PortalException {
 
-		_checkCPAttachmentFileEntryPermissions(cpAttachmentFileEntryId);
-		_checkFileEntryPermission(fileEntryId);
+		CPAttachmentFileEntry cpAttachmentFileEntry =
+			cpAttachmentFileEntryPersistence.findByPrimaryKey(
+				cpAttachmentFileEntryId);
+
+		_checkCPAttachmentFileEntryPermissions(cpAttachmentFileEntry);
+
+		_checkFileEntryPermission(
+			cdnEnabled, cpAttachmentFileEntry.getFileEntryId(), fileEntryId);
 
 		return cpAttachmentFileEntryLocalService.updateCPAttachmentFileEntry(
 			getUserId(), cpAttachmentFileEntryId, fileEntryId, cdnEnabled,
@@ -411,8 +431,17 @@ public class CPAttachmentFileEntryServiceImpl
 		_portletResourcePermission.check(
 			getPermissionChecker(), scopeGroupId, actionKey);
 
-		_checkCPAttachmentFileEntryPermissions(
-			classNameId, classPK, ActionKeys.UPDATE);
+		if (classNameId == _portal.getClassNameId(CPDefinition.class)) {
+			_checkCommerceCatalog(classPK, ActionKeys.UPDATE);
+		}
+		else if (classNameId == _portal.getClassNameId(AssetCategory.class)) {
+			AssetCategoryPermission.check(
+				getPermissionChecker(), classPK, ActionKeys.UPDATE);
+		}
+		else {
+			throw new PrincipalException(
+				"Class name ID " + classNameId + " is not supported");
+		}
 	}
 
 	private void _checkCPAttachmentFileEntryPermissions(
@@ -449,43 +478,43 @@ public class CPAttachmentFileEntryServiceImpl
 			getPermissionChecker(), commerceCatalog, actionId);
 	}
 
-	private void _checkFileEntryPermission(long fileEntryId)
+	private void _checkFileEntryPermission(
+			boolean cdnEnabled, long existingFileEntryId, long fileEntryId)
 		throws PortalException {
 
-		if (fileEntryId > 0) {
-			_dlFileEntryModelResourcePermission.check(
-				getPermissionChecker(), fileEntryId, ActionKeys.VIEW);
+		if (cdnEnabled || (fileEntryId <= 0) ||
+			(fileEntryId == existingFileEntryId)) {
+
+			return;
 		}
+
+		_dlAppService.getFileEntry(fileEntryId);
 	}
 
-	private void _checkGroupId(long groupId, long classNameId, long classPK)
+	private void _checkGroupId(long classNameId, long classPK, long groupId)
 		throws PortalException {
 
 		if (classNameId == _portal.getClassNameId(CPDefinition.class)) {
 			CPDefinition cpDefinition =
-				_cpDefinitionPersistence.fetchByPrimaryKey(classPK);
-
-			if (cpDefinition == null) {
-				throw new NoSuchCPDefinitionException();
-			}
+				_cpDefinitionPersistence.findByPrimaryKey(classPK);
 
 			if (cpDefinition.getGroupId() != groupId) {
-				throw new PrincipalException();
+				throw new NoSuchCPDefinitionException(
+					StringBundler.concat(
+						"No commerce product definition exists with the ",
+						"primary key ", classPK, " and group ID ", groupId));
 			}
 		}
-		else if (classNameId == _portal.getClassNameId(AssetCategory.class)) {
+		else {
 			AssetCategory assetCategory =
 				_assetCategoryLocalService.getAssetCategory(classPK);
 
 			if (assetCategory.getGroupId() != groupId) {
-				throw new PrincipalException();
+				throw new NoSuchCategoryException(
+					StringBundler.concat(
+						"No asset category exists with the primary key ",
+						classPK, " and group ID ", groupId));
 			}
-
-			AssetCategoryPermission.check(
-				getPermissionChecker(), classPK, ActionKeys.UPDATE);
-		}
-		else {
-			throw new PrincipalException();
 		}
 	}
 
@@ -511,6 +540,9 @@ public class CPAttachmentFileEntryServiceImpl
 
 	@Reference
 	private CPDefinitionPersistence _cpDefinitionPersistence;
+
+	@Reference
+	private DLAppService _dlAppService;
 
 	@Reference
 	private DLFileEntryLocalService _dlFileEntryLocalService;
