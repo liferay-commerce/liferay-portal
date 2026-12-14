@@ -24,6 +24,7 @@ import com.liferay.portal.kernel.service.ClassNameLocalService;
 import com.liferay.portal.kernel.service.CountryLocalService;
 import com.liferay.portal.kernel.util.OrderByComparatorFactoryUtil;
 
+import java.util.Collections;
 import java.util.List;
 
 import org.osgi.service.component.annotations.Component;
@@ -53,6 +54,10 @@ public class CommerceCountryManagerImpl
 	@Override
 	public List<Country> getBillingCountries(
 		long companyId, boolean active, boolean billingAllowed) {
+
+		if (companyId != CompanyThreadLocal.getCompanyId()) {
+			return Collections.emptyList();
+		}
 
 		return _countryLocalService.dslQuery(
 			DSLQueryFactoryUtil.selectDistinct(
@@ -94,6 +99,10 @@ public class CommerceCountryManagerImpl
 	public List<Country> getShippingCountries(
 		long companyId, boolean active, boolean shippingAllowed) {
 
+		if (companyId != CompanyThreadLocal.getCompanyId()) {
+			return Collections.emptyList();
+		}
+
 		return _countryLocalService.dslQuery(
 			DSLQueryFactoryUtil.selectDistinct(
 				CountryTable.INSTANCE
@@ -132,6 +141,10 @@ public class CommerceCountryManagerImpl
 
 	@Override
 	public List<Country> getWarehouseCountries(long companyId, boolean all) {
+		if (companyId != CompanyThreadLocal.getCompanyId()) {
+			return Collections.emptyList();
+		}
+
 		return _countryLocalService.dslQuery(
 			DSLQueryFactoryUtil.selectDistinct(
 				CountryTable.INSTANCE
@@ -141,7 +154,11 @@ public class CommerceCountryManagerImpl
 				CommerceInventoryWarehouseTable.INSTANCE,
 				CountryTable.INSTANCE.a2.eq(
 					CommerceInventoryWarehouseTable.INSTANCE.
-						countryTwoLettersISOCode)
+						countryTwoLettersISOCode
+				).and(
+					CountryTable.INSTANCE.companyId.eq(
+						CommerceInventoryWarehouseTable.INSTANCE.companyId)
+				)
 			).where(
 				() -> CommerceInventoryWarehouseTable.INSTANCE.companyId.eq(
 					companyId
