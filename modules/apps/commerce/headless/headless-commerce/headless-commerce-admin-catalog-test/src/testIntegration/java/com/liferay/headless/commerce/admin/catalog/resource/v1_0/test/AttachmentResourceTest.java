@@ -19,6 +19,7 @@ import com.liferay.commerce.product.model.CommerceCatalog;
 import com.liferay.commerce.product.service.CPAttachmentFileEntryLocalService;
 import com.liferay.commerce.product.test.util.CPDefinitionTestUtil;
 import com.liferay.commerce.product.test.util.CPTestUtil;
+import com.liferay.document.library.kernel.model.DLFileEntry;
 import com.liferay.document.library.kernel.model.DLFolderConstants;
 import com.liferay.document.library.kernel.service.DLAppLocalService;
 import com.liferay.headless.commerce.admin.catalog.client.dto.v1_0.Attachment;
@@ -115,6 +116,14 @@ public class AttachmentResourceTest extends BaseAttachmentResourceTestCase {
 		_serviceContext = ServiceContextTestUtil.getServiceContext(
 			testCompany.getCompanyId(), testGroup.getGroupId(),
 			_user.getUserId());
+	}
+
+	@Override
+	@Test
+	public void testGetAttachmentByExternalReferenceCode() throws Exception {
+		super.testGetAttachmentByExternalReferenceCode();
+
+		_testGetAttachmentByExternalReferenceCodeWithFileEntryViewPermission();
 	}
 
 	@Override
@@ -671,6 +680,57 @@ public class AttachmentResourceTest extends BaseAttachmentResourceTestCase {
 				"osgi.jaxrs.name",
 				"Liferay.Headless.Commerce.Admin.Catalog.Test"
 			).build());
+	}
+
+	private void _testGetAttachmentByExternalReferenceCodeWithFileEntryViewPermission()
+		throws Exception {
+
+		ServiceContext serviceContext =
+			ServiceContextTestUtil.getServiceContext(testGroup.getGroupId());
+
+		serviceContext.setAddGroupPermissions(false);
+		serviceContext.setAddGuestPermissions(false);
+
+		byte[] bytes = RandomTestUtil.randomBytes();
+
+		FileEntry fileEntry = _dlAppLocalService.addFileEntry(
+			null, TestPropsValues.getUserId(), testGroup.getGroupId(),
+			DLFolderConstants.DEFAULT_PARENT_FOLDER_ID,
+			RandomTestUtil.randomString(), ContentTypes.TEXT_PLAIN,
+			RandomTestUtil.randomString(), StringPool.BLANK, StringPool.BLANK,
+			StringPool.BLANK, bytes, null, null, null, serviceContext);
+
+		Attachment randomAttachment = randomAttachment();
+
+		randomAttachment.setFileEntryId(fileEntry.getFileEntryId());
+
+		Attachment postAttachment = attachmentResource.postProductIdAttachment(
+			_cProduct.getCProductId(), randomAttachment);
+
+		Role role = RoleTestUtil.addRole(RoleConstants.TYPE_REGULAR);
+
+		RoleTestUtil.addResourcePermission(
+			role, CommerceCatalog.class.getName(),
+			ResourceConstants.SCOPE_COMPANY,
+			String.valueOf(testCompany.getCompanyId()), ActionKeys.VIEW);
+
+		AttachmentResource attachmentResource = _getAttachmentResource(role);
+
+		Attachment getAttachment =
+			attachmentResource.getAttachmentByExternalReferenceCode(
+				postAttachment.getExternalReferenceCode());
+
+		Assert.assertNull(getAttachment.getAttachment());
+
+		RoleTestUtil.addResourcePermission(
+			role, DLFileEntry.class.getName(), ResourceConstants.SCOPE_COMPANY,
+			String.valueOf(testCompany.getCompanyId()), ActionKeys.VIEW);
+
+		getAttachment = attachmentResource.getAttachmentByExternalReferenceCode(
+			postAttachment.getExternalReferenceCode());
+
+		Assert.assertEquals(
+			Base64.encode(bytes), getAttachment.getAttachment());
 	}
 
 	private void _testGetProductByExternalReferenceCodeAttachmentsPageWithBinaries()
