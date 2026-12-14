@@ -27,6 +27,9 @@ import com.liferay.portal.kernel.json.JSONObject;
 import com.liferay.portal.kernel.model.Company;
 import com.liferay.portal.kernel.model.Group;
 import com.liferay.portal.kernel.repository.model.FileEntry;
+import com.liferay.portal.kernel.security.permission.ActionKeys;
+import com.liferay.portal.kernel.security.permission.PermissionThreadLocal;
+import com.liferay.portal.kernel.security.permission.resource.ModelResourcePermission;
 import com.liferay.portal.kernel.service.CompanyLocalService;
 import com.liferay.portal.kernel.service.GroupLocalService;
 import com.liferay.portal.kernel.util.Portal;
@@ -74,7 +77,17 @@ public class AttachmentDTOConverter
 		return new Attachment() {
 			{
 				setAttachment(
-					() -> FileEntryUtil.getBase64EncodedContent(fileEntry));
+					() -> {
+						if ((fileEntry == null) ||
+							!_fileEntryModelResourcePermission.contains(
+								PermissionThreadLocal.getPermissionChecker(),
+								fileEntry, ActionKeys.VIEW)) {
+
+							return null;
+						}
+
+						return FileEntryUtil.getBase64EncodedContent(fileEntry);
+					});
 				setCdnEnabled(cpAttachmentFileEntry::isCDNEnabled);
 				setCdnURL(cpAttachmentFileEntry::getCDNURL);
 				setCustomFields(
@@ -223,6 +236,12 @@ public class AttachmentDTOConverter
 
 	@Reference
 	private DLFileEntryTypeLocalService _dlFileEntryTypeLocalService;
+
+	@Reference(
+		target = "(model.class.name=com.liferay.portal.kernel.repository.model.FileEntry)"
+	)
+	private ModelResourcePermission<FileEntry>
+		_fileEntryModelResourcePermission;
 
 	@Reference
 	private GroupLocalService _groupLocalService;
