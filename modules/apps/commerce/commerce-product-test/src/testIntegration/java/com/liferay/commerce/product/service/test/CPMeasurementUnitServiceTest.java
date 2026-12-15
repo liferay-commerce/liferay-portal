@@ -9,20 +9,24 @@ import com.liferay.arquillian.extension.junit.bridge.junit.Arquillian;
 import com.liferay.commerce.product.constants.CPActionKeys;
 import com.liferay.commerce.product.constants.CPConstants;
 import com.liferay.commerce.product.model.CPMeasurementUnit;
+import com.liferay.commerce.product.service.CPMeasurementUnitLocalService;
 import com.liferay.commerce.product.service.CPMeasurementUnitService;
 import com.liferay.petra.string.StringBundler;
 import com.liferay.portal.kernel.dao.orm.QueryUtil;
+import com.liferay.portal.kernel.model.Company;
 import com.liferay.portal.kernel.model.ResourceConstants;
 import com.liferay.portal.kernel.model.Role;
 import com.liferay.portal.kernel.model.User;
 import com.liferay.portal.kernel.model.role.RoleConstants;
 import com.liferay.portal.kernel.security.permission.ActionKeys;
 import com.liferay.portal.kernel.security.permission.PermissionCheckerFactoryUtil;
+import com.liferay.portal.kernel.service.CompanyLocalService;
 import com.liferay.portal.kernel.service.ResourcePermissionLocalService;
 import com.liferay.portal.kernel.service.RoleLocalService;
 import com.liferay.portal.kernel.service.ServiceContext;
 import com.liferay.portal.kernel.test.context.ContextUserReplace;
 import com.liferay.portal.kernel.test.rule.AggregateTestRule;
+import com.liferay.portal.kernel.test.util.CompanyTestUtil;
 import com.liferay.portal.kernel.test.util.RandomTestUtil;
 import com.liferay.portal.kernel.test.util.RoleTestUtil;
 import com.liferay.portal.kernel.test.util.ServiceContextTestUtil;
@@ -32,8 +36,12 @@ import com.liferay.portal.test.rule.Inject;
 import com.liferay.portal.test.rule.LiferayIntegrationTestRule;
 import com.liferay.portal.test.rule.PermissionCheckerMethodTestRule;
 
+import java.util.Collections;
+
+import org.junit.AfterClass;
 import org.junit.Assert;
 import org.junit.Before;
+import org.junit.BeforeClass;
 import org.junit.ClassRule;
 import org.junit.Rule;
 import org.junit.Test;
@@ -51,6 +59,16 @@ public class CPMeasurementUnitServiceTest {
 		new AggregateTestRule(
 			new LiferayIntegrationTestRule(),
 			PermissionCheckerMethodTestRule.INSTANCE);
+
+	@BeforeClass
+	public static void setUpClass() throws Exception {
+		_company = CompanyTestUtil.addCompany();
+	}
+
+	@AfterClass
+	public static void tearDownClass() throws Exception {
+		_companyLocalService.deleteCompany(_company);
+	}
 
 	@Before
 	public void setUp() throws Exception {
@@ -361,6 +379,18 @@ public class CPMeasurementUnitServiceTest {
 				_cpMeasurementUnit.getCompanyId(), QueryUtil.ALL_POS,
 				QueryUtil.ALL_POS, null);
 		}
+
+		_addCPMeasurementUnit(_company);
+
+		try (ContextUserReplace contextUserReplace = new ContextUserReplace(
+				_user, PermissionCheckerFactoryUtil.create(_user))) {
+
+			Assert.assertEquals(
+				Collections.emptyList(),
+				_cpMeasurementUnitService.getCPMeasurementUnits(
+					_company.getCompanyId(), QueryUtil.ALL_POS,
+					QueryUtil.ALL_POS, null));
+		}
 	}
 
 	@Test
@@ -393,6 +423,18 @@ public class CPMeasurementUnitServiceTest {
 				_cpMeasurementUnit.getCompanyId(), _cpMeasurementUnit.getType(),
 				QueryUtil.ALL_POS, QueryUtil.ALL_POS, null);
 		}
+
+		CPMeasurementUnit cpMeasurementUnit = _addCPMeasurementUnit(_company);
+
+		try (ContextUserReplace contextUserReplace = new ContextUserReplace(
+				_user, PermissionCheckerFactoryUtil.create(_user))) {
+
+			Assert.assertEquals(
+				Collections.emptyList(),
+				_cpMeasurementUnitService.getCPMeasurementUnits(
+					_company.getCompanyId(), cpMeasurementUnit.getType(),
+					QueryUtil.ALL_POS, QueryUtil.ALL_POS, null));
+		}
 	}
 
 	@Test
@@ -422,6 +464,17 @@ public class CPMeasurementUnitServiceTest {
 
 			_cpMeasurementUnitService.getCPMeasurementUnitsCount(
 				_cpMeasurementUnit.getCompanyId());
+		}
+
+		_addCPMeasurementUnit(_company);
+
+		try (ContextUserReplace contextUserReplace = new ContextUserReplace(
+				_user, PermissionCheckerFactoryUtil.create(_user))) {
+
+			Assert.assertEquals(
+				0,
+				_cpMeasurementUnitService.getCPMeasurementUnitsCount(
+					_company.getCompanyId()));
 		}
 	}
 
@@ -454,6 +507,17 @@ public class CPMeasurementUnitServiceTest {
 			_cpMeasurementUnitService.getCPMeasurementUnitsCount(
 				_cpMeasurementUnit.getCompanyId(),
 				_cpMeasurementUnit.getType());
+		}
+
+		CPMeasurementUnit cpMeasurementUnit = _addCPMeasurementUnit(_company);
+
+		try (ContextUserReplace contextUserReplace = new ContextUserReplace(
+				_user, PermissionCheckerFactoryUtil.create(_user))) {
+
+			Assert.assertEquals(
+				0,
+				_cpMeasurementUnitService.getCPMeasurementUnitsCount(
+					_company.getCompanyId(), cpMeasurementUnit.getType()));
 		}
 	}
 
@@ -534,6 +598,20 @@ public class CPMeasurementUnitServiceTest {
 		}
 	}
 
+	private CPMeasurementUnit _addCPMeasurementUnit(Company company)
+		throws Exception {
+
+		User user = company.getGuestUser();
+
+		return _cpMeasurementUnitLocalService.addCPMeasurementUnit(
+			null, RandomTestUtil.randomLocaleStringMap(),
+			RandomTestUtil.randomString(), RandomTestUtil.nextDouble(), true,
+			RandomTestUtil.nextDouble(), RandomTestUtil.nextInt(),
+			ServiceContextTestUtil.getServiceContext(
+				company.getCompanyId(), company.getGroupId(),
+				user.getUserId()));
+	}
+
 	private void _assertMessage(String actionId, String message, long userId) {
 		Assert.assertTrue(
 			message.contains(
@@ -542,7 +620,15 @@ public class CPMeasurementUnitServiceTest {
 					" permission for")));
 	}
 
+	private static Company _company;
+
+	@Inject
+	private static CompanyLocalService _companyLocalService;
+
 	private CPMeasurementUnit _cpMeasurementUnit;
+
+	@Inject
+	private CPMeasurementUnitLocalService _cpMeasurementUnitLocalService;
 
 	@Inject
 	private CPMeasurementUnitService _cpMeasurementUnitService;

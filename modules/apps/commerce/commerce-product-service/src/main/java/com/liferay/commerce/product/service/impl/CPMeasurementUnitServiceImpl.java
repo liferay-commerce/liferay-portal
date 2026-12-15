@@ -12,11 +12,13 @@ import com.liferay.commerce.product.util.comparator.CPMeasurementUnitPriorityCom
 import com.liferay.portal.aop.AopService;
 import com.liferay.portal.kernel.exception.PortalException;
 import com.liferay.portal.kernel.security.permission.ActionKeys;
+import com.liferay.portal.kernel.security.permission.PermissionChecker;
 import com.liferay.portal.kernel.security.permission.resource.ModelResourcePermission;
 import com.liferay.portal.kernel.security.permission.resource.PortletResourcePermission;
 import com.liferay.portal.kernel.service.ServiceContext;
 import com.liferay.portal.kernel.util.OrderByComparator;
 
+import java.util.Collections;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -152,6 +154,12 @@ public class CPMeasurementUnitServiceImpl
 		_checkPortletResourcePermission(
 			CPActionKeys.VIEW_COMMERCE_PRODUCT_MEASUREMENT_UNITS);
 
+		PermissionChecker permissionChecker = getPermissionChecker();
+
+		if (companyId != permissionChecker.getCompanyId()) {
+			return Collections.emptyList();
+		}
+
 		return cpMeasurementUnitPersistence.findByC_T(
 			companyId, type, start, end, orderByComparator);
 	}
@@ -165,6 +173,12 @@ public class CPMeasurementUnitServiceImpl
 		_checkPortletResourcePermission(
 			CPActionKeys.VIEW_COMMERCE_PRODUCT_MEASUREMENT_UNITS);
 
+		PermissionChecker permissionChecker = getPermissionChecker();
+
+		if (companyId != permissionChecker.getCompanyId()) {
+			return Collections.emptyList();
+		}
+
 		return cpMeasurementUnitPersistence.findByCompanyId(
 			companyId, start, end, orderByComparator);
 	}
@@ -176,6 +190,12 @@ public class CPMeasurementUnitServiceImpl
 		_checkPortletResourcePermission(
 			CPActionKeys.VIEW_COMMERCE_PRODUCT_MEASUREMENT_UNITS);
 
+		PermissionChecker permissionChecker = getPermissionChecker();
+
+		if (companyId != permissionChecker.getCompanyId()) {
+			return 0;
+		}
+
 		return cpMeasurementUnitPersistence.countByCompanyId(companyId);
 	}
 
@@ -185,6 +205,12 @@ public class CPMeasurementUnitServiceImpl
 
 		_checkPortletResourcePermission(
 			CPActionKeys.VIEW_COMMERCE_PRODUCT_MEASUREMENT_UNITS);
+
+		PermissionChecker permissionChecker = getPermissionChecker();
+
+		if (companyId != permissionChecker.getCompanyId()) {
+			return 0;
+		}
 
 		return cpMeasurementUnitPersistence.countByC_T(companyId, type);
 	}

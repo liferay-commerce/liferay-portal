@@ -12,20 +12,24 @@ import com.liferay.commerce.product.service.CPTaxCategoryLocalService;
 import com.liferay.commerce.product.service.CPTaxCategoryService;
 import com.liferay.petra.string.StringBundler;
 import com.liferay.portal.kernel.dao.orm.QueryUtil;
+import com.liferay.portal.kernel.model.Company;
 import com.liferay.portal.kernel.model.ResourceConstants;
 import com.liferay.portal.kernel.model.Role;
 import com.liferay.portal.kernel.model.User;
 import com.liferay.portal.kernel.model.role.RoleConstants;
+import com.liferay.portal.kernel.search.BaseModelSearchResult;
 import com.liferay.portal.kernel.search.Field;
 import com.liferay.portal.kernel.search.Sort;
 import com.liferay.portal.kernel.search.SortFactoryUtil;
 import com.liferay.portal.kernel.security.auth.PrincipalException;
 import com.liferay.portal.kernel.security.permission.ActionKeys;
 import com.liferay.portal.kernel.security.permission.PermissionCheckerFactoryUtil;
+import com.liferay.portal.kernel.service.CompanyLocalService;
 import com.liferay.portal.kernel.service.ResourcePermissionLocalService;
 import com.liferay.portal.kernel.service.UserLocalService;
 import com.liferay.portal.kernel.test.context.ContextUserReplace;
 import com.liferay.portal.kernel.test.rule.DeleteAfterTestRun;
+import com.liferay.portal.kernel.test.util.CompanyTestUtil;
 import com.liferay.portal.kernel.test.util.RandomTestUtil;
 import com.liferay.portal.kernel.test.util.RoleTestUtil;
 import com.liferay.portal.kernel.test.util.ServiceContextTestUtil;
@@ -34,8 +38,13 @@ import com.liferay.portal.kernel.test.util.UserTestUtil;
 import com.liferay.portal.test.rule.Inject;
 import com.liferay.portal.test.rule.LiferayIntegrationTestRule;
 
+import java.util.Collections;
+import java.util.List;
+
+import org.junit.AfterClass;
 import org.junit.Assert;
 import org.junit.Before;
+import org.junit.BeforeClass;
 import org.junit.ClassRule;
 import org.junit.Rule;
 import org.junit.Test;
@@ -51,6 +60,16 @@ public class CPTaxCategoryServiceTest {
 	@Rule
 	public static final LiferayIntegrationTestRule liferayIntegrationTestRule =
 		new LiferayIntegrationTestRule();
+
+	@BeforeClass
+	public static void setUpClass() throws Exception {
+		_company = CompanyTestUtil.addCompany();
+	}
+
+	@AfterClass
+	public static void tearDownClass() throws Exception {
+		_companyLocalService.deleteCompany(_company);
+	}
 
 	@Before
 	public void setUp() throws Exception {
@@ -130,6 +149,17 @@ public class CPTaxCategoryServiceTest {
 			_cpTaxCategoryService.countCPTaxCategoriesByCompanyId(
 				TestPropsValues.getCompanyId(), _cpTaxCategory.getName());
 		}
+
+		CPTaxCategory cpTaxCategory = _addCPTaxCategory(_company);
+
+		try (ContextUserReplace contextUserReplace = new ContextUserReplace(
+				_user, PermissionCheckerFactoryUtil.create(_user))) {
+
+			Assert.assertEquals(
+				0,
+				_cpTaxCategoryService.countCPTaxCategoriesByCompanyId(
+					_company.getCompanyId(), cpTaxCategory.getName()));
+		}
 	}
 
 	@Test
@@ -204,6 +234,18 @@ public class CPTaxCategoryServiceTest {
 				TestPropsValues.getCompanyId(), _cpTaxCategory.getName(),
 				QueryUtil.ALL_POS, QueryUtil.ALL_POS);
 		}
+
+		CPTaxCategory cpTaxCategory = _addCPTaxCategory(_company);
+
+		try (ContextUserReplace contextUserReplace = new ContextUserReplace(
+				_user, PermissionCheckerFactoryUtil.create(_user))) {
+
+			Assert.assertEquals(
+				Collections.emptyList(),
+				_cpTaxCategoryService.findCPTaxCategoriesByCompanyId(
+					_company.getCompanyId(), cpTaxCategory.getName(),
+					QueryUtil.ALL_POS, QueryUtil.ALL_POS));
+		}
 	}
 
 	@Test
@@ -236,6 +278,22 @@ public class CPTaxCategoryServiceTest {
 				TestPropsValues.getCompanyId(), QueryUtil.ALL_POS,
 				QueryUtil.ALL_POS, null);
 		}
+
+		_addCPTaxCategory(_company);
+
+		try (ContextUserReplace contextUserReplace = new ContextUserReplace(
+				_user, PermissionCheckerFactoryUtil.create(_user))) {
+
+			Assert.assertEquals(
+				Collections.emptyList(),
+				_cpTaxCategoryService.getCPTaxCategories(
+					_company.getCompanyId()));
+			Assert.assertEquals(
+				Collections.emptyList(),
+				_cpTaxCategoryService.getCPTaxCategories(
+					_company.getCompanyId(), QueryUtil.ALL_POS,
+					QueryUtil.ALL_POS, null));
+		}
 	}
 
 	@Test
@@ -265,6 +323,17 @@ public class CPTaxCategoryServiceTest {
 
 			_cpTaxCategoryService.getCPTaxCategoriesCount(
 				TestPropsValues.getCompanyId());
+		}
+
+		_addCPTaxCategory(_company);
+
+		try (ContextUserReplace contextUserReplace = new ContextUserReplace(
+				_user, PermissionCheckerFactoryUtil.create(_user))) {
+
+			Assert.assertEquals(
+				0,
+				_cpTaxCategoryService.getCPTaxCategoriesCount(
+					_company.getCompanyId()));
 		}
 	}
 
@@ -344,6 +413,32 @@ public class CPTaxCategoryServiceTest {
 				SortFactoryUtil.create(
 					Field.CREATE_DATE, Sort.STRING_TYPE, false));
 		}
+
+		CPTaxCategory cpTaxCategory = _addCPTaxCategory(_company);
+
+		BaseModelSearchResult<CPTaxCategory> baseModelSearchResult =
+			_cpTaxCategoryLocalService.searchCPTaxCategories(
+				_company.getCompanyId(), cpTaxCategory.getName(),
+				QueryUtil.ALL_POS, QueryUtil.ALL_POS,
+				SortFactoryUtil.create(
+					Field.CREATE_DATE, Sort.STRING_TYPE, false));
+
+		List<CPTaxCategory> cpTaxCategories =
+			baseModelSearchResult.getBaseModels();
+
+		Assert.assertTrue(cpTaxCategories.contains(cpTaxCategory));
+
+		try (ContextUserReplace contextUserReplace = new ContextUserReplace(
+				_user, PermissionCheckerFactoryUtil.create(_user))) {
+
+			baseModelSearchResult = _cpTaxCategoryService.searchCPTaxCategories(
+				_company.getCompanyId(), cpTaxCategory.getName(),
+				QueryUtil.ALL_POS, QueryUtil.ALL_POS,
+				SortFactoryUtil.create(
+					Field.CREATE_DATE, Sort.STRING_TYPE, false));
+
+			Assert.assertEquals(0, baseModelSearchResult.getLength());
+		}
 	}
 
 	@Test
@@ -388,6 +483,18 @@ public class CPTaxCategoryServiceTest {
 		}
 	}
 
+	private CPTaxCategory _addCPTaxCategory(Company company) throws Exception {
+		User user = company.getGuestUser();
+
+		return _cpTaxCategoryLocalService.addCPTaxCategory(
+			RandomTestUtil.randomString(),
+			RandomTestUtil.randomLocaleStringMap(),
+			RandomTestUtil.randomLocaleStringMap(),
+			ServiceContextTestUtil.getServiceContext(
+				company.getCompanyId(), company.getGroupId(),
+				user.getUserId()));
+	}
+
 	private void _assertMessage(String actionId, String message, long userId) {
 		Assert.assertTrue(
 			message.contains(
@@ -395,6 +502,11 @@ public class CPTaxCategoryServiceTest {
 					"User ", userId, " must have ", actionId,
 					" permission for")));
 	}
+
+	private static Company _company;
+
+	@Inject
+	private static CompanyLocalService _companyLocalService;
 
 	@DeleteAfterTestRun
 	private CPTaxCategory _cpTaxCategory;

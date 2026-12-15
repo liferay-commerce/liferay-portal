@@ -13,11 +13,13 @@ import com.liferay.portal.kernel.exception.PortalException;
 import com.liferay.portal.kernel.search.BaseModelSearchResult;
 import com.liferay.portal.kernel.search.Sort;
 import com.liferay.portal.kernel.security.permission.ActionKeys;
+import com.liferay.portal.kernel.security.permission.PermissionChecker;
 import com.liferay.portal.kernel.security.permission.resource.ModelResourcePermission;
 import com.liferay.portal.kernel.security.permission.resource.PortletResourcePermission;
 import com.liferay.portal.kernel.service.ServiceContext;
 import com.liferay.portal.kernel.util.FriendlyURLNormalizer;
 
+import java.util.Collections;
 import java.util.Locale;
 import java.util.Map;
 
@@ -140,6 +142,13 @@ public class CPSpecificationOptionServiceImpl
 				long companyId, Boolean facetable, Boolean visible,
 				String keywords, int start, int end, Sort sort)
 		throws PortalException {
+
+		PermissionChecker permissionChecker = getPermissionChecker();
+
+		if (companyId != permissionChecker.getCompanyId()) {
+			return new BaseModelSearchResult<>(
+				Collections.<CPSpecificationOption>emptyList(), 0);
+		}
 
 		return cpSpecificationOptionLocalService.searchCPSpecificationOptions(
 			companyId, facetable, visible, keywords, start, end, sort);

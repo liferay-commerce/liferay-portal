@@ -20,6 +20,7 @@ import com.liferay.portal.kernel.security.permission.resource.PortletResourcePer
 import com.liferay.portal.kernel.service.ServiceContext;
 import com.liferay.portal.kernel.util.OrderByComparator;
 
+import java.util.Collections;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -59,9 +60,15 @@ public class CPTaxCategoryServiceImpl extends CPTaxCategoryServiceBaseImpl {
 	public int countCPTaxCategoriesByCompanyId(long companyId, String keyword)
 		throws PortalException {
 
+		PermissionChecker permissionChecker = getPermissionChecker();
+
 		_portletResourcePermission.check(
-			getPermissionChecker(), null,
+			permissionChecker, null,
 			CPActionKeys.VIEW_COMMERCE_PRODUCT_TAX_CATEGORIES);
+
+		if (companyId != permissionChecker.getCompanyId()) {
+			return 0;
+		}
 
 		return cpTaxCategoryLocalService.countCPTaxCategoriesByCompanyId(
 			companyId, keyword);
@@ -98,9 +105,15 @@ public class CPTaxCategoryServiceImpl extends CPTaxCategoryServiceBaseImpl {
 			long companyId, String keyword, int start, int end)
 		throws PortalException {
 
+		PermissionChecker permissionChecker = getPermissionChecker();
+
 		_portletResourcePermission.check(
-			getPermissionChecker(), null,
+			permissionChecker, null,
 			CPActionKeys.VIEW_COMMERCE_PRODUCT_TAX_CATEGORIES);
+
+		if (companyId != permissionChecker.getCompanyId()) {
+			return Collections.emptyList();
+		}
 
 		return cpTaxCategoryLocalService.findCPTaxCategoriesByCompanyId(
 			companyId, keyword, start, end);
@@ -110,9 +123,15 @@ public class CPTaxCategoryServiceImpl extends CPTaxCategoryServiceBaseImpl {
 	public List<CPTaxCategory> getCPTaxCategories(long companyId)
 		throws PortalException {
 
+		PermissionChecker permissionChecker = getPermissionChecker();
+
 		_portletResourcePermission.check(
-			getPermissionChecker(), null,
+			permissionChecker, null,
 			CPActionKeys.VIEW_COMMERCE_PRODUCT_TAX_CATEGORIES);
+
+		if (companyId != permissionChecker.getCompanyId()) {
+			return Collections.emptyList();
+		}
 
 		return cpTaxCategoryPersistence.findByCompanyId(companyId);
 	}
@@ -123,9 +142,15 @@ public class CPTaxCategoryServiceImpl extends CPTaxCategoryServiceBaseImpl {
 			OrderByComparator<CPTaxCategory> orderByComparator)
 		throws PortalException {
 
+		PermissionChecker permissionChecker = getPermissionChecker();
+
 		_portletResourcePermission.check(
-			getPermissionChecker(), null,
+			permissionChecker, null,
 			CPActionKeys.VIEW_COMMERCE_PRODUCT_TAX_CATEGORIES);
+
+		if (companyId != permissionChecker.getCompanyId()) {
+			return Collections.emptyList();
+		}
 
 		return cpTaxCategoryPersistence.findByCompanyId(
 			companyId, start, end, orderByComparator);
@@ -133,9 +158,15 @@ public class CPTaxCategoryServiceImpl extends CPTaxCategoryServiceBaseImpl {
 
 	@Override
 	public int getCPTaxCategoriesCount(long companyId) throws PortalException {
+		PermissionChecker permissionChecker = getPermissionChecker();
+
 		_portletResourcePermission.check(
-			getPermissionChecker(), null,
+			permissionChecker, null,
 			CPActionKeys.VIEW_COMMERCE_PRODUCT_TAX_CATEGORIES);
+
+		if (companyId != permissionChecker.getCompanyId()) {
+			return 0;
+		}
 
 		return cpTaxCategoryPersistence.countByCompanyId(companyId);
 	}
@@ -193,9 +224,16 @@ public class CPTaxCategoryServiceImpl extends CPTaxCategoryServiceBaseImpl {
 			long companyId, String keywords, int start, int end, Sort sort)
 		throws PortalException {
 
+		PermissionChecker permissionChecker = getPermissionChecker();
+
 		_portletResourcePermission.check(
-			getPermissionChecker(), null,
+			permissionChecker, null,
 			CPActionKeys.VIEW_COMMERCE_PRODUCT_TAX_CATEGORIES);
+
+		if (companyId != permissionChecker.getCompanyId()) {
+			return new BaseModelSearchResult<>(
+				Collections.<CPTaxCategory>emptyList(), 0);
+		}
 
 		return cpTaxCategoryLocalService.searchCPTaxCategories(
 			companyId, keywords, start, end, sort);
