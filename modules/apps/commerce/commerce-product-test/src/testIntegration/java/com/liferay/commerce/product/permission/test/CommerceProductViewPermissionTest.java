@@ -9,21 +9,28 @@ import com.liferay.account.constants.AccountConstants;
 import com.liferay.arquillian.extension.junit.bridge.junit.Arquillian;
 import com.liferay.commerce.currency.model.CommerceCurrency;
 import com.liferay.commerce.currency.test.util.CommerceCurrencyTestUtil;
+import com.liferay.commerce.product.constants.CommerceChannelConstants;
 import com.liferay.commerce.product.model.CPDefinition;
 import com.liferay.commerce.product.model.CommerceCatalog;
 import com.liferay.commerce.product.model.CommerceChannel;
 import com.liferay.commerce.product.permission.CommerceProductViewPermission;
 import com.liferay.commerce.product.service.CPDefinitionLocalService;
+import com.liferay.commerce.product.service.CommerceChannelLocalService;
 import com.liferay.commerce.product.service.CommerceChannelRelLocalService;
 import com.liferay.commerce.product.test.util.CPTestUtil;
 import com.liferay.commerce.product.type.simple.constants.SimpleCPTypeConstants;
 import com.liferay.commerce.test.util.CommerceTestUtil;
+import com.liferay.portal.kernel.model.Company;
 import com.liferay.portal.kernel.model.Group;
+import com.liferay.portal.kernel.model.User;
 import com.liferay.portal.kernel.security.permission.PermissionChecker;
 import com.liferay.portal.kernel.security.permission.PermissionCheckerFactoryUtil;
+import com.liferay.portal.kernel.service.CompanyLocalService;
 import com.liferay.portal.kernel.service.UserLocalService;
 import com.liferay.portal.kernel.test.rule.AggregateTestRule;
+import com.liferay.portal.kernel.test.util.CompanyTestUtil;
 import com.liferay.portal.kernel.test.util.GroupTestUtil;
+import com.liferay.portal.kernel.test.util.RandomTestUtil;
 import com.liferay.portal.kernel.test.util.ServiceContextTestUtil;
 import com.liferay.portal.kernel.test.util.TestPropsValues;
 import com.liferay.portal.kernel.test.util.UserTestUtil;
@@ -31,8 +38,10 @@ import com.liferay.portal.test.rule.FeatureFlag;
 import com.liferay.portal.test.rule.Inject;
 import com.liferay.portal.test.rule.LiferayIntegrationTestRule;
 
+import org.junit.AfterClass;
 import org.junit.Assert;
 import org.junit.Before;
+import org.junit.BeforeClass;
 import org.junit.ClassRule;
 import org.junit.Rule;
 import org.junit.Test;
@@ -49,6 +58,16 @@ public class CommerceProductViewPermissionTest {
 	@Rule
 	public static final AggregateTestRule aggregateTestRule =
 		new LiferayIntegrationTestRule();
+
+	@BeforeClass
+	public static void setUpClass() throws Exception {
+		_company = CompanyTestUtil.addCompany();
+	}
+
+	@AfterClass
+	public static void tearDownClass() throws Exception {
+		_companyLocalService.deleteCompany(_company);
+	}
 
 	@Before
 	public void setUp() throws Exception {
@@ -130,9 +149,58 @@ public class CommerceProductViewPermissionTest {
 						_commerceChannel.getGroupId(),
 						_cpDefinition.getCPDefinitionId()));
 			});
+
+		_cpDefinitionLocalService.updateCPDefinitionChannelFilter(
+			_cpDefinition.getCPDefinitionId(), false);
+
+		User user = _company.getGuestUser();
+
+		CommerceChannel commerceChannel =
+			_commerceChannelLocalService.addCommerceChannel(
+				RandomTestUtil.randomString(),
+				AccountConstants.ACCOUNT_ENTRY_ID_DEFAULT, 0,
+				RandomTestUtil.randomString(),
+				CommerceChannelConstants.CHANNEL_TYPE_SITE, null,
+				_commerceChannel.getCommerceCurrencyCode(),
+				ServiceContextTestUtil.getServiceContext(
+					_company.getCompanyId(), _company.getGroupId(),
+					user.getUserId()));
+
+		PermissionChecker permissionChecker =
+			PermissionCheckerFactoryUtil.create(user);
+
+		Assert.assertTrue(
+			_commerceProductViewPermission.contains(
+				_guestPermissionChecker,
+				AccountConstants.ACCOUNT_ENTRY_ID_GUEST,
+				_commerceChannel.getGroupId(),
+				_cpDefinition.getCPDefinitionId()));
+		Assert.assertFalse(
+			_commerceProductViewPermission.contains(
+				_guestPermissionChecker,
+				AccountConstants.ACCOUNT_ENTRY_ID_GUEST,
+				commerceChannel.getGroupId(),
+				_cpDefinition.getCPDefinitionId()));
+		Assert.assertFalse(
+			_commerceProductViewPermission.contains(
+				permissionChecker, AccountConstants.ACCOUNT_ENTRY_ID_GUEST,
+				_cpDefinition.getCPDefinitionId()));
+		Assert.assertFalse(
+			_commerceProductViewPermission.contains(
+				permissionChecker, AccountConstants.ACCOUNT_ENTRY_ID_GUEST,
+				commerceChannel.getGroupId(),
+				_cpDefinition.getCPDefinitionId()));
 	}
 
+	private static Company _company;
+
+	@Inject
+	private static CompanyLocalService _companyLocalService;
+
 	private CommerceChannel _commerceChannel;
+
+	@Inject
+	private CommerceChannelLocalService _commerceChannelLocalService;
 
 	@Inject
 	private CommerceChannelRelLocalService _commerceChannelRelLocalService;

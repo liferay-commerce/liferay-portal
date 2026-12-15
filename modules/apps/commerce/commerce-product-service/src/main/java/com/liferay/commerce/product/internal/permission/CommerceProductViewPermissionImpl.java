@@ -82,7 +82,11 @@ public class CommerceProductViewPermissionImpl
 		CPDefinition cpDefinition = _cpDefinitionLocalService.getCPDefinition(
 			cpDefinitionId);
 
-		if (!_isGuestBrowsingEnabled(permissionChecker, cpDefinition)) {
+		if (((permissionChecker != null) &&
+			 (permissionChecker.getCompanyId() !=
+				 cpDefinition.getCompanyId())) ||
+			!_isGuestBrowsingEnabled(permissionChecker, cpDefinition)) {
+
 			return false;
 		}
 
@@ -103,6 +107,20 @@ public class CommerceProductViewPermissionImpl
 
 		CPDefinition cpDefinition = _cpDefinitionLocalService.getCPDefinition(
 			cpDefinitionId);
+
+		if ((permissionChecker != null) &&
+			(permissionChecker.getCompanyId() != cpDefinition.getCompanyId())) {
+
+			return false;
+		}
+
+		Group group = _groupLocalService.fetchGroup(groupId);
+
+		if ((group != null) && (permissionChecker != null) &&
+			(permissionChecker.getCompanyId() != group.getCompanyId())) {
+
+			return false;
+		}
 
 		if (!_isChannelEnabled(groupId, cpDefinition)) {
 			return false;
