@@ -145,6 +145,7 @@ public class UserAccountResourceTest extends BaseUserAccountResourceTestCase {
 		_testPatchRoomUserAccount();
 		_testPatchRoomUserAccountWithDSRContentContributor();
 		_testPatchRoomUserAccountWithDSRRoomCollaborator();
+		_testPatchRoomUserAccountWithNonmember();
 		_testPatchRoomUserAccountWithPermission();
 		_testPatchRoomUserAccountWithSiteAdministrator();
 		_testPatchRoomUserAccountWithoutRoleKey();
@@ -548,6 +549,16 @@ public class UserAccountResourceTest extends BaseUserAccountResourceTestCase {
 			_userGroupRoleLocalService.hasUserGroupRole(
 				user.getUserId(), _getGroupId(_objectEntry),
 				DSRRoleConstants.NAME_DSR_ROOM_COLLABORATOR));
+	}
+
+	private void _testPatchRoomUserAccountWithNonmember() throws Exception {
+		User user = UserTestUtil.addUser();
+
+		assertHttpResponseStatusCode(
+			404,
+			userAccountResource.patchRoomUserAccountHttpResponse(
+				_objectEntry.getObjectEntryId(), user.getUserId(),
+				new UserAccount()));
 	}
 
 	private void _testPatchRoomUserAccountWithPermission() throws Exception {

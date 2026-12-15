@@ -27,6 +27,7 @@ import com.liferay.object.service.ObjectEntryService;
 import com.liferay.petra.string.StringBundler;
 import com.liferay.portal.events.ServicePreAction;
 import com.liferay.portal.events.ThemeServicePreAction;
+import com.liferay.portal.kernel.exception.NoSuchUserException;
 import com.liferay.portal.kernel.exception.RoleAssignmentException;
 import com.liferay.portal.kernel.json.JSONFactory;
 import com.liferay.portal.kernel.json.JSONUtil;
@@ -141,6 +142,15 @@ public class UserAccountResourceImpl extends BaseUserAccountResourceImpl {
 		_checkPermission(group, userAccount.getRoleKey());
 
 		_validate(userAccount.getMembershipExpirationDate());
+
+		if (!_userLocalService.hasGroupUser(
+				group.getGroupId(), userAccountId)) {
+
+			throw new NoSuchUserException(
+				StringBundler.concat(
+					"User ", userAccountId, " is not associated to group ",
+					group.getGroupId()));
+		}
 
 		User user = _userLocalService.getUser(userAccountId);
 
