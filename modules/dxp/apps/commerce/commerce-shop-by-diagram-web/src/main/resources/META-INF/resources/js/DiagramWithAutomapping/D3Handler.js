@@ -4,6 +4,7 @@
  */
 
 import {select as d3select} from 'd3';
+import DOMPurify from 'dompurify';
 import {fetch} from 'frontend-js-web';
 
 import DiagramZoomHandler from '../utilities/DiagramZoomHandler';
@@ -45,14 +46,13 @@ class D3Handler extends DiagramZoomHandler {
 	_printSVGImage() {
 		return fetch(this._imageURL)
 			.then((response) => response.text())
-			.then((svContent) => {
-				return svContent
-					.replace(/<script[\s\S]*?<\/script>/gi, '')
-					.replace(/ on\w+="[^"]*"/gi, '')
-					.replace(/ xlink:href="[^"]*"/gi, '');
-			})
 			.then((svgContent) => {
-				this._d3zoomWrapper.html(svgContent);
+				this._d3zoomWrapper.html(
+					DOMPurify.sanitize(svgContent, {
+						ADD_TAGS: ['use'],
+						USE_PROFILES: {svg: true, svgFilters: true},
+					})
+				);
 
 				this._image = this._d3zoomWrapper.select('svg');
 

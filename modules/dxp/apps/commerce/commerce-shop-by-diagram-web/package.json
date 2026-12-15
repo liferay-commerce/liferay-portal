@@ -17,6 +17,7 @@
 		"classnames": "2.3.1",
 		"commerce-frontend-js": "*",
 		"d3": "5.9.3",
+		"dompurify": "3.2.6",
 		"fetch-mock": "12.6.0",
 		"frontend-js-components-web": "*",
 		"frontend-js-web": "*",
