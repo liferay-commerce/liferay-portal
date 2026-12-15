@@ -13,55 +13,69 @@ import com.liferay.account.service.AccountEntryLocalService;
 import com.liferay.account.service.AccountRoleLocalService;
 import com.liferay.arquillian.extension.junit.bridge.junit.Arquillian;
 import com.liferay.commerce.account.test.util.CommerceAccountTestUtil;
+import com.liferay.commerce.constants.CommerceOrderActionKeys;
 import com.liferay.commerce.constants.CommerceOrderConstants;
 import com.liferay.commerce.currency.model.CommerceCurrency;
 import com.liferay.commerce.currency.service.CommerceCurrencyLocalService;
 import com.liferay.commerce.model.CommerceOrder;
+import com.liferay.commerce.model.CommerceOrderAttachment;
 import com.liferay.commerce.model.CommerceOrderType;
 import com.liferay.commerce.product.constants.CommerceChannelConstants;
 import com.liferay.commerce.product.model.CommerceChannel;
 import com.liferay.commerce.product.service.CommerceChannelLocalService;
+import com.liferay.commerce.service.CommerceOrderAttachmentLocalService;
 import com.liferay.commerce.service.CommerceOrderLocalService;
 import com.liferay.commerce.service.CommerceOrderTypeLocalService;
+import com.liferay.commerce.test.util.CommerceOrderAttachmentTestUtil;
 import com.liferay.expando.kernel.model.ExpandoColumn;
 import com.liferay.expando.kernel.model.ExpandoColumnConstants;
 import com.liferay.expando.kernel.model.ExpandoTable;
 import com.liferay.expando.kernel.service.ExpandoColumnLocalService;
 import com.liferay.expando.kernel.service.ExpandoTableLocalService;
 import com.liferay.headless.commerce.core.util.DateConfig;
+import com.liferay.headless.commerce.delivery.order.client.dto.v1_0.Attachment;
 import com.liferay.headless.commerce.delivery.order.client.dto.v1_0.PlacedOrder;
 import com.liferay.headless.commerce.delivery.order.client.dto.v1_0.PlacedOrderAddress;
 import com.liferay.headless.commerce.delivery.order.client.pagination.Page;
 import com.liferay.headless.commerce.delivery.order.client.pagination.Pagination;
 import com.liferay.headless.commerce.delivery.order.client.problem.Problem;
 import com.liferay.headless.commerce.delivery.order.client.resource.v1_0.PlacedOrderResource;
+import com.liferay.petra.function.transform.TransformUtil;
 import com.liferay.petra.string.StringBundler;
 import com.liferay.petra.string.StringPool;
 import com.liferay.portal.kernel.encryptor.Encryptor;
 import com.liferay.portal.kernel.model.Address;
 import com.liferay.portal.kernel.model.Country;
 import com.liferay.portal.kernel.model.Region;
+import com.liferay.portal.kernel.model.ResourceConstants;
 import com.liferay.portal.kernel.model.Role;
 import com.liferay.portal.kernel.model.User;
+import com.liferay.portal.kernel.model.role.RoleConstants;
 import com.liferay.portal.kernel.service.AddressLocalService;
 import com.liferay.portal.kernel.service.ClassNameLocalService;
 import com.liferay.portal.kernel.service.CountryLocalService;
 import com.liferay.portal.kernel.service.RegionLocalService;
+import com.liferay.portal.kernel.service.ResourcePermissionLocalService;
 import com.liferay.portal.kernel.service.RoleLocalService;
 import com.liferay.portal.kernel.service.ServiceContext;
 import com.liferay.portal.kernel.service.UserLocalService;
 import com.liferay.portal.kernel.test.rule.DeleteAfterTestRun;
 import com.liferay.portal.kernel.test.util.CountryTestUtil;
 import com.liferay.portal.kernel.test.util.RandomTestUtil;
+import com.liferay.portal.kernel.test.util.RoleTestUtil;
 import com.liferay.portal.kernel.test.util.ServiceContextTestUtil;
+import com.liferay.portal.kernel.test.util.TestPropsValues;
 import com.liferay.portal.kernel.test.util.UserTestUtil;
 import com.liferay.portal.kernel.util.DateFormatFactoryUtil;
 import com.liferay.portal.kernel.util.LocaleUtil;
 import com.liferay.portal.kernel.util.PortalUtil;
+import com.liferay.portal.kernel.util.SetUtil;
 import com.liferay.portal.kernel.util.StringUtil;
 import com.liferay.portal.kernel.util.URLCodec;
 import com.liferay.portal.kernel.util.UnicodeProperties;
 import com.liferay.portal.test.rule.Inject;
+
+import java.io.ByteArrayInputStream;
 
 import java.math.BigDecimal;
 
@@ -73,7 +87,9 @@ import java.util.Calendar;
 import java.util.Collections;
 import java.util.Date;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 
 import org.junit.After;
 import org.junit.Assert;
@@ -216,6 +232,7 @@ public class PlacedOrderResourceTest extends BasePlacedOrderResourceTestCase {
 		super.testGetPlacedOrder();
 
 		_testGetPlacedOrderWithPlacedOrderBillingAddress();
+		_testGetPlacedOrderWithRestrictedAttachment();
 	}
 
 	@Ignore
@@ -538,6 +555,24 @@ public class PlacedOrderResourceTest extends BasePlacedOrderResourceTestCase {
 		};
 	}
 
+	private void _assertAttachments(
+		PlacedOrder placedOrder,
+		CommerceOrderAttachment... commerceOrderAttachments) {
+
+		Set<Long> fileEntryIds1 = SetUtil.fromArray(
+			TransformUtil.transformToLongArray(
+				commerceOrderAttachments,
+				CommerceOrderAttachment::getFileEntryId));
+
+		Set<Long> fileEntryIds2 = new HashSet<>();
+
+		for (Attachment attachment : placedOrder.getAttachments()) {
+			Assert.assertTrue(fileEntryIds2.add(attachment.getId()));
+		}
+
+		Assert.assertEquals(fileEntryIds1, fileEntryIds2);
+	}
+
 	private void _testGetChannelAccountPlacedOrdersPageWithAccountEntryUserRel()
 		throws Exception {
 
@@ -831,6 +866,89 @@ public class PlacedOrderResourceTest extends BasePlacedOrderResourceTestCase {
 			getPlacedOrderBillingAddress.getId(), placedOrderAddress.getId());
 	}
 
+	private void _testGetPlacedOrderWithRestrictedAttachment()
+		throws Exception {
+
+		CommerceOrderAttachmentTestUtil.initialize(getClass());
+
+		User user = UserTestUtil.addUser(testCompany);
+
+		AccountEntry accountEntry =
+			CommerceAccountTestUtil.addBusinessAccountEntry(
+				_user.getUserId(), RandomTestUtil.randomString(),
+				RandomTestUtil.randomString() + "@liferay.com", null,
+				new long[] {user.getUserId()}, null, _serviceContext);
+
+		Role role = _roleLocalService.getRole(
+			testCompany.getCompanyId(),
+			AccountRoleConstants.ROLE_NAME_ACCOUNT_BUYER);
+
+		AccountRole accountRole =
+			_accountRoleLocalService.getAccountRoleByRoleId(role.getRoleId());
+
+		_accountRoleLocalService.associateUser(
+			accountEntry.getAccountEntryId(), accountRole.getAccountRoleId(),
+			user.getUserId());
+
+		PlacedOrder placedOrder = randomPlacedOrder();
+
+		placedOrder.setAccountId(accountEntry.getAccountEntryId());
+
+		placedOrder = _addCommerceOrder(placedOrder);
+
+		String password = RandomTestUtil.randomString();
+
+		_userLocalService.updatePassword(
+			user.getUserId(), password, password, false, true);
+
+		PlacedOrderResource placedOrderResource = PlacedOrderResource.builder(
+		).authentication(
+			user.getEmailAddress(), password
+		).endpoint(
+			testCompany.getVirtualHostname(),
+			PortalUtil.getPortalServerPort(false), "http"
+		).locale(
+			LocaleUtil.getDefault()
+		).build();
+
+		CommerceOrderAttachment commerceOrderAttachment1 =
+			_commerceOrderAttachmentLocalService.addCommerceOrderAttachment(
+				RandomTestUtil.randomString(), TestPropsValues.getUserId(),
+				placedOrder.getId(), RandomTestUtil.nextDouble(), false,
+				RandomTestUtil.randomString(), "invoice",
+				RandomTestUtil.randomString(),
+				new ByteArrayInputStream(RandomTestUtil.randomBytes()));
+		CommerceOrderAttachment commerceOrderAttachment2 =
+			_commerceOrderAttachmentLocalService.addCommerceOrderAttachment(
+				RandomTestUtil.randomString(), TestPropsValues.getUserId(),
+				placedOrder.getId(), RandomTestUtil.nextDouble(), true,
+				RandomTestUtil.randomString(), "invoice",
+				RandomTestUtil.randomString(),
+				new ByteArrayInputStream(RandomTestUtil.randomBytes()));
+
+		_assertAttachments(
+			placedOrderResource.getPlacedOrder(placedOrder.getId()),
+			commerceOrderAttachment1);
+
+		role = RoleTestUtil.addRole(RoleConstants.TYPE_REGULAR);
+
+		_roleLocalService.addUserRole(user.getUserId(), role);
+
+		_resourcePermissionLocalService.setResourcePermissions(
+			testCompany.getCompanyId(), CommerceOrderConstants.RESOURCE_NAME,
+			ResourceConstants.SCOPE_GROUP,
+			String.valueOf(accountEntry.getAccountEntryGroupId()),
+			role.getRoleId(),
+			new String[] {
+				CommerceOrderActionKeys.
+					VIEW_RESTRICTED_COMMERCE_ORDER_ATTACHMENTS
+			});
+
+		_assertAttachments(
+			placedOrderResource.getPlacedOrder(placedOrder.getId()),
+			commerceOrderAttachment1, commerceOrderAttachment2);
+	}
+
 	private PlacedOrder _toPlacedOrder(CommerceOrder commerceOrder)
 		throws Exception {
 
@@ -904,6 +1022,10 @@ public class PlacedOrderResourceTest extends BasePlacedOrderResourceTestCase {
 	private CommerceCurrencyLocalService _commerceCurrencyLocalService;
 
 	@Inject
+	private CommerceOrderAttachmentLocalService
+		_commerceOrderAttachmentLocalService;
+
+	@Inject
 	private CommerceOrderLocalService _commerceOrderLocalService;
 
 	@Inject
@@ -932,6 +1054,9 @@ public class PlacedOrderResourceTest extends BasePlacedOrderResourceTestCase {
 
 	@Inject
 	private RegionLocalService _regionLocalService;
+
+	@Inject
+	private ResourcePermissionLocalService _resourcePermissionLocalService;
 
 	@Inject
 	private RoleLocalService _roleLocalService;

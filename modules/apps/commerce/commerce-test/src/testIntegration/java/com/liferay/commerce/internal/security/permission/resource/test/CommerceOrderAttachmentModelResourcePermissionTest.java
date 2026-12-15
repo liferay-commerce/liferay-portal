@@ -19,11 +19,14 @@ import com.liferay.commerce.service.CommerceOrderAttachmentLocalService;
 import com.liferay.commerce.service.CommerceOrderLocalService;
 import com.liferay.commerce.test.util.CommerceOrderAttachmentTestUtil;
 import com.liferay.commerce.test.util.CommerceTestUtil;
+import com.liferay.document.library.kernel.model.DLFileEntry;
+import com.liferay.document.library.kernel.service.DLAppLocalService;
 import com.liferay.portal.kernel.model.Group;
 import com.liferay.portal.kernel.model.ResourceConstants;
 import com.liferay.portal.kernel.model.Role;
 import com.liferay.portal.kernel.model.User;
 import com.liferay.portal.kernel.model.role.RoleConstants;
+import com.liferay.portal.kernel.repository.model.FileEntry;
 import com.liferay.portal.kernel.security.permission.ActionKeys;
 import com.liferay.portal.kernel.security.permission.PermissionChecker;
 import com.liferay.portal.kernel.security.permission.PermissionCheckerFactoryUtil;
@@ -105,11 +108,31 @@ public class CommerceOrderAttachmentModelResourcePermissionTest {
 			PermissionThreadLocal.setPermissionChecker(permissionChecker);
 
 			_testContains(permissionChecker);
+			_testContainsAccountEntryGroup(permissionChecker);
+			_testContainsFileEntry(permissionChecker);
 		}
 		finally {
 			PermissionThreadLocal.setPermissionChecker(
 				originalPermissionChecker);
 		}
+	}
+
+	private void _assertContainsFileEntry(
+			CommerceOrderAttachment commerceOrderAttachment, boolean expected,
+			PermissionChecker permissionChecker)
+		throws Exception {
+
+		FileEntry fileEntry = _dlAppLocalService.getFileEntry(
+			commerceOrderAttachment.getFileEntryId());
+
+		Assert.assertEquals(
+			expected,
+			_fileEntryModelResourcePermission.contains(
+				permissionChecker, fileEntry, ActionKeys.DOWNLOAD));
+		Assert.assertEquals(
+			expected,
+			_fileEntryModelResourcePermission.contains(
+				permissionChecker, fileEntry, ActionKeys.VIEW));
 	}
 
 	private void _testContains(PermissionChecker permissionChecker)
@@ -323,6 +346,149 @@ public class CommerceOrderAttachmentModelResourcePermissionTest {
 				ActionKeys.VIEW));
 	}
 
+	private void _testContainsAccountEntryGroup(
+			PermissionChecker permissionChecker)
+		throws Exception {
+
+		_resourcePermissionLocalService.setResourcePermissions(
+			_commerceOrder.getCompanyId(), CommerceOrderConstants.RESOURCE_NAME,
+			ResourceConstants.SCOPE_GROUP,
+			String.valueOf(_accountEntry.getAccountEntryGroupId()),
+			_role.getRoleId(),
+			new String[] {CommerceOrderActionKeys.MANAGE_COMMERCE_ORDERS});
+		_resourcePermissionLocalService.setResourcePermissions(
+			_commerceOrder.getCompanyId(),
+			CommerceOrderAttachment.class.getName(),
+			ResourceConstants.SCOPE_COMPANY,
+			String.valueOf(_commerceOrder.getCompanyId()), _role.getRoleId(),
+			new String[0]);
+
+		CommerceOrderAttachment commerceOrderAttachment =
+			_commerceOrderAttachmentLocalService.addCommerceOrderAttachment(
+				RandomTestUtil.randomString(), TestPropsValues.getUserId(),
+				_commerceOrder.getCommerceOrderId(),
+				RandomTestUtil.nextDouble(), false,
+				RandomTestUtil.randomString(), "invoice",
+				RandomTestUtil.randomString(),
+				new ByteArrayInputStream(RandomTestUtil.randomBytes()));
+
+		Assert.assertFalse(
+			_commerceOrderAttachmentModelResourcePermission.contains(
+				permissionChecker, commerceOrderAttachment, ActionKeys.VIEW));
+
+		_resourcePermissionLocalService.setResourcePermissions(
+			_commerceOrder.getCompanyId(),
+			CommerceOrderAttachment.class.getName(),
+			ResourceConstants.SCOPE_GROUP,
+			String.valueOf(_accountEntry.getAccountEntryGroupId()),
+			_role.getRoleId(), new String[] {ActionKeys.VIEW});
+
+		Assert.assertFalse(
+			_commerceOrderAttachmentModelResourcePermission.contains(
+				permissionChecker, commerceOrderAttachment, ActionKeys.UPDATE));
+		Assert.assertTrue(
+			_commerceOrderAttachmentModelResourcePermission.contains(
+				permissionChecker, commerceOrderAttachment, ActionKeys.VIEW));
+
+		_resourcePermissionLocalService.setResourcePermissions(
+			_commerceOrder.getCompanyId(),
+			CommerceOrderAttachment.class.getName(),
+			ResourceConstants.SCOPE_GROUP,
+			String.valueOf(_accountEntry.getAccountEntryGroupId()),
+			_role.getRoleId(), new String[0]);
+	}
+
+	private void _testContainsFileEntry(PermissionChecker permissionChecker)
+		throws Exception {
+
+		_resourcePermissionLocalService.setResourcePermissions(
+			_commerceOrder.getCompanyId(), CommerceOrderConstants.RESOURCE_NAME,
+			ResourceConstants.SCOPE_GROUP,
+			String.valueOf(_accountEntry.getAccountEntryGroupId()),
+			_role.getRoleId(),
+			new String[] {CommerceOrderActionKeys.MANAGE_COMMERCE_ORDERS});
+		_resourcePermissionLocalService.setResourcePermissions(
+			_commerceOrder.getCompanyId(),
+			CommerceOrderAttachment.class.getName(),
+			ResourceConstants.SCOPE_COMPANY,
+			String.valueOf(_commerceOrder.getCompanyId()), _role.getRoleId(),
+			new String[0]);
+
+		CommerceOrderAttachment commerceOrderAttachment1 =
+			_commerceOrderAttachmentLocalService.addCommerceOrderAttachment(
+				RandomTestUtil.randomString(), TestPropsValues.getUserId(),
+				_commerceOrder.getCommerceOrderId(),
+				RandomTestUtil.nextDouble(), false,
+				RandomTestUtil.randomString(), "invoice",
+				RandomTestUtil.randomString(),
+				new ByteArrayInputStream(RandomTestUtil.randomBytes()));
+
+		_assertContainsFileEntry(
+			commerceOrderAttachment1, true, permissionChecker);
+
+		CommerceOrderAttachment commerceOrderAttachment2 =
+			_commerceOrderAttachmentLocalService.addCommerceOrderAttachment(
+				RandomTestUtil.randomString(), TestPropsValues.getUserId(),
+				_commerceOrder.getCommerceOrderId(),
+				RandomTestUtil.nextDouble(), true,
+				RandomTestUtil.randomString(), "invoice",
+				RandomTestUtil.randomString(),
+				new ByteArrayInputStream(RandomTestUtil.randomBytes()));
+
+		_assertContainsFileEntry(
+			commerceOrderAttachment2, false, permissionChecker);
+
+		_resourcePermissionLocalService.setResourcePermissions(
+			_commerceOrder.getCompanyId(), CommerceOrderConstants.RESOURCE_NAME,
+			ResourceConstants.SCOPE_GROUP,
+			String.valueOf(_accountEntry.getAccountEntryGroupId()),
+			_role.getRoleId(),
+			new String[] {
+				CommerceOrderActionKeys.MANAGE_COMMERCE_ORDERS,
+				CommerceOrderActionKeys.
+					VIEW_RESTRICTED_COMMERCE_ORDER_ATTACHMENTS
+			});
+
+		_assertContainsFileEntry(
+			commerceOrderAttachment1, true, permissionChecker);
+		_assertContainsFileEntry(
+			commerceOrderAttachment2, false, permissionChecker);
+
+		_resourcePermissionLocalService.setResourcePermissions(
+			_commerceOrder.getCompanyId(),
+			CommerceOrderAttachment.class.getName(),
+			ResourceConstants.SCOPE_COMPANY,
+			String.valueOf(_commerceOrder.getCompanyId()), _role.getRoleId(),
+			new String[] {ActionKeys.VIEW});
+
+		_assertContainsFileEntry(
+			commerceOrderAttachment2, true, permissionChecker);
+
+		_resourcePermissionLocalService.setResourcePermissions(
+			_commerceOrder.getCompanyId(), DLFileEntry.class.getName(),
+			ResourceConstants.SCOPE_COMPANY,
+			String.valueOf(_commerceOrder.getCompanyId()), _role.getRoleId(),
+			new String[] {ActionKeys.UPDATE, ActionKeys.VIEW});
+
+		FileEntry fileEntry = _dlAppLocalService.getFileEntry(
+			commerceOrderAttachment2.getFileEntryId());
+
+		Assert.assertFalse(
+			_fileEntryModelResourcePermission.contains(
+				permissionChecker, fileEntry, ActionKeys.UPDATE));
+
+		_resourcePermissionLocalService.setResourcePermissions(
+			_commerceOrder.getCompanyId(),
+			CommerceOrderAttachment.class.getName(),
+			ResourceConstants.SCOPE_COMPANY,
+			String.valueOf(_commerceOrder.getCompanyId()), _role.getRoleId(),
+			new String[] {ActionKeys.UPDATE, ActionKeys.VIEW});
+
+		Assert.assertTrue(
+			_fileEntryModelResourcePermission.contains(
+				permissionChecker, fileEntry, ActionKeys.UPDATE));
+	}
+
 	private AccountEntry _accountEntry;
 	private CommerceChannel _commerceChannel;
 	private CommerceCurrency _commerceCurrency;
@@ -340,6 +506,15 @@ public class CommerceOrderAttachmentModelResourcePermissionTest {
 
 	@Inject
 	private CommerceOrderLocalService _commerceOrderLocalService;
+
+	@Inject
+	private DLAppLocalService _dlAppLocalService;
+
+	@Inject(
+		filter = "model.class.name=com.liferay.portal.kernel.repository.model.FileEntry"
+	)
+	private volatile ModelResourcePermission<FileEntry>
+		_fileEntryModelResourcePermission;
 
 	private Group _group;
 

@@ -160,6 +160,44 @@ public class CommerceOrderAttachmentServiceTest {
 				RandomTestUtil.randomString(),
 				new ByteArrayInputStream("Liferay".getBytes()));
 		}
+
+		try (ContextUserReplace contextUserReplace = new ContextUserReplace(
+				_user, PermissionCheckerFactoryUtil.create(_user))) {
+
+			_commerceOrderAttachmentService.addCommerceOrderAttachment(
+				_commerceOrder.getCommerceOrderId(),
+				RandomTestUtil.nextDouble(), true,
+				RandomTestUtil.randomString(), _TYPE_KEY,
+				RandomTestUtil.randomString(),
+				new ByteArrayInputStream(RandomTestUtil.randomBytes()));
+
+			Assert.fail();
+		}
+		catch (Exception exception) {
+			_assertMessage(
+				CommerceOrderActionKeys.
+					VIEW_RESTRICTED_COMMERCE_ORDER_ATTACHMENTS,
+				exception.getMessage(), _user.getUserId());
+		}
+
+		_setResourcePermissions(
+			CommerceOrderConstants.RESOURCE_NAME,
+			String.valueOf(_accountEntry.getAccountEntryGroupId()),
+			ResourceConstants.SCOPE_GROUP,
+			CommerceOrderActionKeys.ADD_COMMERCE_ORDER_ATTACHMENT,
+			CommerceOrderActionKeys.MANAGE_COMMERCE_ORDERS,
+			CommerceOrderActionKeys.VIEW_RESTRICTED_COMMERCE_ORDER_ATTACHMENTS);
+
+		try (ContextUserReplace contextUserReplace = new ContextUserReplace(
+				_user, PermissionCheckerFactoryUtil.create(_user))) {
+
+			_commerceOrderAttachmentService.addCommerceOrderAttachment(
+				_commerceOrder.getCommerceOrderId(),
+				RandomTestUtil.nextDouble(), true,
+				RandomTestUtil.randomString(), _TYPE_KEY,
+				RandomTestUtil.randomString(),
+				new ByteArrayInputStream(RandomTestUtil.randomBytes()));
+		}
 	}
 
 	@Test
@@ -397,6 +435,39 @@ public class CommerceOrderAttachmentServiceTest {
 			_commerceOrderAttachmentService.updateCommerceOrderAttachment(
 				_commerceOrderAttachment.getCommerceOrderAttachmentId(),
 				RandomTestUtil.nextDouble(), false,
+				RandomTestUtil.randomString(), _TYPE_KEY);
+		}
+
+		try (ContextUserReplace contextUserReplace = new ContextUserReplace(
+				_user, PermissionCheckerFactoryUtil.create(_user))) {
+
+			_commerceOrderAttachmentService.updateCommerceOrderAttachment(
+				_commerceOrderAttachment.getCommerceOrderAttachmentId(),
+				RandomTestUtil.nextDouble(), true,
+				RandomTestUtil.randomString(), _TYPE_KEY);
+
+			Assert.fail();
+		}
+		catch (Exception exception) {
+			_assertMessage(
+				CommerceOrderActionKeys.
+					VIEW_RESTRICTED_COMMERCE_ORDER_ATTACHMENTS,
+				exception.getMessage(), _user.getUserId());
+		}
+
+		_setResourcePermissions(
+			CommerceOrderConstants.RESOURCE_NAME,
+			String.valueOf(_accountEntry.getAccountEntryGroupId()),
+			ResourceConstants.SCOPE_GROUP,
+			CommerceOrderActionKeys.MANAGE_COMMERCE_ORDERS,
+			CommerceOrderActionKeys.VIEW_RESTRICTED_COMMERCE_ORDER_ATTACHMENTS);
+
+		try (ContextUserReplace contextUserReplace = new ContextUserReplace(
+				_user, PermissionCheckerFactoryUtil.create(_user))) {
+
+			_commerceOrderAttachmentService.updateCommerceOrderAttachment(
+				_commerceOrderAttachment.getCommerceOrderAttachmentId(),
+				RandomTestUtil.nextDouble(), true,
 				RandomTestUtil.randomString(), _TYPE_KEY);
 		}
 	}
