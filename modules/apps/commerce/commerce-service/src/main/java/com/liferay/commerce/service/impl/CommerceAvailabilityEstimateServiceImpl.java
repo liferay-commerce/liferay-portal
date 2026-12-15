@@ -17,6 +17,7 @@ import com.liferay.portal.kernel.security.permission.resource.PortletResourcePer
 import com.liferay.portal.kernel.service.ServiceContext;
 import com.liferay.portal.kernel.util.OrderByComparator;
 
+import java.util.Collections;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -105,6 +106,12 @@ public class CommerceAvailabilityEstimateServiceImpl
 		_checkPortletResourcePermission(
 			CommerceActionKeys.VIEW_COMMERCE_AVAILABILITY_ESTIMATES);
 
+		PermissionChecker permissionChecker = getPermissionChecker();
+
+		if (companyId != permissionChecker.getCompanyId()) {
+			return Collections.emptyList();
+		}
+
 		return commerceAvailabilityEstimatePersistence.findByCompanyId(
 			companyId, start, end, orderByComparator);
 	}
@@ -115,6 +122,12 @@ public class CommerceAvailabilityEstimateServiceImpl
 
 		_checkPortletResourcePermission(
 			CommerceActionKeys.VIEW_COMMERCE_AVAILABILITY_ESTIMATES);
+
+		PermissionChecker permissionChecker = getPermissionChecker();
+
+		if (companyId != permissionChecker.getCompanyId()) {
+			return 0;
+		}
 
 		return commerceAvailabilityEstimatePersistence.countByCompanyId(
 			companyId);

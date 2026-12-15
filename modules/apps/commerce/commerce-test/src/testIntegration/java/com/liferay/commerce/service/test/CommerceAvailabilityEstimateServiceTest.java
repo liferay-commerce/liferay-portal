@@ -9,19 +9,24 @@ import com.liferay.arquillian.extension.junit.bridge.junit.Arquillian;
 import com.liferay.commerce.constants.CommerceActionKeys;
 import com.liferay.commerce.constants.CommerceConstants;
 import com.liferay.commerce.model.CommerceAvailabilityEstimate;
+import com.liferay.commerce.service.CommerceAvailabilityEstimateLocalService;
 import com.liferay.commerce.service.CommerceAvailabilityEstimateService;
 import com.liferay.petra.string.StringBundler;
+import com.liferay.portal.kernel.dao.orm.QueryUtil;
+import com.liferay.portal.kernel.model.Company;
 import com.liferay.portal.kernel.model.ResourceConstants;
 import com.liferay.portal.kernel.model.Role;
 import com.liferay.portal.kernel.model.User;
 import com.liferay.portal.kernel.model.role.RoleConstants;
 import com.liferay.portal.kernel.security.permission.ActionKeys;
 import com.liferay.portal.kernel.security.permission.PermissionCheckerFactoryUtil;
+import com.liferay.portal.kernel.service.CompanyLocalService;
 import com.liferay.portal.kernel.service.ResourcePermissionLocalService;
 import com.liferay.portal.kernel.service.RoleLocalService;
 import com.liferay.portal.kernel.service.ServiceContext;
 import com.liferay.portal.kernel.test.context.ContextUserReplace;
 import com.liferay.portal.kernel.test.rule.AggregateTestRule;
+import com.liferay.portal.kernel.test.util.CompanyTestUtil;
 import com.liferay.portal.kernel.test.util.RandomTestUtil;
 import com.liferay.portal.kernel.test.util.RoleTestUtil;
 import com.liferay.portal.kernel.test.util.ServiceContextTestUtil;
@@ -31,8 +36,12 @@ import com.liferay.portal.test.rule.Inject;
 import com.liferay.portal.test.rule.LiferayIntegrationTestRule;
 import com.liferay.portal.test.rule.PermissionCheckerMethodTestRule;
 
+import java.util.Collections;
+
+import org.junit.AfterClass;
 import org.junit.Assert;
 import org.junit.Before;
+import org.junit.BeforeClass;
 import org.junit.ClassRule;
 import org.junit.Rule;
 import org.junit.Test;
@@ -50,6 +59,16 @@ public class CommerceAvailabilityEstimateServiceTest {
 		new AggregateTestRule(
 			new LiferayIntegrationTestRule(),
 			PermissionCheckerMethodTestRule.INSTANCE);
+
+	@BeforeClass
+	public static void setUpClass() throws Exception {
+		_company = CompanyTestUtil.addCompany();
+	}
+
+	@AfterClass
+	public static void tearDownClass() throws Exception {
+		_companyLocalService.deleteCompany(_company);
+	}
 
 	@Before
 	public void setUp() throws Exception {
@@ -210,6 +229,19 @@ public class CommerceAvailabilityEstimateServiceTest {
 				getCommerceAvailabilityEstimates(
 					_commerceAvailabilityEstimate.getCompanyId(), 0, 0, null);
 		}
+
+		_addCommerceAvailabilityEstimate(_company);
+
+		try (ContextUserReplace contextUserReplace = new ContextUserReplace(
+				_user, PermissionCheckerFactoryUtil.create(_user))) {
+
+			Assert.assertEquals(
+				Collections.emptyList(),
+				_commerceAvailabilityEstimateService.
+					getCommerceAvailabilityEstimates(
+						_company.getCompanyId(), QueryUtil.ALL_POS,
+						QueryUtil.ALL_POS, null));
+		}
 	}
 
 	@Test
@@ -241,6 +273,18 @@ public class CommerceAvailabilityEstimateServiceTest {
 			_commerceAvailabilityEstimateService.
 				getCommerceAvailabilityEstimatesCount(
 					_commerceAvailabilityEstimate.getCompanyId());
+		}
+
+		_addCommerceAvailabilityEstimate(_company);
+
+		try (ContextUserReplace contextUserReplace = new ContextUserReplace(
+				_user, PermissionCheckerFactoryUtil.create(_user))) {
+
+			Assert.assertEquals(
+				0,
+				_commerceAvailabilityEstimateService.
+					getCommerceAvailabilityEstimatesCount(
+						_company.getCompanyId()));
 		}
 	}
 
@@ -286,6 +330,21 @@ public class CommerceAvailabilityEstimateServiceTest {
 		}
 	}
 
+	private void _addCommerceAvailabilityEstimate(Company company)
+		throws Exception {
+
+		User user = company.getGuestUser();
+
+		_commerceAvailabilityEstimateLocalService.
+			addCommerceAvailabilityEstimate(
+				RandomTestUtil.randomString(),
+				RandomTestUtil.randomLocaleStringMap(),
+				RandomTestUtil.nextDouble(),
+				ServiceContextTestUtil.getServiceContext(
+					company.getCompanyId(), company.getGroupId(),
+					user.getUserId()));
+	}
+
 	private void _assertMessage(String actionId, String message, long userId) {
 		Assert.assertTrue(
 			message.contains(
@@ -294,7 +353,16 @@ public class CommerceAvailabilityEstimateServiceTest {
 					" permission for")));
 	}
 
+	private static Company _company;
+
+	@Inject
+	private static CompanyLocalService _companyLocalService;
+
 	private CommerceAvailabilityEstimate _commerceAvailabilityEstimate;
+
+	@Inject
+	private CommerceAvailabilityEstimateLocalService
+		_commerceAvailabilityEstimateLocalService;
 
 	@Inject
 	private CommerceAvailabilityEstimateService
