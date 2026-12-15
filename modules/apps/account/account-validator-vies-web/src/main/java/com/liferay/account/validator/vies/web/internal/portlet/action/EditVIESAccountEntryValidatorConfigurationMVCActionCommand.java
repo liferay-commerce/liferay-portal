@@ -8,17 +8,23 @@ package com.liferay.account.validator.vies.web.internal.portlet.action;
 import com.liferay.account.validator.vies.configuration.VIESAccountEntryValidatorConfiguration;
 import com.liferay.configuration.admin.constants.ConfigurationAdminPortletKeys;
 import com.liferay.portal.configuration.module.configuration.ConfigurationProvider;
+import com.liferay.portal.kernel.log.Log;
+import com.liferay.portal.kernel.log.LogFactoryUtil;
 import com.liferay.portal.kernel.portlet.bridges.mvc.BaseMVCActionCommand;
 import com.liferay.portal.kernel.portlet.bridges.mvc.MVCActionCommand;
 import com.liferay.portal.kernel.security.auth.PrincipalException;
 import com.liferay.portal.kernel.security.permission.PermissionChecker;
 import com.liferay.portal.kernel.servlet.SessionErrors;
 import com.liferay.portal.kernel.theme.ThemeDisplay;
+import com.liferay.portal.kernel.util.ArrayUtil;
 import com.liferay.portal.kernel.util.HashMapDictionaryBuilder;
+import com.liferay.portal.kernel.util.HttpComponentsUtil;
+import com.liferay.portal.kernel.util.InetAddressUtil;
 import com.liferay.portal.kernel.util.ParamUtil;
 import com.liferay.portal.kernel.util.StringUtil;
 import com.liferay.portal.kernel.util.Validator;
 import com.liferay.portal.kernel.util.WebKeys;
+import com.liferay.portal.security.configuration.URLFetchSecurityCompanyConfiguration;
 
 import jakarta.portlet.ActionRequest;
 import jakarta.portlet.ActionResponse;
@@ -60,7 +66,9 @@ public class EditVIESAccountEntryValidatorConfigurationMVCActionCommand
 		String viesEndpointURL = ParamUtil.getString(
 			actionRequest, "viesEndpointURL");
 
-		if (!Validator.isUrl(viesEndpointURL)) {
+		if (!_isValidVIESEndpointURL(
+				themeDisplay.getCompanyId(), viesEndpointURL)) {
+
 			SessionErrors.add(actionRequest, "viesEndpointURLInvalid");
 
 			hideDefaultErrorMessage(actionRequest);
@@ -89,6 +97,51 @@ public class EditVIESAccountEntryValidatorConfigurationMVCActionCommand
 
 		sendRedirect(actionRequest, actionResponse);
 	}
+
+	private boolean _isValidVIESEndpointURL(
+		long companyId, String viesEndpointURL) {
+
+		if (!Validator.isUrl(viesEndpointURL)) {
+			return false;
+		}
+
+		try {
+			URLFetchSecurityCompanyConfiguration
+				urlFetchSecurityCompanyConfiguration =
+					_configurationProvider.getCompanyConfiguration(
+						URLFetchSecurityCompanyConfiguration.class, companyId);
+
+			String[] urlHostsAllowed =
+				urlFetchSecurityCompanyConfiguration.urlHostsAllowed();
+
+			String domain = HttpComponentsUtil.getDomain(viesEndpointURL);
+
+			if (ArrayUtil.isNotEmpty(urlHostsAllowed) &&
+				!ArrayUtil.contains(urlHostsAllowed, domain, true)) {
+
+				return false;
+			}
+
+			if (urlFetchSecurityCompanyConfiguration.
+					urlLocalNetworkAccessEnabled()) {
+
+				return true;
+			}
+
+			return !InetAddressUtil.isLocalInetAddress(
+				InetAddressUtil.getInetAddressByName(domain));
+		}
+		catch (Exception exception) {
+			if (_log.isDebugEnabled()) {
+				_log.debug(exception);
+			}
+
+			return false;
+		}
+	}
+
+	private static final Log _log = LogFactoryUtil.getLog(
+		EditVIESAccountEntryValidatorConfigurationMVCActionCommand.class);
 
 	@Reference
 	private ConfigurationProvider _configurationProvider;

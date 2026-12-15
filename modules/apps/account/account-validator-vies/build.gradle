@@ -6,6 +6,7 @@ dependencies {
 	compileOnly project(":apps:account:account-api")
 	compileOnly project(":apps:account:account-validator-vies-api")
 	compileOnly project(":apps:portal-configuration:portal-configuration-module-configuration-api")
+	compileOnly project(":apps:portal-security:portal-security-api")
 	compileOnly project(":core:petra:petra-function")
 	testCompileOnly group: "com.liferay.portal", name: "com.liferay.portal.impl", version: "default"
 }
