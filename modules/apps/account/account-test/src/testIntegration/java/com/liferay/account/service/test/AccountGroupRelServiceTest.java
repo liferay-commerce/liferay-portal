@@ -275,6 +275,7 @@ public class AccountGroupRelServiceTest {
 	}
 
 	@Test
+	@TestInfo("LPD-118732")
 	public void testFetchAccountGroupRel() throws Exception {
 		Assert.assertNull(
 			_accountGroupRelService.fetchAccountGroupRel(
@@ -329,9 +330,12 @@ public class AccountGroupRelServiceTest {
 				_accountGroup.getAccountGroupId(), AccountEntry.class.getName(),
 				_accountEntry.getAccountEntryId());
 		}
+
+		_testFetchAccountGroupRelWithUnregisteredClassName();
 	}
 
 	@Test
+	@TestInfo("LPD-118732")
 	public void testGetAccountGroupRel() throws Exception {
 		Assert.assertThrows(
 			NoSuchGroupRelException.class,
@@ -384,6 +388,8 @@ public class AccountGroupRelServiceTest {
 			_accountGroupRelService.getAccountGroupRel(
 				accountGroupRel.getAccountGroupRelId());
 		}
+
+		_testGetAccountGroupRelWithUnregisteredClassName();
 	}
 
 	private void _assertMessage(String actionId, String message, long userId) {
@@ -475,6 +481,50 @@ public class AccountGroupRelServiceTest {
 		catch (Exception exception) {
 			_assertMessage(
 				ActionKeys.UPDATE, exception.getMessage(), user.getUserId());
+		}
+	}
+
+	private void _testFetchAccountGroupRelWithUnregisteredClassName()
+		throws Exception {
+
+		User user = TestPropsValues.getUser();
+
+		try (ContextUserReplace contextUserReplace = new ContextUserReplace(
+				user, PermissionCheckerFactoryUtil.create(user))) {
+
+			_accountGroupRelService.fetchAccountGroupRel(
+				_accountGroup.getAccountGroupId(),
+				RandomTestUtil.randomString(), RandomTestUtil.randomLong());
+
+			Assert.fail();
+		}
+		catch (Exception exception) {
+			_assertMessage(
+				ActionKeys.VIEW, exception.getMessage(), user.getUserId());
+		}
+	}
+
+	private void _testGetAccountGroupRelWithUnregisteredClassName()
+		throws Exception {
+
+		AccountGroupRel accountGroupRel =
+			_accountGroupRelLocalService.addAccountGroupRel(
+				_accountGroup.getAccountGroupId(),
+				RandomTestUtil.randomString(), RandomTestUtil.randomLong());
+
+		User user = TestPropsValues.getUser();
+
+		try (ContextUserReplace contextUserReplace = new ContextUserReplace(
+				user, PermissionCheckerFactoryUtil.create(user))) {
+
+			_accountGroupRelService.getAccountGroupRel(
+				accountGroupRel.getAccountGroupRelId());
+
+			Assert.fail();
+		}
+		catch (Exception exception) {
+			_assertMessage(
+				ActionKeys.VIEW, exception.getMessage(), user.getUserId());
 		}
 	}
 

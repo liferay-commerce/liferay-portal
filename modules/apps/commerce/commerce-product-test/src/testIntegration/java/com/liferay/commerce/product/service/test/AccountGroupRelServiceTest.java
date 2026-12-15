@@ -11,6 +11,7 @@ import com.liferay.account.service.AccountGroupLocalService;
 import com.liferay.account.service.AccountGroupRelLocalService;
 import com.liferay.account.service.AccountGroupRelService;
 import com.liferay.arquillian.extension.junit.bridge.junit.Arquillian;
+import com.liferay.commerce.product.exception.NoSuchCPDefinitionException;
 import com.liferay.commerce.product.model.CPDefinition;
 import com.liferay.commerce.product.model.CommerceCatalog;
 import com.liferay.commerce.product.test.util.CPTestUtil;
@@ -274,6 +275,90 @@ public class AccountGroupRelServiceTest {
 			_accountGroupRelLocalService.fetchAccountGroupRel(
 				_accountGroup.getAccountGroupId(), CPDefinition.class.getName(),
 				cpDefinition2.getCPDefinitionId()));
+	}
+
+	@Test
+	public void testFetchAccountGroupRel() throws Exception {
+		_setResourcePermissions(_commerceCatalog, _role);
+
+		try (ContextUserReplace contextUserReplace = new ContextUserReplace(
+				_user)) {
+
+			PrincipalException.MustHavePermission principalException =
+				Assert.assertThrows(
+					PrincipalException.MustHavePermission.class,
+					() -> _accountGroupRelService.fetchAccountGroupRel(
+						_accountGroup.getAccountGroupId(),
+						CPDefinition.class.getName(),
+						_cpDefinition.getCPDefinitionId()));
+
+			Assert.assertEquals(
+				_commerceCatalog.getCommerceCatalogId(),
+				principalException.resourceId);
+
+			Assert.assertThrows(
+				NoSuchCPDefinitionException.class,
+				() -> _accountGroupRelService.fetchAccountGroupRel(
+					_accountGroup.getAccountGroupId(),
+					CPDefinition.class.getName(), RandomTestUtil.randomLong()));
+
+			AccountGroupRel accountGroupRel =
+				_accountGroupRelLocalService.addAccountGroupRel(
+					_accountGroup.getAccountGroupId(),
+					CPDefinition.class.getName(),
+					_cpDefinition.getCPDefinitionId());
+
+			principalException = Assert.assertThrows(
+				PrincipalException.MustHavePermission.class,
+				() -> _accountGroupRelService.fetchAccountGroupRel(
+					_accountGroup.getAccountGroupId(),
+					CPDefinition.class.getName(),
+					_cpDefinition.getCPDefinitionId()));
+
+			Assert.assertEquals(
+				_commerceCatalog.getCommerceCatalogId(),
+				principalException.resourceId);
+
+			_setResourcePermissions(_commerceCatalog, _role, ActionKeys.VIEW);
+
+			Assert.assertEquals(
+				accountGroupRel,
+				_accountGroupRelService.fetchAccountGroupRel(
+					_accountGroup.getAccountGroupId(),
+					CPDefinition.class.getName(),
+					_cpDefinition.getCPDefinitionId()));
+		}
+	}
+
+	@Test
+	public void testGetAccountGroupRel() throws Exception {
+		_setResourcePermissions(_commerceCatalog, _role);
+
+		AccountGroupRel accountGroupRel =
+			_accountGroupRelLocalService.addAccountGroupRel(
+				_accountGroup.getAccountGroupId(), CPDefinition.class.getName(),
+				_cpDefinition.getCPDefinitionId());
+
+		try (ContextUserReplace contextUserReplace = new ContextUserReplace(
+				_user)) {
+
+			PrincipalException.MustHavePermission principalException =
+				Assert.assertThrows(
+					PrincipalException.MustHavePermission.class,
+					() -> _accountGroupRelService.getAccountGroupRel(
+						accountGroupRel.getAccountGroupRelId()));
+
+			Assert.assertEquals(
+				_commerceCatalog.getCommerceCatalogId(),
+				principalException.resourceId);
+
+			_setResourcePermissions(_commerceCatalog, _role, ActionKeys.VIEW);
+
+			Assert.assertEquals(
+				accountGroupRel,
+				_accountGroupRelService.getAccountGroupRel(
+					accountGroupRel.getAccountGroupRelId()));
+		}
 	}
 
 	private void _setResourcePermissions(
