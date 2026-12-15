@@ -9,6 +9,8 @@ import com.liferay.commerce.discount.constants.CommerceDiscountActionKeys;
 import com.liferay.commerce.discount.exception.NoSuchDiscountException;
 import com.liferay.commerce.discount.model.CommerceDiscount;
 import com.liferay.commerce.discount.service.base.CommerceDiscountServiceBaseImpl;
+import com.liferay.commerce.pricing.model.CommercePricingClass;
+import com.liferay.commerce.pricing.service.CommercePricingClassLocalService;
 import com.liferay.commerce.product.model.CommerceChannel;
 import com.liferay.commerce.product.service.CommerceChannelService;
 import com.liferay.petra.function.transform.TransformUtil;
@@ -29,6 +31,7 @@ import com.liferay.portal.kernel.util.Validator;
 
 import java.math.BigDecimal;
 
+import java.util.Collections;
 import java.util.List;
 
 import org.osgi.service.component.annotations.Component;
@@ -331,6 +334,12 @@ public class CommerceDiscountServiceImpl
 			long companyId, String couponCode)
 		throws PortalException {
 
+		PermissionChecker permissionChecker = getPermissionChecker();
+
+		if (companyId != permissionChecker.getCompanyId()) {
+			return Collections.emptyList();
+		}
+
 		return commerceDiscountPersistence.filterFindByC_C(
 			companyId, couponCode);
 	}
@@ -343,9 +352,15 @@ public class CommerceDiscountServiceImpl
 		PortletResourcePermission portletResourcePermission =
 			_commerceDiscountResourcePermission.getPortletResourcePermission();
 
+		PermissionChecker permissionChecker = getPermissionChecker();
+
 		portletResourcePermission.check(
-			getPermissionChecker(), null,
+			permissionChecker, null,
 			CommerceDiscountActionKeys.VIEW_COMMERCE_DISCOUNTS);
+
+		if (companyId != permissionChecker.getCompanyId()) {
+			return Collections.emptyList();
+		}
 
 		return commerceDiscountPersistence.findByC_L_A_S(
 			companyId, level, active, status);
@@ -359,6 +374,12 @@ public class CommerceDiscountServiceImpl
 	public int getCommerceDiscountsCount(long companyId, String couponCode)
 		throws PortalException {
 
+		PermissionChecker permissionChecker = getPermissionChecker();
+
+		if (companyId != permissionChecker.getCompanyId()) {
+			return 0;
+		}
+
 		return commerceDiscountPersistence.filterCountByC_C(
 			companyId, couponCode);
 	}
@@ -367,6 +388,22 @@ public class CommerceDiscountServiceImpl
 	public int getCommerceDiscountsCountByPricingClassId(
 			long commercePricingClassId, String title)
 		throws PrincipalException {
+
+		CommercePricingClass commercePricingClass =
+			_commercePricingClassLocalService.fetchCommercePricingClass(
+				commercePricingClassId);
+
+		if (commercePricingClass == null) {
+			return 0;
+		}
+
+		PermissionChecker permissionChecker = getPermissionChecker();
+
+		if (commercePricingClass.getCompanyId() !=
+				permissionChecker.getCompanyId()) {
+
+			return 0;
+		}
 
 		return commerceDiscountFinder.countByCommercePricingClassId(
 			commercePricingClassId, title, true);
@@ -404,6 +441,22 @@ public class CommerceDiscountServiceImpl
 	public List<CommerceDiscount> searchByCommercePricingClassId(
 			long commercePricingClassId, String title, int start, int end)
 		throws PrincipalException {
+
+		CommercePricingClass commercePricingClass =
+			_commercePricingClassLocalService.fetchCommercePricingClass(
+				commercePricingClassId);
+
+		if (commercePricingClass == null) {
+			return Collections.emptyList();
+		}
+
+		PermissionChecker permissionChecker = getPermissionChecker();
+
+		if (commercePricingClass.getCompanyId() !=
+				permissionChecker.getCompanyId()) {
+
+			return Collections.emptyList();
+		}
 
 		return commerceDiscountFinder.findByCommercePricingClassId(
 			commercePricingClassId, title, start, end, true);
@@ -546,5 +599,8 @@ public class CommerceDiscountServiceImpl
 	)
 	private ModelResourcePermission<CommerceDiscount>
 		_commerceDiscountResourcePermission;
+
+	@Reference
+	private CommercePricingClassLocalService _commercePricingClassLocalService;
 
 }
