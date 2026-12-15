@@ -19,12 +19,14 @@ import com.liferay.commerce.service.CommerceAddressService;
 import com.liferay.commerce.service.base.CommerceOrderServiceBaseImpl;
 import com.liferay.petra.string.StringPool;
 import com.liferay.portal.aop.AopService;
+import com.liferay.portal.kernel.exception.NoSuchGroupException;
 import com.liferay.portal.kernel.exception.PortalException;
 import com.liferay.portal.kernel.model.Group;
 import com.liferay.portal.kernel.model.User;
 import com.liferay.portal.kernel.repository.model.FileEntry;
 import com.liferay.portal.kernel.search.Sort;
 import com.liferay.portal.kernel.security.permission.ActionKeys;
+import com.liferay.portal.kernel.security.permission.PermissionChecker;
 import com.liferay.portal.kernel.security.permission.resource.ModelResourcePermission;
 import com.liferay.portal.kernel.security.permission.resource.PortletResourcePermission;
 import com.liferay.portal.kernel.service.GroupLocalService;
@@ -1204,9 +1206,17 @@ public class CommerceOrderServiceImpl extends CommerceOrderServiceBaseImpl {
 	private void _checkPermissions(AccountEntry accountEntry, long groupId)
 		throws PortalException {
 
+		Group group = _groupLocalService.getGroup(groupId);
+		PermissionChecker permissionChecker = getPermissionChecker();
+
+		if (group.getCompanyId() != permissionChecker.getCompanyId()) {
+			throw new NoSuchGroupException(
+				"No Group exists with the primary key " + groupId);
+		}
+
 		if (accountEntry.isBusinessAccount()) {
 			_portletResourcePermission.check(
-				getPermissionChecker(), accountEntry.getAccountEntryGroupId(),
+				permissionChecker, accountEntry.getAccountEntryGroupId(),
 				CommerceOrderActionKeys.ADD_COMMERCE_ORDER);
 
 			return;
@@ -1214,14 +1224,14 @@ public class CommerceOrderServiceImpl extends CommerceOrderServiceBaseImpl {
 
 		if (accountEntry.isGuestAccount() ||
 			_portletResourcePermission.contains(
-				getPermissionChecker(), groupId,
+				permissionChecker, groupId,
 				CommerceOrderActionKeys.MANAGE_ALL_ACCOUNTS)) {
 
 			return;
 		}
 
 		_accountEntryModelResourcePermission.check(
-			getPermissionChecker(), accountEntry.getAccountEntryId(),
+			permissionChecker, accountEntry.getAccountEntryId(),
 			ActionKeys.UPDATE);
 	}
 

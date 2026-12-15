@@ -25,6 +25,7 @@ import com.liferay.commerce.model.CommerceAddress;
 import com.liferay.commerce.model.CommerceOrder;
 import com.liferay.commerce.payment.model.CommercePaymentMethodGroupRel;
 import com.liferay.commerce.payment.service.CommercePaymentMethodGroupRelLocalService;
+import com.liferay.commerce.product.constants.CommerceChannelConstants;
 import com.liferay.commerce.product.model.CommerceChannel;
 import com.liferay.commerce.product.service.CommerceChannelLocalService;
 import com.liferay.commerce.service.CommerceAddressLocalService;
@@ -37,6 +38,7 @@ import com.liferay.document.library.kernel.service.DLAppLocalService;
 import com.liferay.petra.string.StringBundler;
 import com.liferay.petra.string.StringPool;
 import com.liferay.portal.kernel.dao.orm.QueryUtil;
+import com.liferay.portal.kernel.exception.NoSuchGroupException;
 import com.liferay.portal.kernel.model.Company;
 import com.liferay.portal.kernel.model.Country;
 import com.liferay.portal.kernel.model.ResourceConstants;
@@ -226,6 +228,30 @@ public class CommerceOrderServiceTest {
 			_commerceOrderLocalService.
 				getCommerceOrdersCountByCommerceAccountId(
 					businessAccountEntry.getAccountEntryId()));
+
+		User user3 = _company.getGuestUser();
+
+		CommerceChannel commerceChannel =
+			_commerceChannelLocalService.addCommerceChannel(
+				RandomTestUtil.randomString(),
+				AccountConstants.ACCOUNT_ENTRY_ID_DEFAULT, 0,
+				RandomTestUtil.randomString(),
+				CommerceChannelConstants.CHANNEL_TYPE_SITE, null,
+				_commerceCurrency.getCode(),
+				ServiceContextTestUtil.getServiceContext(
+					_company.getCompanyId(), _company.getGroupId(),
+					user3.getUserId()));
+
+		try (ContextUserReplace contextUserReplace = new ContextUserReplace(
+				guestUser, PermissionCheckerFactoryUtil.create(guestUser))) {
+
+			Assert.assertThrows(
+				NoSuchGroupException.class,
+				() -> _commerceOrderService.addCommerceOrder(
+					commerceChannel.getGroupId(),
+					businessAccountEntry.getAccountEntryId(),
+					_commerceCurrency.getCode(), 0));
+		}
 	}
 
 	@Test
