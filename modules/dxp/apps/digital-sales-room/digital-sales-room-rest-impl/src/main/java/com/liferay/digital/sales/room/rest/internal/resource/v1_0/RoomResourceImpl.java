@@ -9,13 +9,17 @@ import com.liferay.digital.sales.room.rest.dto.v1_0.Room;
 import com.liferay.digital.sales.room.rest.resource.v1_0.RoomResource;
 import com.liferay.digital.sales.room.thread.local.DSRRoomThreadLocal;
 import com.liferay.digital.sales.room.util.DSRRoomUtil;
+import com.liferay.document.library.kernel.service.DLAppService;
 import com.liferay.object.constants.ObjectActionKeys;
 import com.liferay.object.definition.security.permission.resource.ObjectDefinitionPortletResourcePermissionRegistryUtil;
 import com.liferay.object.model.ObjectDefinition;
 import com.liferay.object.model.ObjectEntry;
 import com.liferay.object.service.ObjectEntryLocalService;
 import com.liferay.object.service.ObjectEntryService;
+import com.liferay.petra.string.StringBundler;
+import com.liferay.portal.kernel.exception.NoSuchGroupException;
 import com.liferay.portal.kernel.model.Group;
+import com.liferay.portal.kernel.repository.model.FileEntry;
 import com.liferay.portal.kernel.security.auth.PrincipalException;
 import com.liferay.portal.kernel.security.permission.ActionKeys;
 import com.liferay.portal.kernel.security.permission.PermissionChecker;
@@ -27,6 +31,8 @@ import com.liferay.portal.kernel.service.ServiceContext;
 import com.liferay.portal.kernel.util.GetterUtil;
 import com.liferay.portal.kernel.util.HashMapBuilder;
 import com.liferay.portal.kernel.util.MapUtil;
+
+import jakarta.ws.rs.BadRequestException;
 
 import java.io.Serializable;
 
@@ -49,8 +55,29 @@ public class RoomResourceImpl extends BaseRoomResourceImpl {
 
 		_checkPermission(objectEntry);
 
-		DSRRoomThreadLocal.setFileEntryIds(
-			GetterUtil.getLongValues(room.getFileEntryIds()));
+		Group group = _fetchGroup(objectEntry);
+
+		if (group == null) {
+			throw new NoSuchGroupException(
+				StringBundler.concat(
+					"Unable to duplicate room ", roomId,
+					" because its site does not exist"));
+		}
+
+		long[] fileEntryIds = GetterUtil.getLongValues(room.getFileEntryIds());
+
+		for (long fileEntryId : fileEntryIds) {
+			FileEntry fileEntry = _dlAppService.getFileEntry(fileEntryId);
+
+			if (fileEntry.getGroupId() != group.getGroupId()) {
+				throw new BadRequestException(
+					StringBundler.concat(
+						"File entry ", fileEntryId, " does not belong to room ",
+						roomId));
+			}
+		}
+
+		DSRRoomThreadLocal.setFileEntryIds(fileEntryIds);
 		DSRRoomThreadLocal.setObjectEntryId(objectEntry.getObjectEntryId());
 
 		try {
@@ -116,14 +143,18 @@ public class RoomResourceImpl extends BaseRoomResourceImpl {
 			objectEntry.getGroupId(), ObjectActionKeys.ADD_OBJECT_ENTRY);
 	}
 
-	private Room _toRoom(ObjectEntry objectEntry) throws Exception {
+	private Group _fetchGroup(ObjectEntry objectEntry) throws Exception {
 		ObjectDefinition objectDefinition = objectEntry.getObjectDefinition();
 
-		Group group = _groupLocalService.fetchGroup(
+		return _groupLocalService.fetchGroup(
 			objectEntry.getCompanyId(),
 			_classNameLocalService.getClassNameId(
 				objectDefinition.getClassName()),
 			objectEntry.getObjectEntryId());
+	}
+
+	private Room _toRoom(ObjectEntry objectEntry) throws Exception {
+		Group group = _fetchGroup(objectEntry);
 
 		return new Room() {
 			{
@@ -138,6 +169,9 @@ public class RoomResourceImpl extends BaseRoomResourceImpl {
 
 	@Reference
 	private ClassNameLocalService _classNameLocalService;
+
+	@Reference
+	private DLAppService _dlAppService;
 
 	@Reference
 	private GroupLocalService _groupLocalService;

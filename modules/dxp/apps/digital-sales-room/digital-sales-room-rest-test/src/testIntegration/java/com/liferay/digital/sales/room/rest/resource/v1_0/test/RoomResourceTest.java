@@ -14,38 +14,41 @@ import com.liferay.digital.sales.room.rest.client.dto.v1_0.Room;
 import com.liferay.digital.sales.room.rest.client.problem.Problem;
 import com.liferay.digital.sales.room.rest.client.resource.v1_0.RoomResource;
 import com.liferay.digital.sales.room.test.util.DSRTestUtil;
-import com.liferay.document.library.kernel.model.DLFileEntry;
-import com.liferay.document.library.kernel.model.DLFileEntryTypeConstants;
 import com.liferay.document.library.kernel.model.DLFolder;
+import com.liferay.document.library.kernel.model.DLFolderConstants;
+import com.liferay.document.library.kernel.service.DLAppLocalService;
 import com.liferay.document.library.kernel.service.DLFileEntryLocalService;
 import com.liferay.document.library.kernel.service.DLFolderLocalService;
 import com.liferay.object.model.ObjectDefinition;
 import com.liferay.object.model.ObjectEntry;
 import com.liferay.object.service.ObjectDefinitionLocalService;
 import com.liferay.object.service.ObjectEntryLocalService;
+import com.liferay.petra.string.StringBundler;
 import com.liferay.petra.string.StringPool;
 import com.liferay.portal.kernel.model.Group;
 import com.liferay.portal.kernel.model.Role;
 import com.liferay.portal.kernel.model.User;
+import com.liferay.portal.kernel.repository.model.FileEntry;
 import com.liferay.portal.kernel.service.ClassNameLocalService;
 import com.liferay.portal.kernel.service.GroupLocalService;
 import com.liferay.portal.kernel.service.RoleLocalService;
 import com.liferay.portal.kernel.service.ServiceContext;
-import com.liferay.portal.kernel.service.ServiceContextThreadLocal;
 import com.liferay.portal.kernel.service.UserLocalService;
 import com.liferay.portal.kernel.test.constants.TestDataConstants;
 import com.liferay.portal.kernel.test.util.RandomTestUtil;
 import com.liferay.portal.kernel.test.util.ServiceContextTestUtil;
 import com.liferay.portal.kernel.test.util.TestPropsValues;
 import com.liferay.portal.kernel.test.util.UserTestUtil;
+import com.liferay.portal.kernel.util.ContentTypes;
 import com.liferay.portal.kernel.util.HashMapBuilder;
 import com.liferay.portal.kernel.util.ListUtil;
 import com.liferay.portal.kernel.util.LocaleUtil;
 import com.liferay.portal.kernel.util.PortalUtil;
 import com.liferay.portal.kernel.util.StringUtil;
+import com.liferay.portal.test.log.LogCapture;
+import com.liferay.portal.test.log.LoggerTestUtil;
 import com.liferay.portal.test.rule.Inject;
 
-import java.io.ByteArrayInputStream;
 import java.io.Serializable;
 
 import java.util.Objects;
@@ -82,7 +85,41 @@ public class RoomResourceTest extends BaseRoomResourceTestCase {
 	@Override
 	@Test
 	public void testPostRoomDuplicate() throws Exception {
-		ObjectEntry objectEntry1 = _objectEntryLocalService.addObjectEntry(
+		super.testPostRoomDuplicate();
+
+		_testPostRoomDuplicate();
+		_testPostRoomDuplicateWithFileEntryFromAnotherGroup();
+		_testPostRoomDuplicateWithoutPermission();
+		_testPostRoomDuplicateWithoutSite();
+	}
+
+	@Override
+	protected Room testPostRoomDuplicate_addRoom(Room room) throws Exception {
+		ObjectEntry objectEntry = _addObjectEntry(TestPropsValues.getUserId());
+
+		return roomResource.postRoomDuplicate(
+			objectEntry.getObjectEntryId(), room);
+	}
+
+	private FileEntry _addFileEntry(
+			boolean addGroupPermissions, long folderId, Group group)
+		throws Exception {
+
+		ServiceContext serviceContext =
+			ServiceContextTestUtil.getServiceContext(group.getGroupId());
+
+		serviceContext.setAddGroupPermissions(addGroupPermissions);
+		serviceContext.setAddGuestPermissions(false);
+
+		return _dlAppLocalService.addFileEntry(
+			null, TestPropsValues.getUserId(), group.getGroupId(), folderId,
+			RandomTestUtil.randomString() + ".txt", ContentTypes.TEXT_PLAIN,
+			TestDataConstants.TEST_BYTE_ARRAY, null, null, null,
+			serviceContext);
+	}
+
+	private ObjectEntry _addObjectEntry(long userId) throws Exception {
+		ObjectEntry objectEntry = _objectEntryLocalService.addObjectEntry(
 			0, TestPropsValues.getUserId(),
 			_objectDefinition.getObjectDefinitionId(), 0, null,
 			HashMapBuilder.<String, Serializable>put(
@@ -94,48 +131,19 @@ public class RoomResourceTest extends BaseRoomResourceTestCase {
 			).build(),
 			ServiceContextTestUtil.getServiceContext());
 
-		Group group1 = _groupLocalService.fetchGroup(
-			TestPropsValues.getCompanyId(),
-			_classNameLocalService.getClassNameId(
-				_objectDefinition.getClassName()),
-			objectEntry1.getObjectEntryId());
+		objectEntry = _objectEntryLocalService.getObjectEntry(
+			objectEntry.getObjectEntryId());
 
-		DLFolder dlFolder1 =
-			_dlFolderLocalService.getDLFolderByExternalReferenceCode(
-				DSRFolderConstants.EXTERNAL_REFERENCE_CODE_DSR_DOCUMENTS,
-				group1.getGroupId());
+		if (userId == objectEntry.getUserId()) {
+			return objectEntry;
+		}
 
-		DLFileEntry dlFileEntry1 = _addFileEntry(
-			dlFolder1.getFolderId(), group1);
+		objectEntry.setUserId(userId);
 
-		Room room = roomResource.postRoomDuplicate(
-			objectEntry1.getObjectEntryId(),
-			new Room() {
-				{
-					setFileEntryIds(new Long[] {dlFileEntry1.getFileEntryId()});
-					setName(
-						StringUtil.toLowerCase(
-							"A" + RandomTestUtil.randomString()));
-				}
-			});
+		return _objectEntryLocalService.updateObjectEntry(objectEntry);
+	}
 
-		Assert.assertTrue(room.getGroupId() > 0);
-		Assert.assertTrue(room.getId() != objectEntry1.getObjectEntryId());
-
-		DLFolder dlFolder2 =
-			_dlFolderLocalService.getDLFolderByExternalReferenceCode(
-				DSRFolderConstants.EXTERNAL_REFERENCE_CODE_DSR_DOCUMENTS,
-				room.getGroupId());
-
-		Assert.assertTrue(
-			ListUtil.exists(
-				_dlFileEntryLocalService.getFileEntries(
-					room.getGroupId(), dlFolder2.getFolderId()),
-				dlFileEntry2 -> Objects.equals(
-					dlFileEntry2.getTitle(), dlFileEntry1.getTitle())));
-
-		String password = RandomTestUtil.randomString();
-
+	private User _addUser(String password, boolean seller) throws Exception {
 		User user = UserTestUtil.addUser(
 			TestPropsValues.getCompanyId(), TestPropsValues.getUserId(),
 			password, RandomTestUtil.randomString() + "@liferay.com",
@@ -143,14 +151,28 @@ public class RoomResourceTest extends BaseRoomResourceTestCase {
 			RandomTestUtil.randomString(), RandomTestUtil.randomString(),
 			new long[0], ServiceContextTestUtil.getServiceContext());
 
-		objectEntry1 = _objectEntryLocalService.getObjectEntry(
-			objectEntry1.getObjectEntryId());
+		if (seller) {
+			Role role = _roleLocalService.getRole(
+				TestPropsValues.getCompanyId(),
+				DSRRoleConstants.NAME_DSR_SELLER);
 
-		objectEntry1.setUserId(user.getUserId());
+			_userLocalService.addRoleUsers(
+				role.getRoleId(), new long[] {user.getUserId()});
+		}
 
-		objectEntry1 = _objectEntryLocalService.updateObjectEntry(objectEntry1);
+		return user;
+	}
 
-		RoomResource roomResource = RoomResource.builder(
+	private Group _fetchGroup(ObjectEntry objectEntry) throws Exception {
+		return _groupLocalService.fetchGroup(
+			TestPropsValues.getCompanyId(),
+			_classNameLocalService.getClassNameId(
+				_objectDefinition.getClassName()),
+			objectEntry.getObjectEntryId());
+	}
+
+	private RoomResource _getRoomResource(String password, User user) {
+		return RoomResource.builder(
 		).authentication(
 			user.getEmailAddress(), password
 		).endpoint(
@@ -159,12 +181,88 @@ public class RoomResourceTest extends BaseRoomResourceTestCase {
 		).locale(
 			LocaleUtil.getDefault()
 		).build();
+	}
 
-		try {
+	private void _testPostRoomDuplicate() throws Exception {
+		ObjectEntry objectEntry = _addObjectEntry(TestPropsValues.getUserId());
+
+		Group group = _fetchGroup(objectEntry);
+
+		DLFolder dlFolder =
+			_dlFolderLocalService.getDLFolderByExternalReferenceCode(
+				DSRFolderConstants.EXTERNAL_REFERENCE_CODE_DSR_DOCUMENTS,
+				group.getGroupId());
+
+		FileEntry fileEntry = _addFileEntry(
+			false, dlFolder.getFolderId(), group);
+
+		Room room = roomResource.postRoomDuplicate(
+			objectEntry.getObjectEntryId(),
+			new Room() {
+				{
+					setFileEntryIds(new Long[] {fileEntry.getFileEntryId()});
+					setName(
+						StringUtil.toLowerCase(
+							"A" + RandomTestUtil.randomString()));
+				}
+			});
+
+		Assert.assertTrue(room.getGroupId() > 0);
+		Assert.assertTrue(room.getId() != objectEntry.getObjectEntryId());
+
+		DLFolder roomDLFolder =
+			_dlFolderLocalService.getDLFolderByExternalReferenceCode(
+				DSRFolderConstants.EXTERNAL_REFERENCE_CODE_DSR_DOCUMENTS,
+				room.getGroupId());
+
+		Assert.assertTrue(
+			ListUtil.exists(
+				_dlFileEntryLocalService.getFileEntries(
+					room.getGroupId(), roomDLFolder.getFolderId()),
+				dlFileEntry -> Objects.equals(
+					dlFileEntry.getTitle(), fileEntry.getTitle())));
+
+		String password = RandomTestUtil.randomString();
+
+		User user = _addUser(password, true);
+
+		RoomResource roomResource = _getRoomResource(password, user);
+
+		ObjectEntry userObjectEntry = _addObjectEntry(user.getUserId());
+
+		room = roomResource.postRoomDuplicate(
+			userObjectEntry.getObjectEntryId(),
+			new Room() {
+				{
+					setName(
+						StringUtil.toLowerCase(
+							"A" + RandomTestUtil.randomString()));
+				}
+			});
+
+		Assert.assertTrue(room.getGroupId() > 0);
+		Assert.assertTrue(room.getId() != userObjectEntry.getObjectEntryId());
+	}
+
+	private void _testPostRoomDuplicateWithFileEntryFromAnotherGroup()
+		throws Exception {
+
+		ObjectEntry objectEntry = _addObjectEntry(TestPropsValues.getUserId());
+
+		FileEntry fileEntry = _addFileEntry(
+			false, DLFolderConstants.DEFAULT_PARENT_FOLDER_ID, testGroup);
+
+		try (LogCapture logCapture = LoggerTestUtil.configureLog4JLogger(
+				"com.liferay.portal.vulcan.internal.jaxrs.exception.mapper." +
+					"WebApplicationExceptionMapper",
+				LoggerTestUtil.ERROR)) {
+
 			roomResource.postRoomDuplicate(
-				objectEntry1.getObjectEntryId(),
+				objectEntry.getObjectEntryId(),
 				new Room() {
 					{
+						setFileEntryIds(
+							new Long[] {fileEntry.getFileEntryId()});
 						setName(
 							StringUtil.toLowerCase(
 								"A" + RandomTestUtil.randomString()));
@@ -174,57 +272,115 @@ public class RoomResourceTest extends BaseRoomResourceTestCase {
 			Assert.fail();
 		}
 		catch (Problem.ProblemException problemException) {
-			String message = problemException.getMessage();
+			Problem problem = problemException.getProblem();
 
-			Assert.assertTrue(message, message.contains("Forbidden"));
+			Assert.assertEquals("BAD_REQUEST", problem.getStatus());
+			Assert.assertEquals(
+				StringBundler.concat(
+					"File entry ", fileEntry.getFileEntryId(),
+					" does not belong to room ",
+					objectEntry.getObjectEntryId()),
+				problem.getTitle());
 		}
 
-		Role role = _roleLocalService.getRole(
-			TestPropsValues.getCompanyId(), DSRRoleConstants.NAME_DSR_SELLER);
+		String password = RandomTestUtil.randomString();
 
-		_userLocalService.addRoleUsers(
-			role.getRoleId(), new long[] {user.getUserId()});
+		User user = _addUser(password, true);
 
-		room = roomResource.postRoomDuplicate(
-			objectEntry1.getObjectEntryId(),
-			new Room() {
-				{
-					setName(
-						StringUtil.toLowerCase(
-							"A" + RandomTestUtil.randomString()));
-				}
-			});
+		RoomResource roomResource = _getRoomResource(password, user);
 
-		Assert.assertTrue(room.getGroupId() > 0);
-		Assert.assertTrue(room.getId() != objectEntry1.getObjectEntryId());
+		ObjectEntry userObjectEntry = _addObjectEntry(user.getUserId());
+
+		assertHttpResponseStatusCode(
+			404,
+			roomResource.postRoomDuplicateHttpResponse(
+				userObjectEntry.getObjectEntryId(),
+				new Room() {
+					{
+						setFileEntryIds(
+							new Long[] {fileEntry.getFileEntryId()});
+						setName(
+							StringUtil.toLowerCase(
+								"A" + RandomTestUtil.randomString()));
+					}
+				}));
+
+		_userLocalService.addGroupUser(
+			testGroup.getGroupId(), user.getUserId());
+
+		FileEntry viewableFileEntry = _addFileEntry(
+			true, DLFolderConstants.DEFAULT_PARENT_FOLDER_ID, testGroup);
+
+		try (LogCapture logCapture = LoggerTestUtil.configureLog4JLogger(
+				"com.liferay.portal.vulcan.internal.jaxrs.exception.mapper." +
+					"WebApplicationExceptionMapper",
+				LoggerTestUtil.ERROR)) {
+
+			roomResource.postRoomDuplicate(
+				userObjectEntry.getObjectEntryId(),
+				new Room() {
+					{
+						setFileEntryIds(
+							new Long[] {viewableFileEntry.getFileEntryId()});
+						setName(
+							StringUtil.toLowerCase(
+								"A" + RandomTestUtil.randomString()));
+					}
+				});
+
+			Assert.fail();
+		}
+		catch (Problem.ProblemException problemException) {
+			Problem problem = problemException.getProblem();
+
+			Assert.assertEquals("BAD_REQUEST", problem.getStatus());
+			Assert.assertEquals(
+				StringBundler.concat(
+					"File entry ", viewableFileEntry.getFileEntryId(),
+					" does not belong to room ",
+					userObjectEntry.getObjectEntryId()),
+				problem.getTitle());
+		}
 	}
 
-	private DLFileEntry _addFileEntry(long folderId, Group group)
-		throws Exception {
+	private void _testPostRoomDuplicateWithoutPermission() throws Exception {
+		String password = RandomTestUtil.randomString();
 
-		ServiceContext serviceContext =
-			ServiceContextTestUtil.getServiceContext(group.getGroupId());
+		User user = _addUser(password, false);
 
-		serviceContext.setAddGroupPermissions(false);
-		serviceContext.setAddGuestPermissions(false);
+		RoomResource roomResource = _getRoomResource(password, user);
 
-		ServiceContextThreadLocal.pushServiceContext(serviceContext);
+		ObjectEntry objectEntry = _addObjectEntry(user.getUserId());
 
-		try {
-			return _dlFileEntryLocalService.addFileEntry(
-				null, TestPropsValues.getUserId(), group.getGroupId(),
-				group.getGroupId(), folderId, RandomTestUtil.randomString(),
-				null, RandomTestUtil.randomString(),
-				RandomTestUtil.randomString(), null, null,
-				DLFileEntryTypeConstants.FILE_ENTRY_TYPE_ID_BASIC_DOCUMENT,
-				null, null,
-				new ByteArrayInputStream(TestDataConstants.TEST_BYTE_ARRAY),
-				TestDataConstants.TEST_BYTE_ARRAY.length, null, null, null,
-				serviceContext);
-		}
-		finally {
-			ServiceContextThreadLocal.popServiceContext();
-		}
+		assertHttpResponseStatusCode(
+			403,
+			roomResource.postRoomDuplicateHttpResponse(
+				objectEntry.getObjectEntryId(),
+				new Room() {
+					{
+						setName(
+							StringUtil.toLowerCase(
+								"A" + RandomTestUtil.randomString()));
+					}
+				}));
+	}
+
+	private void _testPostRoomDuplicateWithoutSite() throws Exception {
+		ObjectEntry objectEntry = _addObjectEntry(TestPropsValues.getUserId());
+
+		_groupLocalService.deleteGroup(_fetchGroup(objectEntry));
+
+		assertHttpResponseStatusCode(
+			404,
+			roomResource.postRoomDuplicateHttpResponse(
+				objectEntry.getObjectEntryId(),
+				new Room() {
+					{
+						setName(
+							StringUtil.toLowerCase(
+								"A" + RandomTestUtil.randomString()));
+					}
+				}));
 	}
 
 	private AccountEntry _accountEntry;
@@ -234,6 +390,9 @@ public class RoomResourceTest extends BaseRoomResourceTestCase {
 
 	@Inject
 	private ClassNameLocalService _classNameLocalService;
+
+	@Inject
+	private DLAppLocalService _dlAppLocalService;
 
 	@Inject
 	private DLFileEntryLocalService _dlFileEntryLocalService;
