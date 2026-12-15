@@ -5,6 +5,7 @@
 
 package com.liferay.commerce.payment.service.impl;
 
+import com.liferay.commerce.payment.model.CommercePaymentEntry;
 import com.liferay.commerce.payment.model.CommercePaymentEntryAudit;
 import com.liferay.commerce.payment.service.base.CommercePaymentEntryAuditServiceBaseImpl;
 import com.liferay.portal.aop.AopService;
@@ -52,6 +53,9 @@ public class CommercePaymentEntryAuditServiceImpl
 				ActionKeys.VIEW);
 		}
 
+		_commercePaymentEntryModelResourcePermission.check(
+			permissionChecker, commercePaymentEntryId, ActionKeys.VIEW);
+
 		return commercePaymentEntryAuditPersistence.
 			findByCommercePaymentEntryId(
 				commercePaymentEntryId, start, end, orderByComparator);
@@ -98,5 +102,11 @@ public class CommercePaymentEntryAuditServiceImpl
 	)
 	private ModelResourcePermission<CommercePaymentEntryAudit>
 		_commercePaymentEntryAuditModelResourcePermission;
+
+	@Reference(
+		target = "(model.class.name=com.liferay.commerce.payment.model.CommercePaymentEntry)"
+	)
+	private ModelResourcePermission<CommercePaymentEntry>
+		_commercePaymentEntryModelResourcePermission;
 
 }
