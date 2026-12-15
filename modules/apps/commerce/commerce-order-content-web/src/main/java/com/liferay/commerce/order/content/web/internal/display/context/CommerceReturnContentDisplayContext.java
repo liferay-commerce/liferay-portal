@@ -38,6 +38,7 @@ import com.liferay.object.model.ObjectEntry;
 import com.liferay.object.model.ObjectRelationship;
 import com.liferay.object.service.ObjectDefinitionLocalService;
 import com.liferay.object.service.ObjectEntryLocalService;
+import com.liferay.object.service.ObjectEntryService;
 import com.liferay.object.service.ObjectRelationshipLocalService;
 import com.liferay.petra.function.transform.TransformUtil;
 import com.liferay.petra.string.StringBundler;
@@ -108,6 +109,7 @@ public class CommerceReturnContentDisplayContext {
 		ListTypeEntryService listTypeEntryService,
 		ObjectDefinitionLocalService objectDefinitionLocalService,
 		ObjectEntryLocalService objectEntryLocalService,
+		ObjectEntryService objectEntryService,
 		ObjectRelationshipLocalService objectRelationshipLocalService,
 		HttpServletRequest httpServletRequest) {
 
@@ -124,6 +126,7 @@ public class CommerceReturnContentDisplayContext {
 		_listTypeEntryService = listTypeEntryService;
 		_objectDefinitionLocalService = objectDefinitionLocalService;
 		_objectEntryLocalService = objectEntryLocalService;
+		_objectEntryService = objectEntryService;
 		_objectRelationshipLocalService = objectRelationshipLocalService;
 
 		_commerceContext = (CommerceContext)httpServletRequest.getAttribute(
@@ -218,12 +221,12 @@ public class CommerceReturnContentDisplayContext {
 		return commerceOrder.getCommerceOrderId();
 	}
 
-	public CommerceReturn getCommerceReturn() {
+	public CommerceReturn getCommerceReturn() throws PortalException {
 		if (_commerceReturn != null) {
 			return _commerceReturn;
 		}
 
-		ObjectEntry objectEntry = _objectEntryLocalService.fetchObjectEntry(
+		ObjectEntry objectEntry = _objectEntryService.fetchObjectEntry(
 			getCommerceReturnId());
 
 		if (objectEntry == null) {
@@ -246,12 +249,12 @@ public class CommerceReturnContentDisplayContext {
 		return _commerceReturnId;
 	}
 
-	public CommerceReturnItem getCommerceReturnItem() {
+	public CommerceReturnItem getCommerceReturnItem() throws PortalException {
 		if (_commerceReturnItem != null) {
 			return _commerceReturnItem;
 		}
 
-		ObjectEntry objectEntry = _objectEntryLocalService.fetchObjectEntry(
+		ObjectEntry objectEntry = _objectEntryService.fetchObjectEntry(
 			getCommerceReturnItemId());
 
 		if (objectEntry == null) {
@@ -333,7 +336,9 @@ public class CommerceReturnContentDisplayContext {
 		).build();
 	}
 
-	public CreationMenu getCommerceReturnItemCreationMenu() {
+	public CreationMenu getCommerceReturnItemCreationMenu()
+		throws PortalException {
+
 		CreationMenu creationMenu = new CreationMenu();
 
 		CommerceReturn commerceReturn = getCommerceReturn();
@@ -641,7 +646,7 @@ public class CommerceReturnContentDisplayContext {
 		return StringPool.BLANK;
 	}
 
-	public String getReturnStatus() {
+	public String getReturnStatus() throws PortalException {
 		CommerceReturn commerceReturn = getCommerceReturn();
 
 		if (commerceReturn == null) {
@@ -651,7 +656,7 @@ public class CommerceReturnContentDisplayContext {
 		return commerceReturn.getReturnStatus();
 	}
 
-	public String getReturnStatusDisplayType() {
+	public String getReturnStatusDisplayType() throws PortalException {
 		String returnStatus = getReturnStatus();
 
 		if (returnStatus.equals(
@@ -753,7 +758,7 @@ public class CommerceReturnContentDisplayContext {
 		return _getTotalAmount();
 	}
 
-	public String getUnitsReturned() {
+	public String getUnitsReturned() throws PortalException {
 		CommerceReturn commerceReturn = getCommerceReturn();
 
 		if (commerceReturn == null) {
@@ -883,6 +888,7 @@ public class CommerceReturnContentDisplayContext {
 	private final ListTypeEntryService _listTypeEntryService;
 	private final ObjectDefinitionLocalService _objectDefinitionLocalService;
 	private final ObjectEntryLocalService _objectEntryLocalService;
+	private final ObjectEntryService _objectEntryService;
 	private final ObjectRelationshipLocalService
 		_objectRelationshipLocalService;
 

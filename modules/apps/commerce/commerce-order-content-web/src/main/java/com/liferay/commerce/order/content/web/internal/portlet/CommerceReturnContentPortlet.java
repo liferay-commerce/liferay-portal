@@ -17,6 +17,7 @@ import com.liferay.list.type.service.ListTypeDefinitionService;
 import com.liferay.list.type.service.ListTypeEntryService;
 import com.liferay.object.service.ObjectDefinitionLocalService;
 import com.liferay.object.service.ObjectEntryLocalService;
+import com.liferay.object.service.ObjectEntryService;
 import com.liferay.object.service.ObjectRelationshipLocalService;
 import com.liferay.portal.kernel.comment.DiscussionPermission;
 import com.liferay.portal.kernel.language.Language;
@@ -78,7 +79,7 @@ public class CommerceReturnContentPortlet extends MVCPortlet {
 						_discussionPermission, _language,
 						_listTypeDefinitionService, _listTypeEntryService,
 						_objectDefinitionLocalService, _objectEntryLocalService,
-						_objectRelationshipLocalService,
+						_objectEntryService, _objectRelationshipLocalService,
 						_portal.getHttpServletRequest(renderRequest));
 
 			renderRequest.setAttribute(
@@ -128,6 +129,9 @@ public class CommerceReturnContentPortlet extends MVCPortlet {
 
 	@Reference
 	private ObjectEntryLocalService _objectEntryLocalService;
+
+	@Reference
+	private ObjectEntryService _objectEntryService;
 
 	@Reference
 	private ObjectRelationshipLocalService _objectRelationshipLocalService;

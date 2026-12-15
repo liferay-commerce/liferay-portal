@@ -34,6 +34,7 @@ import com.liferay.object.model.ObjectEntry;
 import com.liferay.object.model.ObjectRelationship;
 import com.liferay.object.service.ObjectDefinitionLocalService;
 import com.liferay.object.service.ObjectEntryLocalService;
+import com.liferay.object.service.ObjectEntryService;
 import com.liferay.object.service.ObjectRelationshipLocalService;
 import com.liferay.petra.string.StringBundler;
 import com.liferay.petra.string.StringPool;
@@ -104,6 +105,7 @@ public class CommerceReturnEditDisplayContext {
 			ListTypeEntryService listTypeEntryService,
 			ObjectDefinitionLocalService objectDefinitionLocalService,
 			ObjectEntryLocalService objectEntryLocalService,
+			ObjectEntryService objectEntryService,
 			ObjectRelationshipLocalService objectRelationshipLocalService,
 			RenderRequest renderRequest)
 		throws PortalException {
@@ -135,11 +137,14 @@ public class CommerceReturnEditDisplayContext {
 
 		if (commerceReturnId > 0) {
 			_commerceReturn = new CommerceReturn(
-				objectEntryLocalService.getObjectEntry(commerceReturnId));
+				objectEntryService.getObjectEntry(commerceReturnId));
 		}
 		else {
 			_commerceReturn = null;
 		}
+
+		_commerceReturnItemObjectEntry = objectEntryService.fetchObjectEntry(
+			getCommerceReturnItemId());
 	}
 
 	public String getAmountFormatted(BigDecimal amount) throws PortalException {
@@ -236,18 +241,14 @@ public class CommerceReturnEditDisplayContext {
 	}
 
 	public CommerceReturnItem getCommerceReturnItem() {
-		if (_commerceReturnItem != null) {
+		if ((_commerceReturnItem != null) ||
+			(_commerceReturnItemObjectEntry == null)) {
+
 			return _commerceReturnItem;
 		}
 
-		ObjectEntry objectEntry = _objectEntryLocalService.fetchObjectEntry(
-			getCommerceReturnItemId());
-
-		if (objectEntry == null) {
-			return _commerceReturnItem;
-		}
-
-		_commerceReturnItem = new CommerceReturnItem(objectEntry);
+		_commerceReturnItem = new CommerceReturnItem(
+			_commerceReturnItemObjectEntry);
 
 		return _commerceReturnItem;
 	}
@@ -327,14 +328,12 @@ public class CommerceReturnEditDisplayContext {
 			return _commerceOrderItem;
 		}
 
-		ObjectEntry objectEntry = _objectEntryLocalService.fetchObjectEntry(
-			getCommerceReturnItemId());
-
-		if (objectEntry == null) {
+		if (_commerceReturnItemObjectEntry == null) {
 			return null;
 		}
 
-		Map<String, Serializable> values = objectEntry.getValues();
+		Map<String, Serializable> values =
+			_commerceReturnItemObjectEntry.getValues();
 
 		_commerceOrderItem =
 			_commerceOrderItemLocalService.fetchCommerceOrderItem(
@@ -784,6 +783,7 @@ public class CommerceReturnEditDisplayContext {
 	private long _commerceReturnId;
 	private CommerceReturnItem _commerceReturnItem;
 	private long _commerceReturnItemId;
+	private final ObjectEntry _commerceReturnItemObjectEntry;
 	private final CommerceReturnRequestHelper _commerceReturnRequestHelper;
 	private final Language _language;
 	private final ListTypeDefinitionService _listTypeDefinitionService;

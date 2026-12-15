@@ -17,6 +17,7 @@ import com.liferay.list.type.service.ListTypeEntryService;
 import com.liferay.object.exception.NoSuchObjectEntryException;
 import com.liferay.object.service.ObjectDefinitionLocalService;
 import com.liferay.object.service.ObjectEntryLocalService;
+import com.liferay.object.service.ObjectEntryService;
 import com.liferay.object.service.ObjectRelationshipLocalService;
 import com.liferay.portal.kernel.language.Language;
 import com.liferay.portal.kernel.portlet.bridges.mvc.MVCRenderCommand;
@@ -58,8 +59,8 @@ public class EditCommerceReturnExternalReferenceCodeMVCRenderCommand
 					_commercePaymentEntryService, _commercePriceFormatter,
 					_language, _listTypeDefinitionService,
 					_listTypeEntryService, _objectDefinitionLocalService,
-					_objectEntryLocalService, _objectRelationshipLocalService,
-					renderRequest);
+					_objectEntryLocalService, _objectEntryService,
+					_objectRelationshipLocalService, renderRequest);
 
 			renderRequest.setAttribute(
 				WebKeys.PORTLET_DISPLAY_CONTEXT,
@@ -112,6 +113,9 @@ public class EditCommerceReturnExternalReferenceCodeMVCRenderCommand
 
 	@Reference
 	private ObjectEntryLocalService _objectEntryLocalService;
+
+	@Reference
+	private ObjectEntryService _objectEntryService;
 
 	@Reference
 	private ObjectRelationshipLocalService _objectRelationshipLocalService;
