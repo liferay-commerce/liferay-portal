@@ -42,7 +42,8 @@ public class AccountGroupRelServiceImpl extends AccountGroupRelServiceBaseImpl {
 			long accountGroupId, String className, long classPK)
 		throws PortalException {
 
-		_checkModelResourcePermission(className, new long[] {classPK});
+		_checkModelResourcePermission(
+			ActionKeys.UPDATE, className, new long[] {classPK});
 		_checkPermission(
 			accountGroupId, className, AccountActionKeys.ASSIGN_ACCOUNTS);
 
@@ -55,7 +56,7 @@ public class AccountGroupRelServiceImpl extends AccountGroupRelServiceBaseImpl {
 			long accountGroupId, String className, long[] classPKs)
 		throws PortalException {
 
-		_checkModelResourcePermission(className, classPKs);
+		_checkModelResourcePermission(ActionKeys.UPDATE, className, classPKs);
 		_checkPermission(
 			accountGroupId, className, AccountActionKeys.ASSIGN_ACCOUNTS);
 
@@ -75,7 +76,7 @@ public class AccountGroupRelServiceImpl extends AccountGroupRelServiceBaseImpl {
 		}
 
 		_checkModelResourcePermission(
-			accountGroupRel.getClassName(),
+			ActionKeys.UPDATE, accountGroupRel.getClassName(),
 			new long[] {accountGroupRel.getClassPK()});
 		_checkPermission(
 			accountGroupRel.getAccountGroupId(), accountGroupRel.getClassName(),
@@ -90,7 +91,7 @@ public class AccountGroupRelServiceImpl extends AccountGroupRelServiceBaseImpl {
 			long accountGroupId, String className, long[] classPKs)
 		throws PortalException {
 
-		_checkModelResourcePermission(className, classPKs);
+		_checkModelResourcePermission(ActionKeys.UPDATE, className, classPKs);
 		_checkPermission(
 			accountGroupId, className, AccountActionKeys.ASSIGN_ACCOUNTS);
 
@@ -102,6 +103,9 @@ public class AccountGroupRelServiceImpl extends AccountGroupRelServiceBaseImpl {
 	public AccountGroupRel fetchAccountGroupRel(
 			long accountGroupId, String className, long classPK)
 		throws PortalException {
+
+		_checkModelResourcePermission(
+			ActionKeys.VIEW, className, new long[] {classPK});
 
 		AccountGroupRel accountGroupRel =
 			accountGroupRelPersistence.fetchByA_C_C(
@@ -123,6 +127,9 @@ public class AccountGroupRelServiceImpl extends AccountGroupRelServiceBaseImpl {
 		AccountGroupRel accountGroupRel =
 			accountGroupRelPersistence.findByPrimaryKey(accountGroupRelId);
 
+		_checkModelResourcePermission(
+			ActionKeys.VIEW, accountGroupRel.getClassName(),
+			new long[] {accountGroupRel.getClassPK()});
 		_checkPermission(
 			accountGroupRel.getAccountGroupId(), accountGroupRel.getClassName(),
 			AccountActionKeys.VIEW_ACCOUNTS);
@@ -131,7 +138,7 @@ public class AccountGroupRelServiceImpl extends AccountGroupRelServiceBaseImpl {
 	}
 
 	private void _checkModelResourcePermission(
-			String className, long[] classPKs)
+			String actionId, String className, long[] classPKs)
 		throws PortalException {
 
 		if (Objects.equals(AccountEntry.class.getName(), className)) {
@@ -145,12 +152,11 @@ public class AccountGroupRelServiceImpl extends AccountGroupRelServiceBaseImpl {
 
 		if (modelResourcePermission == null) {
 			throw new PrincipalException.MustHavePermission(
-				permissionChecker, className, 0, ActionKeys.UPDATE);
+				permissionChecker, className, 0, actionId);
 		}
 
 		for (long classPK : classPKs) {
-			modelResourcePermission.check(
-				permissionChecker, classPK, ActionKeys.UPDATE);
+			modelResourcePermission.check(permissionChecker, classPK, actionId);
 		}
 	}
 
