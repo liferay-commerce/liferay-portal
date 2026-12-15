@@ -255,4 +255,4 @@ public interface CommerceDiscountService extends BaseService {
 		throws PortalException;
 
 }
-// LIFERAY-SERVICE-BUILDER-HASH:414150375
+// LIFERAY-SERVICE-BUILDER-HASH:1119194843
