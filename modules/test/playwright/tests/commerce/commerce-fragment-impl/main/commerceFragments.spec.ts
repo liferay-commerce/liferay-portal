@@ -171,3 +171,52 @@ test(
 		});
 	}
 );
+
+test(
+	'Account selector panel title is rendered as text in page edit mode',
+	{tag: '@LPD-121400'},
+	async ({apiHelpers, page, pageEditorPage, site}) => {
+		const panelTitle = `<img alt="" src="x" /><b>${getRandomString()}</b> & "panel"`;
+
+		const layout = await apiHelpers.headlessDelivery.createSitePage({
+			pageDefinition: getPageDefinition([
+				getFragmentDefinition({
+					id: getRandomString(),
+					key: 'COMMERCE_ACCOUNT_SELECTOR_FRAGMENTS-account-selector-fragment',
+					pageElements: [
+						{
+							id: getRandomString(),
+							pageElements: [],
+							type: 'FragmentDropZone',
+						},
+						{
+							id: getRandomString(),
+							pageElements: [
+								getFragmentDefinition({
+									fragmentConfig: {
+										key: 'account-selector-panel',
+										title: panelTitle,
+									},
+									id: getRandomString(),
+									key: 'COMMERCE_ACCOUNT_SELECTOR_FRAGMENTS-account-selector-panel',
+								}),
+							],
+							type: 'FragmentDropZone',
+						},
+					],
+				}),
+			]),
+			siteId: site.id,
+			title: getRandomString(),
+		});
+
+		await pageEditorPage.goto(layout, site.friendlyUrlPath);
+
+		const panelTitleElement = page.locator(
+			'[id$="-account-selector-panel-title"]'
+		);
+
+		await expect(panelTitleElement).toHaveText(panelTitle);
+		await expect(panelTitleElement.locator('img, b')).toHaveCount(0);
+	}
+);

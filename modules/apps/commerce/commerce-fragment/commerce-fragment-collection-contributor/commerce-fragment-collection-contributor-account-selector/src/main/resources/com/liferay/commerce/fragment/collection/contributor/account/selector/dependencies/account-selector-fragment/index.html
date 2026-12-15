@@ -54,7 +54,7 @@
 
 		<div class="dropdown-menu" id="${fragmentEntryLinkNamespace}-account-selector-dropdown-menu">
 			<div class="account-selector-dropdown-panel">
-				<div class="align-items-center d-flex dropdown-section item-list-head justify-content-between" data-active-panel-key="${configuration.defaultPanelKey}"[#if layoutMode == 'edit'] data-step="0"[/#if] id="${fragmentEntryLinkNamespace}-account-selector-dropdown-header">
+				<div class="align-items-center d-flex dropdown-section item-list-head justify-content-between" data-active-panel-key="${htmlUtil.escapeAttribute(configuration.defaultPanelKey)}"[#if layoutMode == 'edit'] data-step="0"[/#if] id="${fragmentEntryLinkNamespace}-account-selector-dropdown-header">
 					<button aria-label="${languageUtil.get(locale, "back-to-accounts")}" class="btn btn-monospaced btn-unstyled" id="${fragmentEntryLinkNamespace}-account-selector-dropdown-prev-button" type="button">
 						<svg class="lexicon-icon lexicon-icon-angle-left-small" focusable="false" role="presentation">
 							<use href="/o/admin-theme/images/clay/icons.svg#angle-left-small"></use>
