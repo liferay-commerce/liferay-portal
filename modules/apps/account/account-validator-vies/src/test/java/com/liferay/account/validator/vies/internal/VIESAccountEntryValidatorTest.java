@@ -11,10 +11,10 @@ import com.liferay.account.manager.AccountEntryValidatorResultManager;
 import com.liferay.account.model.AccountEntry;
 import com.liferay.account.validator.AccountEntryValidatorResult;
 import com.liferay.account.validator.vies.configuration.VIESAccountEntryValidatorConfiguration;
+import com.liferay.account.validator.vies.internal.client.VIESClient;
 import com.liferay.portal.configuration.module.configuration.ConfigurationProvider;
 import com.liferay.portal.configuration.module.configuration.ConfigurationProviderUtil;
 import com.liferay.portal.json.JSONFactoryImpl;
-import com.liferay.portal.kernel.json.JSONException;
 import com.liferay.portal.kernel.json.JSONFactoryUtil;
 import com.liferay.portal.kernel.json.JSONObject;
 import com.liferay.portal.kernel.json.JSONUtil;
@@ -25,22 +25,19 @@ import com.liferay.portal.kernel.test.ReflectionTestUtil;
 import com.liferay.portal.kernel.test.util.RandomTestUtil;
 import com.liferay.portal.kernel.util.HashMapBuilder;
 import com.liferay.portal.kernel.util.SetUtil;
-import com.liferay.portal.kernel.util.StringUtil;
+import com.liferay.portal.security.configuration.URLFetchSecurityCompanyConfiguration;
 import com.liferay.portal.test.rule.LiferayUnitTestRule;
-
-import com.sun.net.httpserver.HttpContext;
-import com.sun.net.httpserver.HttpServer;
-
-import java.io.IOException;
-import java.io.OutputStream;
-
-import java.net.InetSocketAddress;
-
-import java.nio.charset.StandardCharsets;
 
 import java.util.Map;
 
-import org.junit.After;
+import org.apache.http.client.methods.CloseableHttpResponse;
+import org.apache.http.client.methods.HttpPost;
+import org.apache.http.client.methods.HttpUriRequest;
+import org.apache.http.entity.ContentType;
+import org.apache.http.entity.StringEntity;
+import org.apache.http.impl.client.CloseableHttpClient;
+import org.apache.http.util.EntityUtils;
+
 import org.junit.Assert;
 import org.junit.Before;
 import org.junit.BeforeClass;
@@ -79,13 +76,6 @@ public class VIESAccountEntryValidatorTest {
 		ReflectionTestUtil.setFieldValue(
 			_viesAccountEntryValidator, "_configurationProvider",
 			_configurationProvider);
-	}
-
-	@After
-	public void tearDown() {
-		if (_httpServer != null) {
-			_httpServer.stop(0);
-		}
 	}
 
 	@Test
@@ -246,7 +236,11 @@ public class VIESAccountEntryValidatorTest {
 	public void testValidate() throws Exception {
 		try (MockedStatic<ConfigurationProviderUtil>
 				configurationProviderUtilMockedStatic = Mockito.mockStatic(
-					ConfigurationProviderUtil.class)) {
+					ConfigurationProviderUtil.class);
+			AutoCloseable autoCloseable =
+				ReflectionTestUtil.setFieldValueWithAutoCloseable(
+					VIESClient.class, "_closeableHttpClient",
+					_closeableHttpClient)) {
 
 			_mockVIESAccountEntryValidatorConfiguration(
 				new String[] {RandomTestUtil.randomString()}, false);
@@ -302,7 +296,7 @@ public class VIESAccountEntryValidatorTest {
 			Mockito.when(
 				viesAccountEntryValidatorConfiguration.viesEndpointURL()
 			).thenReturn(
-				"http://localhost:" + _PORT + "/check-vat-number"
+				"https://" + RandomTestUtil.randomString() + "/check-vat-number"
 			);
 
 			configurationProviderUtilMockedStatic.when(
@@ -311,6 +305,14 @@ public class VIESAccountEntryValidatorTest {
 					Mockito.anyLong())
 			).thenReturn(
 				viesAccountEntryValidatorConfiguration
+			);
+
+			configurationProviderUtilMockedStatic.when(
+				() -> ConfigurationProviderUtil.getCompanyConfiguration(
+					Mockito.eq(URLFetchSecurityCompanyConfiguration.class),
+					Mockito.anyLong())
+			).thenReturn(
+				Mockito.mock(URLFetchSecurityCompanyConfiguration.class)
 			);
 
 			AccountEntryValidatorResult accountEntryValidatorResult = _validate(
@@ -369,7 +371,7 @@ public class VIESAccountEntryValidatorTest {
 			String unexpectedVatNumber = RandomTestUtil.randomString();
 			String validVatNumber = RandomTestUtil.randomString();
 
-			_startHttpServer(
+			_mockResponses(
 				HashMapBuilder.put(
 					blockedVatNumber,
 					JSONUtil.put(
@@ -569,6 +571,36 @@ public class VIESAccountEntryValidatorTest {
 		);
 	}
 
+	private void _mockResponses(Map<String, String> responses)
+		throws Exception {
+
+		Mockito.doAnswer(
+			invocation -> {
+				HttpPost httpPost = invocation.getArgument(0);
+
+				JSONObject jsonObject = JSONFactoryUtil.createJSONObject(
+					EntityUtils.toString(httpPost.getEntity()));
+
+				CloseableHttpResponse closeableHttpResponse = Mockito.mock(
+					CloseableHttpResponse.class);
+
+				Mockito.when(
+					closeableHttpResponse.getEntity()
+				).thenReturn(
+					new StringEntity(
+						responses.get(jsonObject.getString("vatNumber")),
+						ContentType.APPLICATION_JSON)
+				);
+
+				return closeableHttpResponse;
+			}
+		).when(
+			_closeableHttpClient
+		).execute(
+			Mockito.any(HttpUriRequest.class)
+		);
+	}
+
 	private VIESAccountEntryValidatorConfiguration
 			_mockVIESAccountEntryValidatorConfiguration(
 				String[] countryCodes, boolean enabled)
@@ -599,45 +631,6 @@ public class VIESAccountEntryValidatorTest {
 		);
 
 		return viesAccountEntryValidatorConfiguration;
-	}
-
-	private void _startHttpServer(Map<String, String> responses)
-		throws Exception {
-
-		_httpServer = HttpServer.create(new InetSocketAddress(_PORT), 0);
-
-		HttpContext httpContext = _httpServer.createContext(
-			"/check-vat-number");
-
-		httpContext.setHandler(
-			httpExchange -> {
-				JSONObject jsonObject = null;
-
-				try {
-					jsonObject = JSONFactoryUtil.createJSONObject(
-						StringUtil.read(httpExchange.getRequestBody()));
-				}
-				catch (JSONException jsonException) {
-					throw new IOException(jsonException);
-				}
-
-				String response = responses.get(
-					jsonObject.getString("vatNumber"));
-
-				byte[] bytes = response.getBytes(StandardCharsets.UTF_8);
-
-				httpExchange.sendResponseHeaders(200, bytes.length);
-
-				try (OutputStream outputStream =
-						httpExchange.getResponseBody()) {
-
-					outputStream.write(bytes);
-
-					outputStream.flush();
-				}
-			});
-
-		_httpServer.start();
 	}
 
 	private AccountEntryValidatorResult _validate(
@@ -676,16 +669,15 @@ public class VIESAccountEntryValidatorTest {
 		return _validate(billingAddressId, 0, companyId, taxIdNumber);
 	}
 
-	private static final int _PORT = 4252;
-
 	private final AccountEntryValidatorResultManager
 		_accountEntryValidatorResultManager = Mockito.mock(
 			AccountEntryValidatorResultManager.class);
 	private final AddressLocalService _addressLocalService = Mockito.mock(
 		AddressLocalService.class);
+	private final CloseableHttpClient _closeableHttpClient = Mockito.mock(
+		CloseableHttpClient.class);
 	private final ConfigurationProvider _configurationProvider = Mockito.mock(
 		ConfigurationProvider.class);
-	private HttpServer _httpServer;
 	private final VIESAccountEntryValidator _viesAccountEntryValidator =
 		new VIESAccountEntryValidator();
 

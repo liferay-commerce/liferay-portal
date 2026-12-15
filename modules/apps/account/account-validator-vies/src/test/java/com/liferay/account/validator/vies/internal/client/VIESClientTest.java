@@ -12,25 +12,31 @@ import com.liferay.portal.kernel.json.JSONArray;
 import com.liferay.portal.kernel.json.JSONFactoryUtil;
 import com.liferay.portal.kernel.json.JSONObject;
 import com.liferay.portal.kernel.json.JSONUtil;
+import com.liferay.portal.kernel.test.ReflectionTestUtil;
 import com.liferay.portal.kernel.test.util.RandomTestUtil;
+import com.liferay.portal.kernel.util.InetAddressUtil;
+import com.liferay.portal.security.configuration.URLFetchSecurityCompanyConfiguration;
 import com.liferay.portal.test.rule.LiferayUnitTestRule;
 
-import com.sun.net.httpserver.HttpContext;
-import com.sun.net.httpserver.HttpServer;
+import java.io.IOException;
 
-import java.io.OutputStream;
+import java.net.InetAddress;
 
-import java.net.InetSocketAddress;
-
-import java.nio.charset.StandardCharsets;
+import org.apache.http.client.methods.CloseableHttpResponse;
+import org.apache.http.client.methods.HttpUriRequest;
+import org.apache.http.entity.ContentType;
+import org.apache.http.entity.StringEntity;
+import org.apache.http.impl.client.CloseableHttpClient;
 
 import org.junit.After;
 import org.junit.Assert;
+import org.junit.Before;
 import org.junit.BeforeClass;
 import org.junit.ClassRule;
 import org.junit.Rule;
 import org.junit.Test;
 
+import org.mockito.ArgumentCaptor;
 import org.mockito.MockedStatic;
 import org.mockito.Mockito;
 
@@ -51,79 +57,44 @@ public class VIESClientTest {
 		jsonFactoryUtil.setJSONFactory(new JSONFactoryImpl());
 	}
 
+	@Before
+	public void setUp() throws Exception {
+		_configurationProviderUtilMockedStatic.when(
+			() -> ConfigurationProviderUtil.getCompanyConfiguration(
+				URLFetchSecurityCompanyConfiguration.class, _COMPANY_ID)
+		).thenReturn(
+			_urlFetchSecurityCompanyConfiguration
+		);
+
+		_inetAddressUtilMockedStatic.when(
+			() -> InetAddressUtil.getInetAddressByName(Mockito.anyString())
+		).thenReturn(
+			InetAddress.getByName(_PUBLIC_IP_ADDRESS)
+		);
+
+		_inetAddressUtilMockedStatic.when(
+			() -> InetAddressUtil.getInetAddressByName("127.0.0.1")
+		).thenReturn(
+			InetAddress.getLoopbackAddress()
+		);
+
+		_inetAddressUtilMockedStatic.when(
+			() -> InetAddressUtil.isLocalInetAddress(
+				Mockito.any(InetAddress.class))
+		).thenCallRealMethod();
+	}
+
 	@After
 	public void tearDown() {
-		if (_httpServer != null) {
-			_httpServer.stop(0);
-		}
+		_configurationProviderUtilMockedStatic.close();
+		_inetAddressUtilMockedStatic.close();
 	}
 
 	@Test
 	public void testCheckVatNumber() throws Exception {
-		try (MockedStatic<ConfigurationProviderUtil>
-				configurationProviderUtilMockedStatic = Mockito.mockStatic(
-					ConfigurationProviderUtil.class)) {
-
-			VIESAccountEntryValidatorConfiguration
-				viesAccountEntryValidatorConfiguration = Mockito.mock(
-					VIESAccountEntryValidatorConfiguration.class);
-
-			Mockito.when(
-				viesAccountEntryValidatorConfiguration.viesEndpointURL()
-			).thenReturn(
-				"http://localhost:" + _PORT + "/check-vat-number"
-			);
-
-			long companyId = RandomTestUtil.randomLong();
-
-			configurationProviderUtilMockedStatic.when(
-				() -> ConfigurationProviderUtil.getCompanyConfiguration(
-					VIESAccountEntryValidatorConfiguration.class, companyId)
-			).thenReturn(
-				viesAccountEntryValidatorConfiguration
-			);
-
-			VIESClient viesClient = new VIESClient();
-
-			JSONObject jsonObject = viesClient.checkVatNumber(
-				companyId, _getRequestJSONObject());
-
-			_assertError("IO_ERROR", jsonObject);
-
-			_startHttpServer(
-				JSONUtil.put(
-					"actionSucceed", false
-				).put(
-					"errorWrappers",
-					JSONUtil.putAll(JSONUtil.put("error", "MS_UNAVAILABLE"))
-				).toString());
-
-			jsonObject = viesClient.checkVatNumber(
-				companyId, _getRequestJSONObject());
-
-			_assertError("MS_UNAVAILABLE", jsonObject);
-
-			String countryCode = RandomTestUtil.randomString();
-			String vatNumber = RandomTestUtil.randomString();
-
-			_startHttpServer(
-				JSONUtil.put(
-					"countryCode", countryCode
-				).put(
-					"valid", true
-				).put(
-					"vatNumber", vatNumber
-				).toString());
-
-			jsonObject = viesClient.checkVatNumber(
-				companyId, _getRequestJSONObject());
-
-			Assert.assertEquals(
-				countryCode, jsonObject.getString("countryCode"));
-			Assert.assertNull(jsonObject.opt("errorWrappers"));
-			Assert.assertTrue(jsonObject.getBoolean("valid"));
-			Assert.assertEquals(vatNumber, jsonObject.getString("vatNumber"));
-		}
+		_testCheckVatNumber();
+		_testCheckVatNumberWithLocalNetworkAddress();
+		_testCheckVatNumberWithURLHostsAllowed();
 	}
 
 	private void _assertError(
@@ -138,44 +109,272 @@ public class VIESClientTest {
 		Assert.assertEquals(jsonArray.toString(), 1, jsonArray.length());
 	}
 
-	private JSONObject _getRequestJSONObject() {
-		return JSONUtil.put(
-			"countryCode", "IT"
-		).put(
-			"vatNumber", RandomTestUtil.randomString()
+	private void _mockResponse(String response) throws Exception {
+		CloseableHttpResponse closeableHttpResponse = Mockito.mock(
+			CloseableHttpResponse.class);
+
+		Mockito.when(
+			closeableHttpResponse.getEntity()
+		).thenReturn(
+			new StringEntity(response, ContentType.APPLICATION_JSON)
+		);
+
+		Mockito.doReturn(
+			closeableHttpResponse
+		).when(
+			_closeableHttpClient
+		).execute(
+			Mockito.any(HttpUriRequest.class)
 		);
 	}
 
-	private void _startHttpServer(String response) throws Exception {
-		if (_httpServer != null) {
-			_httpServer.stop(0);
-		}
+	private void _mockVIESEndpointURL(String viesEndpointURL) {
+		VIESAccountEntryValidatorConfiguration
+			viesAccountEntryValidatorConfiguration = Mockito.mock(
+				VIESAccountEntryValidatorConfiguration.class);
 
-		_httpServer = HttpServer.create(new InetSocketAddress(_PORT), 0);
+		Mockito.when(
+			viesAccountEntryValidatorConfiguration.viesEndpointURL()
+		).thenReturn(
+			viesEndpointURL
+		);
 
-		HttpContext httpContext = _httpServer.createContext(
-			"/check-vat-number");
-
-		httpContext.setHandler(
-			httpExchange -> {
-				byte[] bytes = response.getBytes(StandardCharsets.UTF_8);
-
-				httpExchange.sendResponseHeaders(200, bytes.length);
-
-				try (OutputStream outputStream =
-						httpExchange.getResponseBody()) {
-
-					outputStream.write(bytes);
-
-					outputStream.flush();
-				}
-			});
-
-		_httpServer.start();
+		_configurationProviderUtilMockedStatic.when(
+			() -> ConfigurationProviderUtil.getCompanyConfiguration(
+				VIESAccountEntryValidatorConfiguration.class, _COMPANY_ID)
+		).thenReturn(
+			viesAccountEntryValidatorConfiguration
+		);
 	}
 
-	private static final int _PORT = 4251;
+	private void _testCheckVatNumber() throws Exception {
+		String viesEndpointURL =
+			"https://" + RandomTestUtil.randomString() + "/check-vat-number";
 
-	private HttpServer _httpServer;
+		_mockVIESEndpointURL(viesEndpointURL);
+
+		try (AutoCloseable autoCloseable =
+				ReflectionTestUtil.setFieldValueWithAutoCloseable(
+					VIESClient.class, "_closeableHttpClient",
+					_closeableHttpClient)) {
+
+			Mockito.doThrow(
+				new IOException(RandomTestUtil.randomString())
+			).when(
+				_closeableHttpClient
+			).execute(
+				Mockito.any(HttpUriRequest.class)
+			);
+
+			VIESClient viesClient = new VIESClient();
+
+			_assertError(
+				"IO_ERROR",
+				viesClient.checkVatNumber(
+					_COMPANY_ID,
+					JSONUtil.put(
+						"countryCode", "IT"
+					).put(
+						"vatNumber", RandomTestUtil.randomString()
+					)));
+
+			_mockResponse(
+				JSONUtil.put(
+					"actionSucceed", false
+				).put(
+					"errorWrappers",
+					JSONUtil.putAll(JSONUtil.put("error", "MS_UNAVAILABLE"))
+				).toString());
+
+			_assertError(
+				"MS_UNAVAILABLE",
+				viesClient.checkVatNumber(
+					_COMPANY_ID,
+					JSONUtil.put(
+						"countryCode", "IT"
+					).put(
+						"vatNumber", RandomTestUtil.randomString()
+					)));
+
+			String countryCode = RandomTestUtil.randomString();
+			String vatNumber = RandomTestUtil.randomString();
+
+			_mockResponse(
+				JSONUtil.put(
+					"countryCode", countryCode
+				).put(
+					"valid", true
+				).put(
+					"vatNumber", vatNumber
+				).toString());
+
+			JSONObject jsonObject = viesClient.checkVatNumber(
+				_COMPANY_ID,
+				JSONUtil.put(
+					"countryCode", "IT"
+				).put(
+					"vatNumber", RandomTestUtil.randomString()
+				));
+
+			Assert.assertEquals(
+				countryCode, jsonObject.getString("countryCode"));
+			Assert.assertNull(jsonObject.opt("errorWrappers"));
+			Assert.assertTrue(jsonObject.getBoolean("valid"));
+			Assert.assertEquals(vatNumber, jsonObject.getString("vatNumber"));
+
+			ArgumentCaptor<HttpUriRequest> argumentCaptor =
+				ArgumentCaptor.forClass(HttpUriRequest.class);
+
+			Mockito.verify(
+				_closeableHttpClient, Mockito.times(3)
+			).execute(
+				argumentCaptor.capture()
+			);
+
+			HttpUriRequest httpUriRequest = argumentCaptor.getValue();
+
+			Assert.assertEquals(
+				viesEndpointURL, String.valueOf(httpUriRequest.getURI()));
+		}
+	}
+
+	private void _testCheckVatNumberWithLocalNetworkAddress() throws Exception {
+		Assert.assertArrayEquals(
+			new InetAddress[] {InetAddress.getByName(_PUBLIC_IP_ADDRESS)},
+			ReflectionTestUtil.invoke(
+				VIESClient.class, "_resolve", new Class<?>[] {String.class},
+				RandomTestUtil.randomString()));
+
+		_mockVIESEndpointURL("http://127.0.0.1/check-vat-number");
+
+		VIESClient viesClient = new VIESClient();
+
+		JSONObject jsonObject = viesClient.checkVatNumber(
+			_COMPANY_ID,
+			JSONUtil.put(
+				"countryCode", "IT"
+			).put(
+				"vatNumber", RandomTestUtil.randomString()
+			));
+
+		_assertError("IO_ERROR", jsonObject);
+
+		JSONArray jsonArray = jsonObject.getJSONArray("errorWrappers");
+
+		JSONObject errorWrapperJSONObject = jsonArray.getJSONObject(0);
+
+		Assert.assertEquals(
+			"Invalid VIES endpoint host 127.0.0.1",
+			errorWrapperJSONObject.getString("message"));
+
+		try (AutoCloseable autoCloseable =
+				ReflectionTestUtil.setFieldValueWithAutoCloseable(
+					VIESClient.class, "_localNetworkCloseableHttpClient",
+					_closeableHttpClient)) {
+
+			Mockito.when(
+				_urlFetchSecurityCompanyConfiguration.
+					urlLocalNetworkAccessEnabled()
+			).thenReturn(
+				true
+			);
+
+			_mockResponse(
+				JSONUtil.put(
+					"valid", true
+				).toString());
+
+			jsonObject = viesClient.checkVatNumber(
+				_COMPANY_ID,
+				JSONUtil.put(
+					"countryCode", "IT"
+				).put(
+					"vatNumber", RandomTestUtil.randomString()
+				));
+
+			Assert.assertTrue(jsonObject.getBoolean("valid"));
+
+			Mockito.when(
+				_urlFetchSecurityCompanyConfiguration.
+					urlLocalNetworkAccessEnabled()
+			).thenReturn(
+				false
+			);
+		}
+	}
+
+	private void _testCheckVatNumberWithURLHostsAllowed() throws Exception {
+		String host = RandomTestUtil.randomString();
+
+		_mockVIESEndpointURL("https://" + host + "/check-vat-number");
+
+		try (AutoCloseable autoCloseable =
+				ReflectionTestUtil.setFieldValueWithAutoCloseable(
+					VIESClient.class, "_closeableHttpClient",
+					_closeableHttpClient)) {
+
+			Mockito.when(
+				_urlFetchSecurityCompanyConfiguration.urlHostsAllowed()
+			).thenReturn(
+				new String[] {host}
+			);
+
+			_mockResponse(
+				JSONUtil.put(
+					"valid", true
+				).toString());
+
+			VIESClient viesClient = new VIESClient();
+
+			JSONObject jsonObject = viesClient.checkVatNumber(
+				_COMPANY_ID,
+				JSONUtil.put(
+					"countryCode", "IT"
+				).put(
+					"vatNumber", RandomTestUtil.randomString()
+				));
+
+			Assert.assertTrue(jsonObject.getBoolean("valid"));
+
+			Mockito.when(
+				_urlFetchSecurityCompanyConfiguration.urlHostsAllowed()
+			).thenReturn(
+				new String[] {RandomTestUtil.randomString()}
+			);
+
+			jsonObject = viesClient.checkVatNumber(
+				_COMPANY_ID,
+				JSONUtil.put(
+					"countryCode", "IT"
+				).put(
+					"vatNumber", RandomTestUtil.randomString()
+				));
+
+			_assertError("IO_ERROR", jsonObject);
+
+			JSONArray jsonArray = jsonObject.getJSONArray("errorWrappers");
+
+			JSONObject errorWrapperJSONObject = jsonArray.getJSONObject(0);
+
+			Assert.assertEquals(
+				"VIES endpoint host " + host + " is not allowed",
+				errorWrapperJSONObject.getString("message"));
+		}
+	}
+
+	private static final long _COMPANY_ID = RandomTestUtil.randomLong();
+
+	private static final String _PUBLIC_IP_ADDRESS = "203.0.113.1";
+
+	private final CloseableHttpClient _closeableHttpClient = Mockito.mock(
+		CloseableHttpClient.class);
+	private final MockedStatic<ConfigurationProviderUtil>
+		_configurationProviderUtilMockedStatic = Mockito.mockStatic(
+			ConfigurationProviderUtil.class);
+	private final MockedStatic<InetAddressUtil> _inetAddressUtilMockedStatic =
+		Mockito.mockStatic(InetAddressUtil.class);
+	private final URLFetchSecurityCompanyConfiguration
+		_urlFetchSecurityCompanyConfiguration = Mockito.mock(
+			URLFetchSecurityCompanyConfiguration.class);
 
 }
