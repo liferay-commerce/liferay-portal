@@ -47,6 +47,13 @@ public class CommerceOrderAttachmentServiceImpl
 		_commerceOrderModelResourcePermission.check(
 			getPermissionChecker(), commerceOrderId, ActionKeys.VIEW);
 
+		if (restricted) {
+			_commerceOrderModelResourcePermission.check(
+				getPermissionChecker(), commerceOrderId,
+				CommerceOrderActionKeys.
+					VIEW_RESTRICTED_COMMERCE_ORDER_ATTACHMENTS);
+		}
+
 		return commerceOrderAttachmentLocalService.addCommerceOrderAttachment(
 			null, getUserId(), commerceOrderId, priority, restricted, title,
 			type, fileName, inputStream);
@@ -205,6 +212,18 @@ public class CommerceOrderAttachmentServiceImpl
 		_commerceOrderAttachmentModelResourcePermission.check(
 			getPermissionChecker(), commerceOrderAttachmentId,
 			ActionKeys.UPDATE);
+
+		if (restricted) {
+			CommerceOrderAttachment commerceOrderAttachment =
+				commerceOrderAttachmentPersistence.findByPrimaryKey(
+					commerceOrderAttachmentId);
+
+			_commerceOrderModelResourcePermission.check(
+				getPermissionChecker(),
+				commerceOrderAttachment.getCommerceOrderId(),
+				CommerceOrderActionKeys.
+					VIEW_RESTRICTED_COMMERCE_ORDER_ATTACHMENTS);
+		}
 
 		return commerceOrderAttachmentLocalService.
 			updateCommerceOrderAttachment(
