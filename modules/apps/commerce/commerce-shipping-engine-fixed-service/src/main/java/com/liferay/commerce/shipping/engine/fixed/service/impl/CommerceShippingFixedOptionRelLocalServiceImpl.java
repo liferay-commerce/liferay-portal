@@ -5,8 +5,14 @@
 
 package com.liferay.commerce.shipping.engine.fixed.service.impl;
 
+import com.liferay.commerce.exception.NoSuchShippingMethodException;
+import com.liferay.commerce.model.CommerceShippingMethod;
+import com.liferay.commerce.service.CommerceShippingMethodLocalService;
+import com.liferay.commerce.shipping.engine.fixed.exception.NoSuchShippingFixedOptionException;
+import com.liferay.commerce.shipping.engine.fixed.model.CommerceShippingFixedOption;
 import com.liferay.commerce.shipping.engine.fixed.model.CommerceShippingFixedOptionRel;
 import com.liferay.commerce.shipping.engine.fixed.service.base.CommerceShippingFixedOptionRelLocalServiceBaseImpl;
+import com.liferay.commerce.shipping.engine.fixed.service.persistence.CommerceShippingFixedOptionPersistence;
 import com.liferay.portal.aop.AopService;
 import com.liferay.portal.kernel.exception.PortalException;
 import com.liferay.portal.kernel.model.User;
@@ -35,6 +41,26 @@ public class CommerceShippingFixedOptionRelLocalServiceImpl
 			double ratePercentage, BigDecimal rateUnitWeightPrice,
 			double weightFrom, double weightTo, String zip)
 		throws PortalException {
+
+		CommerceShippingFixedOption commerceShippingFixedOption =
+			_commerceShippingFixedOptionPersistence.fetchByPrimaryKey(
+				commerceShippingFixedOptionId);
+
+		if ((commerceShippingFixedOption == null) ||
+			(commerceShippingFixedOption.getGroupId() != groupId)) {
+
+			throw new NoSuchShippingFixedOptionException();
+		}
+
+		CommerceShippingMethod commerceShippingMethod =
+			_commerceShippingMethodLocalService.fetchCommerceShippingMethod(
+				commerceShippingMethodId);
+
+		if ((commerceShippingMethod == null) ||
+			(commerceShippingMethod.getGroupId() != groupId)) {
+
+			throw new NoSuchShippingMethodException();
+		}
 
 		User user = _userLocalService.getUser(userId);
 
@@ -114,6 +140,14 @@ public class CommerceShippingFixedOptionRelLocalServiceImpl
 		return commerceShippingFixedOptionRelPersistence.update(
 			commerceShippingFixedOptionRel);
 	}
+
+	@Reference
+	private CommerceShippingFixedOptionPersistence
+		_commerceShippingFixedOptionPersistence;
+
+	@Reference
+	private CommerceShippingMethodLocalService
+		_commerceShippingMethodLocalService;
 
 	@Reference
 	private UserLocalService _userLocalService;

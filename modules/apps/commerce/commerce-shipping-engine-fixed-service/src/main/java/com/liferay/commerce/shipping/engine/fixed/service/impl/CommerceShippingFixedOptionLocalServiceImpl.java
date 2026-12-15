@@ -5,8 +5,11 @@
 
 package com.liferay.commerce.shipping.engine.fixed.service.impl;
 
+import com.liferay.commerce.exception.NoSuchShippingMethodException;
 import com.liferay.commerce.model.CommerceOrderType;
+import com.liferay.commerce.model.CommerceShippingMethod;
 import com.liferay.commerce.model.CommerceShippingMethodTable;
+import com.liferay.commerce.service.CommerceShippingMethodLocalService;
 import com.liferay.commerce.service.CommerceShippingOptionAccountEntryRelLocalService;
 import com.liferay.commerce.shipping.engine.fixed.exception.CommerceShippingFixedOptionKeyException;
 import com.liferay.commerce.shipping.engine.fixed.model.CommerceShippingFixedOption;
@@ -74,6 +77,16 @@ public class CommerceShippingFixedOptionLocalServiceImpl
 			BigDecimal amount, Map<Locale, String> descriptionMap, String key,
 			Map<Locale, String> nameMap, double priority)
 		throws PortalException {
+
+		CommerceShippingMethod commerceShippingMethod =
+			_commerceShippingMethodLocalService.fetchCommerceShippingMethod(
+				commerceShippingMethodId);
+
+		if ((commerceShippingMethod == null) ||
+			(commerceShippingMethod.getGroupId() != groupId)) {
+
+			throw new NoSuchShippingMethodException();
+		}
 
 		User user = _userLocalService.getUser(userId);
 
@@ -436,6 +449,10 @@ public class CommerceShippingFixedOptionLocalServiceImpl
 	@Reference
 	private CommerceShippingFixedOptionRelLocalService
 		_commerceShippingFixedOptionRelLocalService;
+
+	@Reference
+	private CommerceShippingMethodLocalService
+		_commerceShippingMethodLocalService;
 
 	@Reference
 	private CommerceShippingOptionAccountEntryRelLocalService
