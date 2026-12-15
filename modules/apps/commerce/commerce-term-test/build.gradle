@@ -1,4 +1,5 @@
 dependencies {
+	testIntegrationImplementation project(":apps:commerce:commerce-payment-api")
 	testIntegrationImplementation project(":apps:commerce:commerce-term-api")
 	testIntegrationImplementation project(":test:arquillian-extension-junit-bridge")
 }

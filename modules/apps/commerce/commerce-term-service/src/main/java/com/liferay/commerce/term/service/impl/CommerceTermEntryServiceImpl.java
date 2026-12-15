@@ -12,10 +12,12 @@ import com.liferay.commerce.term.service.base.CommerceTermEntryServiceBaseImpl;
 import com.liferay.portal.aop.AopService;
 import com.liferay.portal.kernel.exception.PortalException;
 import com.liferay.portal.kernel.security.permission.ActionKeys;
+import com.liferay.portal.kernel.security.permission.PermissionChecker;
 import com.liferay.portal.kernel.security.permission.resource.ModelResourcePermission;
 import com.liferay.portal.kernel.security.permission.resource.PortletResourcePermission;
 import com.liferay.portal.kernel.service.ServiceContext;
 
+import java.util.Collections;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -115,9 +117,15 @@ public class CommerceTermEntryServiceImpl
 			long groupId, long companyId, String type)
 		throws PortalException {
 
+		PermissionChecker permissionChecker = getPermissionChecker();
+
 		_portletResourcePermission.check(
-			getPermissionChecker(), groupId,
+			permissionChecker, groupId,
 			CommerceTermEntryActionKeys.VIEW_COMMERCE_TERM_ENTRY);
+
+		if (companyId != permissionChecker.getCompanyId()) {
+			return Collections.emptyList();
+		}
 
 		return commerceTermEntryLocalService.getCommerceTermEntries(
 			companyId, type);
@@ -140,9 +148,15 @@ public class CommerceTermEntryServiceImpl
 			long commercePaymentMethodGroupRelId)
 		throws PortalException {
 
+		PermissionChecker permissionChecker = getPermissionChecker();
+
 		_portletResourcePermission.check(
-			getPermissionChecker(), groupId,
+			permissionChecker, groupId,
 			CommerceTermEntryActionKeys.VIEW_COMMERCE_TERM_ENTRY);
+
+		if (companyId != permissionChecker.getCompanyId()) {
+			return Collections.emptyList();
+		}
 
 		return commerceTermEntryLocalService.getPaymentCommerceTermEntries(
 			companyId, commerceOrderTypeId, commercePaymentMethodGroupRelId);
