@@ -50,6 +50,7 @@ import com.liferay.commerce.tax.model.CommerceTaxMethod;
 import com.liferay.commerce.tax.service.CommerceTaxMethodLocalServiceUtil;
 import com.liferay.commerce.test.util.context.TestCommerceContext;
 import com.liferay.petra.function.UnsafeRunnable;
+import com.liferay.petra.string.StringBundler;
 import com.liferay.petra.string.StringPool;
 import com.liferay.portal.configuration.test.util.GroupConfigurationTemporarySwapper;
 import com.liferay.portal.kernel.exception.PortalException;
@@ -62,6 +63,7 @@ import com.liferay.portal.kernel.test.util.CountryTestUtil;
 import com.liferay.portal.kernel.test.util.RandomTestUtil;
 import com.liferay.portal.kernel.test.util.ServiceContextTestUtil;
 import com.liferay.portal.kernel.util.HashMapDictionaryBuilder;
+import com.liferay.portal.kernel.util.HtmlUtil;
 import com.liferay.portal.kernel.util.LocaleUtil;
 
 import java.math.BigDecimal;
@@ -69,6 +71,8 @@ import java.math.BigDecimal;
 import java.util.Collections;
 import java.util.Locale;
 import java.util.Map;
+
+import org.junit.Assert;
 
 /**
  * @author Andrea Di Giorgi
@@ -579,6 +583,11 @@ public class CommerceTestUtil {
 				commerceChannel.getGroupId()));
 	}
 
+	public static void assertEscaped(String content, String value) {
+		Assert.assertFalse(content.contains(value));
+		Assert.assertTrue(content.contains(HtmlUtil.escape(value)));
+	}
+
 	public static CommerceOrder createCommerceOrderForShipping(
 			long userId, long groupId, long commerceCurrencyId,
 			long cpInstanceId, BigDecimal amount, BigDecimal quantity,
@@ -629,6 +638,11 @@ public class CommerceTestUtil {
 			commerceShippingFixedOption.getNameCurrentValue());
 
 		return CommerceOrderLocalServiceUtil.updateCommerceOrder(commerceOrder);
+	}
+
+	public static String getMarkup() {
+		return StringBundler.concat(
+			"<b>", RandomTestUtil.randomString(), "</b> & '\"");
 	}
 
 	public static void runWithGuestBrowsingDisabled(

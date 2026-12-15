@@ -12,13 +12,22 @@ import com.liferay.commerce.currency.model.CommerceCurrency;
 import com.liferay.commerce.currency.service.CommerceCurrencyLocalServiceUtil;
 import com.liferay.commerce.currency.test.util.CommerceCurrencyTestUtil;
 import com.liferay.commerce.model.CommerceOrder;
+import com.liferay.commerce.model.CommerceOrderItem;
+import com.liferay.commerce.product.constants.CPConstants;
+import com.liferay.commerce.product.constants.CPMeasurementUnitConstants;
+import com.liferay.commerce.product.model.CPDefinitionOptionValueRel;
 import com.liferay.commerce.product.model.CPInstance;
+import com.liferay.commerce.product.model.CPMeasurementUnit;
+import com.liferay.commerce.product.model.CPOption;
 import com.liferay.commerce.product.model.CommerceChannel;
+import com.liferay.commerce.product.service.CPMeasurementUnitLocalService;
 import com.liferay.commerce.product.test.util.CPTestUtil;
+import com.liferay.commerce.service.CommerceOrderItemLocalService;
 import com.liferay.commerce.test.util.CommerceTestUtil;
 import com.liferay.notification.context.NotificationContextBuilder;
 import com.liferay.notification.term.evaluator.NotificationTermEvaluatorTracker;
 import com.liferay.notification.type.util.NotificationTypeUtil;
+import com.liferay.portal.kernel.json.JSONUtil;
 import com.liferay.portal.kernel.model.Company;
 import com.liferay.portal.kernel.model.Group;
 import com.liferay.portal.kernel.model.User;
@@ -123,9 +132,62 @@ public class CommerceOrderItemsNotificationTermEvaluatorTest {
 		CommerceTestUtil.updateBackOrderCPDefinitionInventory(
 			cpInstance.getCPDefinition());
 
-		CommerceTestUtil.addCommerceOrderItem(
-			commerceOrder.getCommerceOrderId(), cpInstance.getCPInstanceId(),
-			BigDecimal.TEN);
+		CommerceOrderItem commerceOrderItem =
+			CommerceTestUtil.addCommerceOrderItem(
+				commerceOrder.getCommerceOrderId(),
+				cpInstance.getCPInstanceId(), BigDecimal.TEN);
+
+		commerceOrderItem.setName(
+			CommerceTestUtil.getMarkup(), _user.getLocale());
+		commerceOrderItem.setSku(CommerceTestUtil.getMarkup());
+		commerceOrderItem.setUnitOfMeasureKey(CommerceTestUtil.getMarkup());
+
+		CPMeasurementUnit cpMeasurementUnit =
+			_cpMeasurementUnitLocalService.addCPMeasurementUnit(
+				null,
+				HashMapBuilder.put(
+					_user.getLocale(), CommerceTestUtil.getMarkup()
+				).build(),
+				RandomTestUtil.randomString(), 1, false, 1,
+				CPMeasurementUnitConstants.TYPE_UNIT, _serviceContext);
+
+		commerceOrderItem.setCPMeasurementUnitId(
+			cpMeasurementUnit.getCPMeasurementUnitId());
+
+		CPOption cpOption = CPTestUtil.addCPOption(
+			_commerceChannel.getSiteGroupId(), false);
+
+		CPTestUtil.addCPDefinitionOptionRel(
+			_commerceChannel.getSiteGroupId(), cpInstance.getCPDefinitionId(),
+			cpOption.getCPOptionId());
+
+		CPDefinitionOptionValueRel cpDefinitionOptionValueRel =
+			CPTestUtil.addCPDefinitionOptionValueRel(
+				cpInstance.getCPDefinitionId(), cpOption.getCPOptionId(),
+				RandomTestUtil.randomString(), CommerceTestUtil.getMarkup(),
+				CPConstants.PRODUCT_OPTION_PRICE_TYPE_STATIC,
+				cpOption.isRequired(), cpOption.isSkuContributor(),
+				_serviceContext);
+
+		commerceOrderItem.setJson(
+			JSONUtil.put(
+				JSONUtil.put(
+					"key", cpOption.getKey()
+				).put(
+					"value",
+					JSONUtil.putAll(cpDefinitionOptionValueRel.getKey())
+				)
+			).toString());
+
+		commerceOrderItem =
+			_commerceOrderItemLocalService.updateCommerceOrderItem(
+				commerceOrderItem);
+
+		String cdnURL = CPTestUtil.getCDNURLWithDoubleQuote();
+
+		CPTestUtil.addCDNCPAttachmentFileEntry(
+			cdnURL, cpInstance.getCPDefinitionId(), cpInstance.getGroupId(),
+			_user.getUserId());
 
 		String content = "[%COMMERCEORDER_ORDER_ITEMS%]";
 
@@ -156,8 +218,19 @@ public class CommerceOrderItemsNotificationTermEvaluatorTest {
 		Assert.assertTrue(
 			"Commerce order items table is missing.",
 			content.contains("<table>"));
-		Assert.assertFalse(content.contains(symbol));
-		Assert.assertTrue(content.contains(HtmlUtil.escape(symbol)));
+		Assert.assertFalse(content.contains(cdnURL));
+		Assert.assertTrue(content.contains(HtmlUtil.escapeAttribute(cdnURL)));
+
+		CommerceTestUtil.assertEscaped(
+			content, commerceOrderItem.getName(_user.getLocale()));
+		CommerceTestUtil.assertEscaped(content, commerceOrderItem.getSku());
+		CommerceTestUtil.assertEscaped(
+			content, cpDefinitionOptionValueRel.getName(_user.getLocale()));
+		CommerceTestUtil.assertEscaped(
+			content, cpMeasurementUnit.getName(_user.getLocale()));
+		CommerceTestUtil.assertEscaped(
+			content, commerceOrderItem.getUnitOfMeasureKey());
+		CommerceTestUtil.assertEscaped(content, symbol);
 	}
 
 	@Rule
@@ -166,7 +239,14 @@ public class CommerceOrderItemsNotificationTermEvaluatorTest {
 	private AccountEntry _accountEntry;
 	private CommerceChannel _commerceChannel;
 	private CommerceCurrency _commerceCurrency;
+
+	@Inject
+	private CommerceOrderItemLocalService _commerceOrderItemLocalService;
+
 	private Company _company;
+
+	@Inject
+	private CPMeasurementUnitLocalService _cpMeasurementUnitLocalService;
 
 	@Inject
 	private NotificationTermEvaluatorTracker _notificationTermEvaluatorTracker;

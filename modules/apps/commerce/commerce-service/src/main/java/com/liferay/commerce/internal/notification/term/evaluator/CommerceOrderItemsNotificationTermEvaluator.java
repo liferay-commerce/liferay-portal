@@ -178,17 +178,17 @@ public class CommerceOrderItemsNotificationTermEvaluator
 					String defaultURL = _commerceMediaResolver.getDefaultURL(
 						cpDefinition.getGroupId());
 
-					return portalURL + defaultURL;
+					return HtmlUtil.escapeAttribute(portalURL + defaultURL);
 				}
 
 				String imageURL = _commerceMediaResolver.getURL(
 					AccountConstants.ACCOUNT_ENTRY_ID_GUEST,
 					cpAttachmentFileEntryId, false, false, false);
 
-				return portalURL + imageURL;
+				return HtmlUtil.escapeAttribute(portalURL + imageURL);
 			}
 		).put(
-			"name", commerceOrderItem.getName(locale)
+			"name", HtmlUtil.escape(commerceOrderItem.getName(locale))
 		).put(
 			"options",
 			() -> {
@@ -215,7 +215,7 @@ public class CommerceOrderItemsNotificationTermEvaluator
 					stringJoiner.add(keyValuePair.getValue());
 				}
 
-				return stringJoiner.toString();
+				return HtmlUtil.escape(stringJoiner.toString());
 			}
 		).put(
 			"originalPrice",
@@ -252,17 +252,18 @@ public class CommerceOrderItemsNotificationTermEvaluator
 			}
 		).put(
 			"qty",
-			_commerceOrderItemQuantityFormatter.format(
-				commerceOrderItem,
-				_cpInstanceUnitOfMeasureLocalService.
-					fetchCPInstanceUnitOfMeasure(
-						commerceOrderItem.getCPInstanceId(),
-						commerceOrderItem.getUnitOfMeasureKey()),
-				locale)
+			HtmlUtil.escape(
+				_commerceOrderItemQuantityFormatter.format(
+					commerceOrderItem,
+					_cpInstanceUnitOfMeasureLocalService.
+						fetchCPInstanceUnitOfMeasure(
+							commerceOrderItem.getCPInstanceId(),
+							commerceOrderItem.getUnitOfMeasureKey()),
+					locale))
 		).put(
-			"sku", commerceOrderItem.getSku()
+			"sku", HtmlUtil.escape(commerceOrderItem.getSku())
 		).put(
-			"uom", commerceOrderItem.getUnitOfMeasureKey()
+			"uom", HtmlUtil.escape(commerceOrderItem.getUnitOfMeasureKey())
 		).build();
 	}
 

@@ -46,6 +46,7 @@ import com.liferay.portal.kernel.service.ListTypeService;
 import com.liferay.portal.kernel.service.UserLocalService;
 import com.liferay.portal.kernel.util.FastDateFormatFactoryUtil;
 import com.liferay.portal.kernel.util.HashMapBuilder;
+import com.liferay.portal.kernel.util.HtmlUtil;
 import com.liferay.portal.kernel.util.ListUtil;
 import com.liferay.portal.kernel.util.Portal;
 import com.liferay.portal.kernel.util.StringUtil;
@@ -112,19 +113,19 @@ public class CommerceOrderCommerceDefinitionTermContributor
 		}
 
 		if (term.equals(_ORDER_CREATOR)) {
-			return _getOrderCreatorTerm(commerceOrder);
+			return HtmlUtil.escape(_getOrderCreatorTerm(commerceOrder));
 		}
 
 		if (term.equals(_ORDER_CREATOR_USER_FIRST_NAME)) {
 			User user = _userLocalService.getUser(commerceOrder.getUserId());
 
-			return user.getFirstName();
+			return HtmlUtil.escape(user.getFirstName());
 		}
 
 		if (term.equals(_ORDER_CREATOR_USER_LAST_NAME)) {
 			User user = _userLocalService.getUser(commerceOrder.getUserId());
 
-			return user.getLastName();
+			return HtmlUtil.escape(user.getLastName());
 		}
 
 		if (term.equals(_ORDER_CREATOR_USER_TITLE)) {
@@ -150,7 +151,7 @@ public class CommerceOrderCommerceDefinitionTermContributor
 		}
 
 		if (term.equals(_ORDER_EXTERNAL_REFERENCE_CODE)) {
-			return commerceOrder.getExternalReferenceCode();
+			return HtmlUtil.escape(commerceOrder.getExternalReferenceCode());
 		}
 
 		if (term.equals(_ORDER_ID)) {
@@ -233,40 +234,41 @@ public class CommerceOrderCommerceDefinitionTermContributor
 			return StringPool.BLANK;
 		}
 
-		StringBundler addressSB = new StringBundler(commerceAddress.getName());
+		StringBundler addressSB = new StringBundler(
+			HtmlUtil.escape(commerceAddress.getName()));
 
 		addressSB.append("<br/>");
 
-		addressSB.append(commerceAddress.getStreet1());
+		addressSB.append(HtmlUtil.escape(commerceAddress.getStreet1()));
 		addressSB.append("<br/>");
 
 		if (!Validator.isBlank(commerceAddress.getStreet2())) {
-			addressSB.append(commerceAddress.getStreet2());
+			addressSB.append(HtmlUtil.escape(commerceAddress.getStreet2()));
 			addressSB.append("<br/>");
 		}
 
 		if (!Validator.isBlank(commerceAddress.getStreet3())) {
-			addressSB.append(commerceAddress.getStreet3());
+			addressSB.append(HtmlUtil.escape(commerceAddress.getStreet3()));
 			addressSB.append("<br/>");
 		}
 
-		addressSB.append(commerceAddress.getCity());
+		addressSB.append(HtmlUtil.escape(commerceAddress.getCity()));
 		addressSB.append(StringPool.COMMA_AND_SPACE);
-		addressSB.append(commerceAddress.getZip());
+		addressSB.append(HtmlUtil.escape(commerceAddress.getZip()));
 		addressSB.append("<br/>");
 
 		try {
 			Region region = commerceAddress.getRegion();
 
 			if (region != null) {
-				addressSB.append(region.getName());
+				addressSB.append(HtmlUtil.escape(region.getName()));
 				addressSB.append(StringPool.COMMA_AND_SPACE);
 			}
 
 			Country country = commerceAddress.getCountry();
 
 			if (country != null) {
-				addressSB.append(country.getTitle(locale));
+				addressSB.append(HtmlUtil.escape(country.getTitle(locale)));
 			}
 		}
 		catch (PortalException portalException) {
@@ -395,10 +397,12 @@ public class CommerceOrderCommerceDefinitionTermContributor
 		for (CommerceOrderItem commerceOrderItem : commerceOrderItems) {
 			orderItemsTableSB.append(
 				"<tr><td style=\"border: 1px solid black;\">");
-			orderItemsTableSB.append(commerceOrderItem.getName(locale));
+			orderItemsTableSB.append(
+				HtmlUtil.escape(commerceOrderItem.getName(locale)));
 			orderItemsTableSB.append(
 				"</td><td style=\"border: 1px solid black;\">");
-			orderItemsTableSB.append(commerceOrderItem.getSku());
+			orderItemsTableSB.append(
+				HtmlUtil.escape(commerceOrderItem.getSku()));
 			orderItemsTableSB.append(
 				"</td><td style=\"border: 1px solid black;\">");
 			orderItemsTableSB.append(commerceOrderItem.getQuantity());

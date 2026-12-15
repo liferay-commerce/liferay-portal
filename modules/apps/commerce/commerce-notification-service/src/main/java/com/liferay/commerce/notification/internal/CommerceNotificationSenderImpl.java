@@ -24,6 +24,7 @@ import com.liferay.portal.kernel.security.auth.CompanyThreadLocal;
 import com.liferay.portal.kernel.security.auth.EmailAddressValidator;
 import com.liferay.portal.kernel.service.UserLocalService;
 import com.liferay.portal.kernel.util.GetterUtil;
+import com.liferay.portal.kernel.util.HtmlUtil;
 import com.liferay.portal.kernel.util.Portal;
 import com.liferay.portal.kernel.util.StringUtil;
 import com.liferay.portal.kernel.util.Validator;
@@ -177,6 +178,10 @@ public class CommerceNotificationSenderImpl
 					definitionTermContributor.getFilledTerm(
 						placeholder, object, locale));
 			}
+		}
+
+		if (fieldType == _FIELD_SUBJECT) {
+			return HtmlUtil.unescape(content);
 		}
 
 		return content;
