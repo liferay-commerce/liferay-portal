@@ -25,7 +25,6 @@ import com.liferay.portal.kernel.feature.flag.FeatureFlagManagerUtil;
 import com.liferay.portal.kernel.model.User;
 import com.liferay.portal.kernel.service.ServiceContext;
 import com.liferay.portal.kernel.util.GetterUtil;
-import com.liferay.portal.kernel.util.HashMapBuilder;
 import com.liferay.portal.kernel.util.ListUtil;
 import com.liferay.portal.kernel.util.MapUtil;
 import com.liferay.portal.kernel.util.PortalUtil;
@@ -67,34 +66,11 @@ public class GeneratePIMProductVariantsBulkSelectionAction
 			Map<String, Serializable> inputMap)
 		throws Exception {
 
-		List<PIMProductVariant> pimProductVariants = null;
-
-		try {
-			pimProductVariants = _getPIMProductVariants(
-				bulkSelection, user.getCompanyId(), inputMap);
-		}
-		catch (Exception exception) {
-			super.execute(
-				user, bulkSelection,
-				HashMapBuilder.<String, Serializable>putAll(
-					inputMap
-				).put(
-					"exception", exception
-				).build());
-
-			return;
-		}
-
-		partialUpdateObjectEntry(
-			user.getUserId(),
-			objectEntryLocalService.getObjectEntry(
-				GetterUtil.getLong(inputMap.get("bulkActionTaskId"))),
-			HashMapBuilder.<String, Serializable>put(
-				"numberOfItems", pimProductVariants.size()
-			).build());
-
 		super.execute(
-			user, new PIMProductVariantBulkSelection(pimProductVariants),
+			user,
+			new PIMProductVariantBulkSelection(
+				bulkSelection,
+				GetterUtil.getStringValues(inputMap.get("objectFieldNames"))),
 			inputMap);
 	}
 
@@ -102,12 +78,6 @@ public class GeneratePIMProductVariantsBulkSelectionAction
 	protected void doExecute(
 			User user, Map<String, Serializable> inputMap, Object object)
 		throws Exception {
-
-		Exception exception = (Exception)inputMap.get("exception");
-
-		if (exception != null) {
-			throw exception;
-		}
 
 		PIMProductVariant pimProductVariant = (PIMProductVariant)object;
 
@@ -160,6 +130,20 @@ public class GeneratePIMProductVariantsBulkSelectionAction
 			VariantPIMLinkType.TYPE);
 	}
 
+	@Override
+	protected List<Object> getItems(
+			User user, BulkSelection<Object> bulkSelection)
+		throws PortalException {
+
+		PIMProductVariantBulkSelection pimProductVariantBulkSelection =
+			(PIMProductVariantBulkSelection)bulkSelection;
+
+		return _getPIMProductVariants(
+			pimProductVariantBulkSelection._bulkSelection, user.getCompanyId(),
+			ListUtil.fromArray(
+				pimProductVariantBulkSelection._objectFieldNames));
+	}
+
 	private List<ListTypeEntry> _getListTypeEntries(ObjectField objectField) {
 		return ListUtil.filter(
 			_listTypeEntryLocalService.getListTypeEntries(
@@ -176,10 +160,10 @@ public class GeneratePIMProductVariantsBulkSelectionAction
 			objectField -> MapUtil.getString(values, objectField.getName()));
 	}
 
-	private List<PIMProductVariant> _getPIMProductVariants(
+	private List<Object> _getPIMProductVariants(
 			BulkSelection<Object> bulkSelection, long companyId,
-			Map<String, Serializable> inputMap)
-		throws Exception {
+			List<String> objectFieldNames)
+		throws PortalException {
 
 		if (!FeatureFlagManagerUtil.isEnabled(companyId, "LPD-96666")) {
 			throw new UnsupportedOperationException();
@@ -198,9 +182,6 @@ public class GeneratePIMProductVariantsBulkSelectionAction
 					objectEntry.getObjectEntryId(), ", status=",
 					WorkflowConstants.STATUS_IN_TRASH, "}"));
 		}
-
-		List<String> objectFieldNames = ListUtil.fromArray(
-			GetterUtil.getStringValues(inputMap.get("objectFieldNames")));
 
 		List<ObjectField> objectFields = ListUtil.filter(
 			_objectFieldLocalService.getObjectFieldsByBusinessType(
@@ -241,7 +222,7 @@ public class GeneratePIMProductVariantsBulkSelectionAction
 		List<String> sourceListTypeEntryKeys = _getListTypeEntryKeys(
 			objectFields, objectEntry.getValues());
 
-		List<PIMProductVariant> pimProductVariants = new ArrayList<>();
+		List<Object> pimProductVariants = new ArrayList<>();
 
 		Locale locale = PortalUtil.getSiteDefaultLocale(
 			objectEntry.getGroupId());
@@ -333,45 +314,45 @@ public class GeneratePIMProductVariantsBulkSelectionAction
 				UnsafeConsumer<Object, E> unsafeConsumer)
 			throws PortalException {
 
-			for (PIMProductVariant pimProductVariant : _pimProductVariants) {
-				unsafeConsumer.accept(pimProductVariant);
-			}
+			_bulkSelection.forEach(unsafeConsumer);
 		}
 
 		@Override
 		public Class<? extends BulkSelectionFactory>
 			getBulkSelectionFactoryClass() {
 
-			return null;
+			return _bulkSelection.getBulkSelectionFactoryClass();
 		}
 
 		@Override
 		public Map<String, String[]> getParameterMap() {
-			return Collections.emptyMap();
+			return _bulkSelection.getParameterMap();
 		}
 
 		@Override
-		public long getSize() {
-			return _pimProductVariants.size();
+		public long getSize() throws PortalException {
+			return _bulkSelection.getSize();
 		}
 
 		@Override
 		public Serializable serialize() {
-			return null;
+			return _bulkSelection.serialize();
 		}
 
 		@Override
 		public BulkSelection<AssetEntry> toAssetEntryBulkSelection() {
-			return null;
+			return _bulkSelection.toAssetEntryBulkSelection();
 		}
 
 		private PIMProductVariantBulkSelection(
-			List<PIMProductVariant> pimProductVariants) {
+			BulkSelection<Object> bulkSelection, String[] objectFieldNames) {
 
-			_pimProductVariants = pimProductVariants;
+			_bulkSelection = bulkSelection;
+			_objectFieldNames = objectFieldNames;
 		}
 
-		private final List<PIMProductVariant> _pimProductVariants;
+		private final BulkSelection<Object> _bulkSelection;
+		private final String[] _objectFieldNames;
 
 	}
 
