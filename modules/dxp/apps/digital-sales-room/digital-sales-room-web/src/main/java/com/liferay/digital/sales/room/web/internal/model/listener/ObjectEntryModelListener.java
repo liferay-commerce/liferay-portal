@@ -565,6 +565,17 @@ public class ObjectEntryModelListener extends BaseModelListener<ObjectEntry> {
 			originalObjectEntry.getValues();
 		Map<String, Serializable> values = objectEntry.getValues();
 
+		if ((values.containsKey("siteExternalReferenceCode") &&
+			 !Objects.equals(
+				 MapUtil.getString(originalValues, "siteExternalReferenceCode"),
+				 MapUtil.getString(values, "siteExternalReferenceCode"))) ||
+			(values.containsKey("siteId") &&
+			 (MapUtil.getLong(originalValues, "siteId") != MapUtil.getLong(
+				 values, "siteId")))) {
+
+			throw new UnsupportedOperationException();
+		}
+
 		for (Map.Entry<String, Serializable> entry : values.entrySet()) {
 			String name = entry.getKey();
 

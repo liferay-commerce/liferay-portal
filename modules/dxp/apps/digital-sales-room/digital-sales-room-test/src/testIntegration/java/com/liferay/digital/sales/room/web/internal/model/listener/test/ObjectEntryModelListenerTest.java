@@ -56,6 +56,7 @@ import com.liferay.portal.kernel.test.TestInfo;
 import com.liferay.portal.kernel.test.constants.TestDataConstants;
 import com.liferay.portal.kernel.test.context.ContextUserReplace;
 import com.liferay.portal.kernel.test.rule.AggregateTestRule;
+import com.liferay.portal.kernel.test.util.GroupTestUtil;
 import com.liferay.portal.kernel.test.util.RandomTestUtil;
 import com.liferay.portal.kernel.test.util.ServiceContextTestUtil;
 import com.liferay.portal.kernel.test.util.TestPropsValues;
@@ -64,6 +65,7 @@ import com.liferay.portal.kernel.util.HashMapBuilder;
 import com.liferay.portal.kernel.util.HashMapDictionaryBuilder;
 import com.liferay.portal.kernel.util.ListUtil;
 import com.liferay.portal.kernel.util.LocaleUtil;
+import com.liferay.portal.kernel.util.MapUtil;
 import com.liferay.portal.kernel.util.StringUtil;
 import com.liferay.portal.kernel.util.Time;
 import com.liferay.portal.kernel.workflow.WorkflowConstants;
@@ -222,6 +224,7 @@ public class ObjectEntryModelListenerTest {
 	public void testOnBeforeUpdate() throws Exception {
 		_testOnBeforeUpdate();
 		_testOnBeforeUpdateWithArchivedRoom();
+		_testOnBeforeUpdateWithSiteFields();
 	}
 
 	private DLFileEntry _addFileEntry(long folderId, Group group)
@@ -681,6 +684,67 @@ public class ObjectEntryModelListenerTest {
 			objectEntry.getObjectEntryId());
 
 		Assert.assertTrue(group.isActive());
+	}
+
+	private void _testOnBeforeUpdateWithSiteFields() throws Exception {
+		ObjectEntry objectEntry = _addObjectEntry(
+			"A" + RandomTestUtil.randomString(), TestPropsValues.getUserId());
+
+		Group group = GroupTestUtil.addGroup();
+
+		try {
+			_objectEntryLocalService.partialUpdateObjectEntry(
+				TestPropsValues.getUserId(), objectEntry.getObjectEntryId(),
+				objectEntry.getObjectEntryFolderId(),
+				HashMapBuilder.<String, Serializable>put(
+					"siteExternalReferenceCode",
+					group.getExternalReferenceCode()
+				).build(),
+				ServiceContextTestUtil.getServiceContext());
+
+			Assert.fail();
+		}
+		catch (ModelListenerException modelListenerException) {
+			Throwable throwable = modelListenerException.getCause();
+
+			Assert.assertEquals(
+				UnsupportedOperationException.class, throwable.getClass());
+		}
+
+		try {
+			_objectEntryLocalService.partialUpdateObjectEntry(
+				TestPropsValues.getUserId(), objectEntry.getObjectEntryId(),
+				objectEntry.getObjectEntryFolderId(),
+				HashMapBuilder.<String, Serializable>put(
+					"siteId", group.getGroupId()
+				).build(),
+				ServiceContextTestUtil.getServiceContext());
+
+			Assert.fail();
+		}
+		catch (ModelListenerException modelListenerException) {
+			Throwable throwable = modelListenerException.getCause();
+
+			Assert.assertEquals(
+				UnsupportedOperationException.class, throwable.getClass());
+		}
+
+		objectEntry = _objectEntryLocalService.getObjectEntry(
+			objectEntry.getObjectEntryId());
+
+		Group roomGroup = _groupLocalService.fetchGroup(
+			TestPropsValues.getCompanyId(),
+			_classNameLocalService.getClassNameId(
+				_objectDefinition.getClassName()),
+			objectEntry.getObjectEntryId());
+
+		Map<String, Serializable> values = objectEntry.getValues();
+
+		Assert.assertEquals(
+			roomGroup.getExternalReferenceCode(),
+			MapUtil.getString(values, "siteExternalReferenceCode"));
+		Assert.assertEquals(
+			roomGroup.getGroupId(), MapUtil.getLong(values, "siteId"));
 	}
 
 	private AccountEntry _accountEntry;
