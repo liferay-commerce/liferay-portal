@@ -31,6 +31,9 @@ import com.liferay.commerce.product.service.CommerceChannelLocalService;
 import com.liferay.commerce.service.CommerceAddressLocalService;
 import com.liferay.commerce.service.CommerceOrderLocalService;
 import com.liferay.commerce.service.CommerceOrderService;
+import com.liferay.commerce.term.constants.CommerceTermEntryConstants;
+import com.liferay.commerce.term.model.CommerceTermEntry;
+import com.liferay.commerce.term.service.CommerceTermEntryLocalService;
 import com.liferay.commerce.test.util.CommerceInventoryTestUtil;
 import com.liferay.commerce.test.util.CommerceTestUtil;
 import com.liferay.commerce.test.util.context.TestCommerceContext;
@@ -49,6 +52,7 @@ import com.liferay.portal.kernel.repository.model.FileEntry;
 import com.liferay.portal.kernel.security.auth.PrincipalException;
 import com.liferay.portal.kernel.security.permission.ActionKeys;
 import com.liferay.portal.kernel.security.permission.PermissionCheckerFactoryUtil;
+import com.liferay.portal.kernel.service.CompanyLocalService;
 import com.liferay.portal.kernel.service.RoleLocalService;
 import com.liferay.portal.kernel.service.ServiceContext;
 import com.liferay.portal.kernel.service.UserGroupRoleLocalService;
@@ -64,6 +68,7 @@ import com.liferay.portal.kernel.test.util.ServiceContextTestUtil;
 import com.liferay.portal.kernel.test.util.TestPropsValues;
 import com.liferay.portal.kernel.test.util.UserTestUtil;
 import com.liferay.portal.kernel.util.BigDecimalUtil;
+import com.liferay.portal.kernel.util.CalendarFactoryUtil;
 import com.liferay.portal.kernel.workflow.WorkflowConstants;
 import com.liferay.portal.test.rule.Inject;
 import com.liferay.portal.test.rule.LiferayIntegrationTestRule;
@@ -74,6 +79,7 @@ import java.io.ByteArrayInputStream;
 import java.math.BigDecimal;
 
 import java.util.Arrays;
+import java.util.Calendar;
 
 import org.junit.Assert;
 import org.junit.BeforeClass;
@@ -880,6 +886,45 @@ public class CommerceOrderServiceTest {
 					commerceOrder.getCommerceOrderId(), 0, 0,
 					RandomTestUtil.randomString()));
 		}
+
+		Company company = _companyLocalService.getCompany(
+			commerceOrder.getCompanyId());
+
+		CommerceTermEntry deliveryCommerceTermEntry1 = _addCommerceTermEntry(
+			company, CommerceTermEntryConstants.TYPE_DELIVERY_TERMS);
+		CommerceTermEntry paymentCommerceTermEntry1 = _addCommerceTermEntry(
+			company, CommerceTermEntryConstants.TYPE_PAYMENT_TERMS);
+
+		commerceOrder = _commerceOrderService.updateTermsAndConditions(
+			commerceOrder.getCommerceOrderId(),
+			deliveryCommerceTermEntry1.getCommerceTermEntryId(),
+			paymentCommerceTermEntry1.getCommerceTermEntryId(),
+			user.getLanguageId());
+
+		Assert.assertEquals(
+			deliveryCommerceTermEntry1.getCommerceTermEntryId(),
+			commerceOrder.getDeliveryCommerceTermEntryId());
+		Assert.assertEquals(
+			paymentCommerceTermEntry1.getCommerceTermEntryId(),
+			commerceOrder.getPaymentCommerceTermEntryId());
+
+		CommerceTermEntry deliveryCommerceTermEntry2 = _addCommerceTermEntry(
+			_company, CommerceTermEntryConstants.TYPE_DELIVERY_TERMS);
+		CommerceTermEntry paymentCommerceTermEntry2 = _addCommerceTermEntry(
+			_company, CommerceTermEntryConstants.TYPE_PAYMENT_TERMS);
+
+		commerceOrder = _commerceOrderService.updateTermsAndConditions(
+			commerceOrder.getCommerceOrderId(),
+			deliveryCommerceTermEntry2.getCommerceTermEntryId(),
+			paymentCommerceTermEntry2.getCommerceTermEntryId(),
+			user.getLanguageId());
+
+		Assert.assertEquals(
+			deliveryCommerceTermEntry1.getCommerceTermEntryId(),
+			commerceOrder.getDeliveryCommerceTermEntryId());
+		Assert.assertEquals(
+			paymentCommerceTermEntry1.getCommerceTermEntryId(),
+			commerceOrder.getPaymentCommerceTermEntryId());
 	}
 
 	private CommerceAddress _addCommerceAddress(
@@ -957,6 +1002,30 @@ public class CommerceOrderServiceTest {
 				RandomTestUtil.randomLocaleStringMap(), true, null,
 				RandomTestUtil.randomString(), RandomTestUtil.randomDouble(),
 				null);
+	}
+
+	private CommerceTermEntry _addCommerceTermEntry(
+			Company company, String type)
+		throws Exception {
+
+		User user = company.getGuestUser();
+
+		Calendar calendar = CalendarFactoryUtil.getCalendar(user.getTimeZone());
+
+		return _commerceTermEntryLocalService.addCommerceTermEntry(
+			null, user.getUserId(), true,
+			RandomTestUtil.randomLocaleStringMap(),
+			calendar.get(Calendar.MONTH), calendar.get(Calendar.DAY_OF_MONTH),
+			calendar.get(Calendar.YEAR), calendar.get(Calendar.HOUR_OF_DAY),
+			calendar.get(Calendar.MINUTE), calendar.get(Calendar.MONTH),
+			calendar.get(Calendar.DAY_OF_MONTH), calendar.get(Calendar.YEAR),
+			calendar.get(Calendar.HOUR_OF_DAY), calendar.get(Calendar.MINUTE),
+			true, RandomTestUtil.randomLocaleStringMap(),
+			RandomTestUtil.randomString(), RandomTestUtil.randomDouble(), type,
+			null,
+			ServiceContextTestUtil.getServiceContext(
+				company.getCompanyId(), company.getGroupId(),
+				user.getUserId()));
 	}
 
 	private CommerceOrder _addOrUpdateCommerceOrder(
@@ -1906,6 +1975,12 @@ public class CommerceOrderServiceTest {
 	@Inject
 	private CommercePaymentMethodGroupRelLocalService
 		_commercePaymentMethodGroupRelLocalService;
+
+	@Inject
+	private CommerceTermEntryLocalService _commerceTermEntryLocalService;
+
+	@Inject
+	private CompanyLocalService _companyLocalService;
 
 	@Inject
 	private DLAppLocalService _dlAppLocalService;

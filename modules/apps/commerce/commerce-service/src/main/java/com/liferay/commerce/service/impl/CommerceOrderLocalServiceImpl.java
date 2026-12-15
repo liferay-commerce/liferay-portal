@@ -2241,7 +2241,10 @@ public class CommerceOrderLocalServiceImpl
 			return commerceOrder;
 		}
 
-		if (deliveryCommerceTermEntry != null) {
+		if ((deliveryCommerceTermEntry != null) &&
+			(deliveryCommerceTermEntry.getCompanyId() ==
+				commerceOrder.getCompanyId())) {
+
 			commerceOrder.setDeliveryCommerceTermEntryId(
 				deliveryCommerceTermEntry.getCommerceTermEntryId());
 			commerceOrder.setDeliveryCommerceTermEntryDescription(
@@ -2250,7 +2253,10 @@ public class CommerceOrderLocalServiceImpl
 				deliveryCommerceTermEntry.getLabel(languageId, true));
 		}
 
-		if (paymentCommerceTermEntry != null) {
+		if ((paymentCommerceTermEntry != null) &&
+			(paymentCommerceTermEntry.getCompanyId() ==
+				commerceOrder.getCompanyId())) {
+
 			commerceOrder.setPaymentCommerceTermEntryId(
 				paymentCommerceTermEntry.getCommerceTermEntryId());
 			commerceOrder.setPaymentCommerceTermEntryDescription(
