@@ -10,9 +10,16 @@ import com.liferay.commerce.permission.CommerceOrderTypePermission;
 import com.liferay.commerce.service.CommerceOrderTypeLocalService;
 import com.liferay.commerce.util.CommerceGroupThreadLocal;
 import com.liferay.portal.kernel.exception.PortalException;
+import com.liferay.portal.kernel.model.Group;
+import com.liferay.portal.kernel.model.GroupConstants;
+import com.liferay.portal.kernel.model.ResourceConstants;
 import com.liferay.portal.kernel.security.auth.PrincipalException;
 import com.liferay.portal.kernel.security.permission.PermissionChecker;
+import com.liferay.portal.kernel.service.ResourceLocalService;
+import com.liferay.portal.kernel.service.ResourcePermissionLocalService;
 import com.liferay.portal.kernel.util.ArrayUtil;
+
+import java.util.Arrays;
 
 import org.osgi.service.component.annotations.Component;
 import org.osgi.service.component.annotations.Reference;
@@ -119,12 +126,52 @@ public class CommerceOrderTypePermissionImpl
 			return true;
 		}
 
-		return permissionChecker.hasPermission(
-			CommerceGroupThreadLocal.get(), CommerceOrderType.class.getName(),
-			commerceOrderType.getCommerceOrderTypeId(), actionId);
+		// Account roles are only contributed when there is a group
+
+		Group group = CommerceGroupThreadLocal.get();
+
+		if ((group == null) ||
+			!permissionChecker.isGroupAdmin(group.getGroupId())) {
+
+			return permissionChecker.hasPermission(
+				group, CommerceOrderType.class.getName(),
+				commerceOrderType.getCommerceOrderTypeId(), actionId);
+		}
+
+		return _resourcePermissionLocalService.hasResourcePermission(
+			Arrays.asList(
+				_resourceLocalService.getResource(
+					commerceOrderType.getCompanyId(),
+					CommerceOrderType.class.getName(),
+					ResourceConstants.SCOPE_INDIVIDUAL,
+					String.valueOf(commerceOrderType.getCommerceOrderTypeId())),
+				_resourceLocalService.getResource(
+					commerceOrderType.getCompanyId(),
+					CommerceOrderType.class.getName(),
+					ResourceConstants.SCOPE_GROUP,
+					String.valueOf(group.getGroupId())),
+				_resourceLocalService.getResource(
+					commerceOrderType.getCompanyId(),
+					CommerceOrderType.class.getName(),
+					ResourceConstants.SCOPE_GROUP_TEMPLATE,
+					String.valueOf(GroupConstants.DEFAULT_PARENT_GROUP_ID)),
+				_resourceLocalService.getResource(
+					commerceOrderType.getCompanyId(),
+					CommerceOrderType.class.getName(),
+					ResourceConstants.SCOPE_COMPANY,
+					String.valueOf(commerceOrderType.getCompanyId()))),
+			permissionChecker.getRoleIds(
+				permissionChecker.getUserId(), group.getGroupId()),
+			actionId);
 	}
 
 	@Reference
 	private CommerceOrderTypeLocalService _commerceOrderTypeLocalService;
+
+	@Reference
+	private ResourceLocalService _resourceLocalService;
+
+	@Reference
+	private ResourcePermissionLocalService _resourcePermissionLocalService;
 
 }
