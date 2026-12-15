@@ -6,9 +6,12 @@
 package com.liferay.digital.sales.room.web.internal.upgrade.registry;
 
 import com.liferay.digital.sales.room.web.internal.upgrade.v1_0_1.DSRHeaderIsSystemGroupUpgradeProcess;
+import com.liferay.digital.sales.room.web.internal.upgrade.v1_0_2.DSRSellerResourcePermissionUpgradeProcess;
 import com.liferay.fragment.service.FragmentEntryLinkLocalService;
 import com.liferay.fragment.service.FragmentEntryLocalService;
 import com.liferay.portal.kernel.service.CompanyLocalService;
+import com.liferay.portal.kernel.service.ResourcePermissionLocalService;
+import com.liferay.portal.kernel.service.RoleLocalService;
 import com.liferay.portal.upgrade.registry.UpgradeStepRegistrator;
 
 import org.osgi.service.component.annotations.Component;
@@ -30,6 +33,12 @@ public class DSRSiteInitializerUpgradeStepRegistrator
 			new DSRHeaderIsSystemGroupUpgradeProcess(
 				_companyLocalService, _fragmentEntryLinkLocalService,
 				_fragmentEntryLocalService));
+
+		registry.register(
+			"1.0.1", "1.0.2",
+			new DSRSellerResourcePermissionUpgradeProcess(
+				_companyLocalService, _resourcePermissionLocalService,
+				_roleLocalService));
 	}
 
 	@Reference
@@ -40,5 +49,11 @@ public class DSRSiteInitializerUpgradeStepRegistrator
 
 	@Reference
 	private FragmentEntryLocalService _fragmentEntryLocalService;
+
+	@Reference
+	private ResourcePermissionLocalService _resourcePermissionLocalService;
+
+	@Reference
+	private RoleLocalService _roleLocalService;
 
 }

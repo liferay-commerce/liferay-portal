@@ -215,12 +215,6 @@ public class ObjectDefinitionDeployerImpl implements ObjectDefinitionDeployer {
 		}
 
 		_resourcePermissionLocalService.addResourcePermission(
-			companyId, Group.class.getName(),
-			ResourceConstants.SCOPE_GROUP_TEMPLATE,
-			String.valueOf(GroupConstants.DEFAULT_PARENT_GROUP_ID),
-			role.getRoleId(), ActionKeys.ASSIGN_MEMBERS);
-
-		_resourcePermissionLocalService.addResourcePermission(
 			companyId, PortletKeys.PORTAL, ResourceConstants.SCOPE_COMPANY,
 			String.valueOf(companyId), role.getRoleId(),
 			ActionKeys.VIEW_CONTROL_PANEL);
