@@ -78,7 +78,7 @@ long fileEntryId = BeanParamUtil.getLong(cpAttachmentFileEntry, request, "fileEn
 					);
 
 					if (fileEntryTitle) {
-						fileEntryTitle.innerHTML = value.title;
+						fileEntryTitle.textContent = value.title;
 					}
 
 					const fileEntryContainer = document.getElementById(

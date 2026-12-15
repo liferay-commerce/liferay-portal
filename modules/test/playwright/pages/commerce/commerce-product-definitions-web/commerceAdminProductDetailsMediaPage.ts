@@ -29,6 +29,7 @@ export class CommerceAdminProductDetailsMediaPage {
 	readonly sidePanelCurrentImage: Locator;
 	readonly sidePanelCustomFieldInput: (fieldName: string) => Locator;
 	readonly sidePanelDoneButton: Locator;
+	readonly sidePanelFileEntryTitle: Locator;
 	readonly sidePanelFrame: FrameLocator;
 	readonly sidePanelHeader: Locator;
 	readonly sidePanelOptionSelect: (optionName: string) => Locator;
@@ -99,6 +100,9 @@ export class CommerceAdminProductDetailsMediaPage {
 			exact: true,
 			name: 'Done',
 		});
+		this.sidePanelFileEntryTitle = this.sidePanelFrame.locator(
+			'[id$="fileEntryTitle"]'
+		);
 		this.sidePanelOptionSelect = (optionName: string) =>
 			this.sidePanelFrame.getByLabel(optionName, {exact: true});
 		this.sidePanelSaveAsDraftButton = this.sidePanelFrame.getByRole(
@@ -185,5 +189,17 @@ export class CommerceAdminProductDetailsMediaPage {
 			.click();
 
 		await waitForAlert(this.sidePanelFrame);
+	}
+
+	async selectFile(keywords: string, title: string) {
+		await clickAndExpectToBeVisible({
+			target: this.selectFileIframe,
+			trigger: this.selectFileButton,
+		});
+
+		await this.selectFileSearchInput.fill(keywords);
+		await this.selectFileSearchInput.press('Enter');
+
+		await this.selectFileItem(title).click();
 	}
 }

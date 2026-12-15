@@ -281,6 +281,59 @@ test(
 );
 
 test(
+	'Show the title of the selected file of a product attachment as text',
+	{tag: '@LPD-121005'},
+	async ({
+		apiHelpers,
+		commerceAdminProductDetailsMediaPage,
+		commerceAdminProductDetailsPage,
+		commerceAdminProductPage,
+	}) => {
+		const catalog =
+			await apiHelpers.headlessCommerceAdminCatalog.postCatalog();
+
+		const product =
+			await apiHelpers.headlessCommerceAdminCatalog.postProduct({
+				catalogId: catalog.id,
+			});
+
+		const fileName = getRandomString();
+
+		const documentTitle = `<b>${fileName}</b>`;
+
+		const document = await apiHelpers.headlessDelivery.postDocument(
+			await getGlobalSiteId(apiHelpers),
+			createReadStream(
+				path.join(__dirname, '/dependencies/attachment.txt')
+			),
+			{fileName: `${fileName}.txt`, title: documentTitle}
+		);
+
+		apiHelpers.data.push({id: document.id, type: 'document'});
+
+		await commerceAdminProductPage.gotoProduct(product.name['en_US']);
+
+		await clickAndExpectToBeVisible({
+			target: commerceAdminProductDetailsMediaPage.addAttachmentButton,
+			trigger: commerceAdminProductDetailsPage.productMediaLink,
+		});
+
+		await commerceAdminProductDetailsMediaPage.addAttachmentButton.click();
+
+		await commerceAdminProductDetailsMediaPage.selectFile(
+			fileName,
+			documentTitle
+		);
+
+		const fileEntryTitle =
+			commerceAdminProductDetailsMediaPage.sidePanelFileEntryTitle;
+
+		await expect(fileEntryTitle).toHaveText(documentTitle);
+		await expect(fileEntryTitle.locator('b')).toHaveCount(0);
+	}
+);
+
+test(
 	'Edit a product attachment',
 	{tag: ['@COMMERCE-6031', '@LPD-108797', '@LPD-111085', '@LPD-113914']},
 	async ({
