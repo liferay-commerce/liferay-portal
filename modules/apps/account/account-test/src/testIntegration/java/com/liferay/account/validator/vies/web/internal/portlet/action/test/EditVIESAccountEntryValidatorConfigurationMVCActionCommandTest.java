@@ -110,7 +110,7 @@ public class EditVIESAccountEntryValidatorConfigurationMVCActionCommandTest {
 			mockLiferayPortletActionRequest.setParameter("enabled", "true");
 
 			String viesEndpointURL =
-				"https://" + RandomTestUtil.randomString() + ".com";
+				"https://203.0.113.1/" + RandomTestUtil.randomString();
 
 			mockLiferayPortletActionRequest.setParameter(
 				"viesEndpointURL", viesEndpointURL);
