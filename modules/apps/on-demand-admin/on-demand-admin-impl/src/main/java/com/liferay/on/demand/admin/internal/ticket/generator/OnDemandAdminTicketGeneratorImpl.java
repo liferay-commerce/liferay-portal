@@ -37,6 +37,7 @@ import com.liferay.portal.kernel.service.TicketLocalService;
 import com.liferay.portal.kernel.service.UserLocalService;
 import com.liferay.portal.kernel.service.permission.PortletPermissionUtil;
 import com.liferay.portal.kernel.util.PwdGenerator;
+import com.liferay.portal.kernel.util.StringUtil;
 import com.liferay.portal.security.audit.event.generators.util.AuditMessageBuilder;
 
 import java.util.Calendar;
@@ -126,7 +127,10 @@ public class OnDemandAdminTicketGeneratorImpl
 
 			String password = PwdGenerator.getPassword(20);
 
-			String screenName = _getScreenName(userId, 0);
+			String screenName = StringBundler.concat(
+				OnDemandAdminConstants.SCREEN_NAME_PREFIX_ON_DEMAND_ADMIN,
+				StringPool.UNDERLINE, userId, StringPool.UNDERLINE,
+				StringUtil.randomString(20));
 
 			String emailAddress = screenName + StringPool.AT + mx;
 
@@ -135,18 +139,13 @@ public class OnDemandAdminTicketGeneratorImpl
 				companyId, RoleConstants.ADMINISTRATOR);
 
 			User user = _userLocalService.addUser(
-				0, companyId, false, password, password, true, null,
+				0, companyId, false, password, password, false, screenName,
 				emailAddress, locale, firstName, middleName, lastName, 0, 0,
 				male, calendar.get(Calendar.MONTH),
 				calendar.get(Calendar.DAY_OF_MONTH),
 				calendar.get(Calendar.YEAR), null, UserConstants.TYPE_REGULAR,
 				null, null, new long[] {role.getRoleId()}, null, false,
 				new ServiceContext());
-
-			screenName = _getScreenName(userId, user.getUserId());
-
-			user.setScreenName(screenName);
-			user.setEmailAddress(screenName + StringPool.AT + mx);
 
 			user.setEmailAddressVerified(true);
 
@@ -179,15 +178,6 @@ public class OnDemandAdminTicketGeneratorImpl
 				user.getUserId(),
 				OnDemandAdminActionKeys.REQUEST_ADMINISTRATOR_ACCESS);
 		}
-	}
-
-	private String _getScreenName(long requestorUserId, long userId)
-		throws PortalException {
-
-		return StringBundler.concat(
-			OnDemandAdminConstants.SCREEN_NAME_PREFIX_ON_DEMAND_ADMIN,
-			StringPool.UNDERLINE, requestorUserId, StringPool.UNDERLINE,
-			userId);
 	}
 
 	@Reference
