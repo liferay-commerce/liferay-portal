@@ -71,13 +71,13 @@ public class CommerceOrderAttachmentModelResourcePermission
 			return false;
 		}
 
+		CommerceOrder commerceOrder =
+			_commerceOrderLocalService.getCommerceOrder(
+				commerceOrderAttachment.getCommerceOrderId());
+
+		AccountEntry accountEntry = commerceOrder.getAccountEntry();
+
 		if (commerceOrderAttachment.isRestricted()) {
-			CommerceOrder commerceOrder =
-				_commerceOrderLocalService.getCommerceOrder(
-					commerceOrderAttachment.getCommerceOrderId());
-
-			AccountEntry accountEntry = commerceOrder.getAccountEntry();
-
 			PortletResourcePermission portletResourcePermission =
 				_commerceOrderModelResourcePermission.
 					getPortletResourcePermission();
@@ -97,7 +97,12 @@ public class CommerceOrderAttachmentModelResourcePermission
 				commerceOrderAttachment.getCompanyId(),
 				CommerceOrderAttachment.class.getName(),
 				commerceOrderAttachment.getCommerceOrderAttachmentId(),
-				commerceOrderAttachment.getUserId(), actionId)) {
+				commerceOrderAttachment.getUserId(), actionId) ||
+			permissionChecker.hasPermission(
+				accountEntry.getAccountEntryGroupId(),
+				CommerceOrderAttachment.class.getName(),
+				commerceOrderAttachment.getCommerceOrderAttachmentId(),
+				actionId)) {
 
 			return true;
 		}
