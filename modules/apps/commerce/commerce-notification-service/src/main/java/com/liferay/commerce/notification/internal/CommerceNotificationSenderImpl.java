@@ -291,7 +291,7 @@ public class CommerceNotificationSenderImpl
 					User user = _userLocalService.fetchUser(
 						GetterUtil.getLong(currentValue));
 
-					if (user != null) {
+					if ((user != null) && (user.getCompanyId() == companyId)) {
 						return user.getEmailAddress();
 					}
 
