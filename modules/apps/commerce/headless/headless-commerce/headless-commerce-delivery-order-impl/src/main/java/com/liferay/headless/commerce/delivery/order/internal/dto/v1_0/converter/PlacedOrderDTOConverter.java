@@ -37,6 +37,10 @@ import com.liferay.portal.kernel.dao.orm.QueryUtil;
 import com.liferay.portal.kernel.exception.PortalException;
 import com.liferay.portal.kernel.language.Language;
 import com.liferay.portal.kernel.module.service.Snapshot;
+import com.liferay.portal.kernel.repository.model.FileEntry;
+import com.liferay.portal.kernel.security.permission.ActionKeys;
+import com.liferay.portal.kernel.security.permission.PermissionThreadLocal;
+import com.liferay.portal.kernel.security.permission.resource.ModelResourcePermission;
 import com.liferay.portal.kernel.util.BigDecimalUtil;
 import com.liferay.portal.kernel.util.Validator;
 import com.liferay.portal.kernel.workflow.WorkflowConstants;
@@ -272,17 +276,26 @@ public class PlacedOrderDTOConverter
 		return TransformUtil.transformToArray(
 			commerceOrder.getAttachmentFileEntries(
 				QueryUtil.ALL_POS, QueryUtil.ALL_POS),
-			fileEntry -> new Attachment() {
-				{
-					setExternalReferenceCode(
-						fileEntry::getExternalReferenceCode);
-					setId(fileEntry::getFileEntryId);
-					setTitle(fileEntry::getTitle);
-					setUrl(
-						() -> DLURLHelperUtil.getDownloadURL(
-							fileEntry, fileEntry.getLatestFileVersion(), null,
-							StringPool.BLANK, true, false, true));
+			fileEntry -> {
+				if (!_fileEntryModelResourcePermission.contains(
+						PermissionThreadLocal.getPermissionChecker(), fileEntry,
+						ActionKeys.VIEW)) {
+
+					return null;
 				}
+
+				return new Attachment() {
+					{
+						setExternalReferenceCode(
+							fileEntry::getExternalReferenceCode);
+						setId(fileEntry::getFileEntryId);
+						setTitle(fileEntry::getTitle);
+						setUrl(
+							() -> DLURLHelperUtil.getDownloadURL(
+								fileEntry, fileEntry.getLatestFileVersion(),
+								null, StringPool.BLANK, true, false, true));
+					}
+				};
 			},
 			Attachment.class);
 	}
@@ -701,6 +714,12 @@ public class PlacedOrderDTOConverter
 
 	@Reference
 	private CommercePriceFormatter _commercePriceFormatter;
+
+	@Reference(
+		target = "(model.class.name=com.liferay.portal.kernel.repository.model.FileEntry)"
+	)
+	private ModelResourcePermission<FileEntry>
+		_fileEntryModelResourcePermission;
 
 	@Reference
 	private Language _language;

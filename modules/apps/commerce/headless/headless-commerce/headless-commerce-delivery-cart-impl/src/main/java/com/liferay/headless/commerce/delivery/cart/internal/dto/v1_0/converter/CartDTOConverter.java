@@ -52,6 +52,9 @@ import com.liferay.portal.kernel.model.Country;
 import com.liferay.portal.kernel.model.Region;
 import com.liferay.portal.kernel.module.service.Snapshot;
 import com.liferay.portal.kernel.repository.model.FileEntry;
+import com.liferay.portal.kernel.security.permission.ActionKeys;
+import com.liferay.portal.kernel.security.permission.PermissionThreadLocal;
+import com.liferay.portal.kernel.security.permission.resource.ModelResourcePermission;
 import com.liferay.portal.kernel.util.BigDecimalUtil;
 import com.liferay.portal.kernel.util.GetterUtil;
 import com.liferay.portal.kernel.util.Validator;
@@ -388,7 +391,17 @@ public class CartDTOConverter implements DTOConverter<CommerceOrder, Cart> {
 		return TransformUtil.transformToArray(
 			commerceOrder.getAttachmentFileEntries(
 				QueryUtil.ALL_POS, QueryUtil.ALL_POS),
-			_attachmentDTOConverter::toDTO, Attachment.class);
+			fileEntry -> {
+				if (!_fileEntryModelResourcePermission.contains(
+						PermissionThreadLocal.getPermissionChecker(), fileEntry,
+						ActionKeys.VIEW)) {
+
+					return null;
+				}
+
+				return _attachmentDTOConverter.toDTO(fileEntry);
+			},
+			Attachment.class);
 	}
 
 	private CommerceOrder _getCommerceOrder(long commerceOrderId) {
@@ -919,6 +932,12 @@ public class CartDTOConverter implements DTOConverter<CommerceOrder, Cart> {
 
 	@Reference
 	private CommerceTermEntryLocalService _commerceTermEntryLocalService;
+
+	@Reference(
+		target = "(model.class.name=com.liferay.portal.kernel.repository.model.FileEntry)"
+	)
+	private ModelResourcePermission<FileEntry>
+		_fileEntryModelResourcePermission;
 
 	@Reference
 	private Language _language;
