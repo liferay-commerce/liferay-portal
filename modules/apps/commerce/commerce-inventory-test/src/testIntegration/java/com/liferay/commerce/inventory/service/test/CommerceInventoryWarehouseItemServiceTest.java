@@ -6,6 +6,8 @@
 package com.liferay.commerce.inventory.service.test;
 
 import com.liferay.arquillian.extension.junit.bridge.junit.Arquillian;
+import com.liferay.commerce.currency.model.CommerceCurrency;
+import com.liferay.commerce.currency.test.util.CommerceCurrencyTestUtil;
 import com.liferay.commerce.inventory.constants.CommerceInventoryActionKeys;
 import com.liferay.commerce.inventory.constants.CommerceInventoryConstants;
 import com.liferay.commerce.inventory.exception.CommerceInventoryWarehouseItemCommerceInventoryWarehouseIdException;
@@ -15,11 +17,15 @@ import com.liferay.commerce.inventory.service.CommerceInventoryWarehouseItemLoca
 import com.liferay.commerce.inventory.service.CommerceInventoryWarehouseItemService;
 import com.liferay.commerce.product.model.CPInstance;
 import com.liferay.commerce.product.model.CPInstanceUnitOfMeasure;
+import com.liferay.commerce.product.model.CommerceChannel;
 import com.liferay.commerce.product.test.util.CPTestUtil;
 import com.liferay.commerce.test.util.CommerceInventoryTestUtil;
+import com.liferay.commerce.test.util.CommerceTestUtil;
 import com.liferay.petra.string.StringBundler;
 import com.liferay.petra.string.StringPool;
 import com.liferay.portal.kernel.dao.orm.QueryUtil;
+import com.liferay.portal.kernel.model.Company;
+import com.liferay.portal.kernel.model.Group;
 import com.liferay.portal.kernel.model.ResourceConstants;
 import com.liferay.portal.kernel.model.Role;
 import com.liferay.portal.kernel.model.User;
@@ -27,10 +33,13 @@ import com.liferay.portal.kernel.model.role.RoleConstants;
 import com.liferay.portal.kernel.security.auth.PrincipalException;
 import com.liferay.portal.kernel.security.permission.ActionKeys;
 import com.liferay.portal.kernel.security.permission.PermissionCheckerFactoryUtil;
+import com.liferay.portal.kernel.service.CompanyLocalService;
 import com.liferay.portal.kernel.service.ResourcePermissionLocalService;
 import com.liferay.portal.kernel.service.RoleLocalService;
 import com.liferay.portal.kernel.test.context.ContextUserReplace;
 import com.liferay.portal.kernel.test.rule.AggregateTestRule;
+import com.liferay.portal.kernel.test.util.CompanyTestUtil;
+import com.liferay.portal.kernel.test.util.GroupTestUtil;
 import com.liferay.portal.kernel.test.util.RandomTestUtil;
 import com.liferay.portal.kernel.test.util.RoleTestUtil;
 import com.liferay.portal.kernel.test.util.ServiceContextTestUtil;
@@ -44,10 +53,13 @@ import com.liferay.portal.test.rule.PermissionCheckerMethodTestRule;
 
 import java.math.BigDecimal;
 
+import java.util.Collections;
 import java.util.Date;
 
+import org.junit.AfterClass;
 import org.junit.Assert;
 import org.junit.Before;
+import org.junit.BeforeClass;
 import org.junit.ClassRule;
 import org.junit.Rule;
 import org.junit.Test;
@@ -65,6 +77,16 @@ public class CommerceInventoryWarehouseItemServiceTest {
 		new AggregateTestRule(
 			new LiferayIntegrationTestRule(),
 			PermissionCheckerMethodTestRule.INSTANCE);
+
+	@BeforeClass
+	public static void setUpClass() throws Exception {
+		_company = CompanyTestUtil.addCompany();
+	}
+
+	@AfterClass
+	public static void tearDownClass() throws Exception {
+		_companyLocalService.deleteCompany(_company);
+	}
 
 	@Before
 	public void setUp() throws Exception {
@@ -315,6 +337,19 @@ public class CommerceInventoryWarehouseItemServiceTest {
 				getCommerceInventoryWarehouseItemsByCompanyId(
 					_user.getCompanyId(), QueryUtil.ALL_POS, QueryUtil.ALL_POS);
 		}
+
+		User user = UserTestUtil.addCompanyAdminUser(_company);
+
+		try (ContextUserReplace contextUserReplace = new ContextUserReplace(
+				user, PermissionCheckerFactoryUtil.create(user))) {
+
+			Assert.assertEquals(
+				Collections.emptyList(),
+				_commerceInventoryWarehouseItemService.
+					getCommerceInventoryWarehouseItemsByCompanyId(
+						_user.getCompanyId(), QueryUtil.ALL_POS,
+						QueryUtil.ALL_POS));
+		}
 	}
 
 	@Test
@@ -352,6 +387,20 @@ public class CommerceInventoryWarehouseItemServiceTest {
 							StringPool.BLANK, QueryUtil.ALL_POS,
 							QueryUtil.ALL_POS)));
 		}
+
+		User user = UserTestUtil.addCompanyAdminUser(_company);
+
+		try (ContextUserReplace contextUserReplace = new ContextUserReplace(
+				user, PermissionCheckerFactoryUtil.create(user))) {
+
+			Assert.assertEquals(
+				Collections.emptyList(),
+				_commerceInventoryWarehouseItemService.
+					getCommerceInventoryWarehouseItemsByCompanyIdSkuAndUnitOfMeasureKey(
+						_user.getCompanyId(), _cpInstance.getSku(),
+						StringPool.BLANK, QueryUtil.ALL_POS,
+						QueryUtil.ALL_POS));
+		}
 	}
 
 	@Test
@@ -388,6 +437,38 @@ public class CommerceInventoryWarehouseItemServiceTest {
 					_user.getCompanyId(), 0, _user.getGroupId(),
 					_cpInstance.getSku(), StringPool.BLANK);
 		}
+
+		Group group = GroupTestUtil.addGroup();
+
+		CommerceCurrency commerceCurrency =
+			CommerceCurrencyTestUtil.addCommerceCurrency(group.getCompanyId());
+
+		CommerceChannel commerceChannel = CommerceTestUtil.addCommerceChannel(
+			group.getGroupId(), commerceCurrency.getCode());
+
+		CommerceTestUtil.addWarehouseCommerceChannelRel(
+			_commerceInventoryWarehouse.getCommerceInventoryWarehouseId(),
+			commerceChannel.getCommerceChannelId());
+
+		Assert.assertEquals(
+			1,
+			_commerceInventoryWarehouseItemService.
+				getCommerceInventoryWarehouseItemsCount(
+					_user.getCompanyId(), 0, commerceChannel.getGroupId(),
+					_cpInstance.getSku(), StringPool.BLANK));
+
+		User user = UserTestUtil.addCompanyAdminUser(_company);
+
+		try (ContextUserReplace contextUserReplace = new ContextUserReplace(
+				user, PermissionCheckerFactoryUtil.create(user))) {
+
+			Assert.assertEquals(
+				0,
+				_commerceInventoryWarehouseItemService.
+					getCommerceInventoryWarehouseItemsCount(
+						_user.getCompanyId(), 0, commerceChannel.getGroupId(),
+						_cpInstance.getSku(), StringPool.BLANK));
+		}
 	}
 
 	@Test
@@ -418,6 +499,19 @@ public class CommerceInventoryWarehouseItemServiceTest {
 
 			Assert.assertEquals(
 				1,
+				_commerceInventoryWarehouseItemService.
+					getCommerceInventoryWarehouseItemsCount(
+						_user.getCompanyId(), _cpInstance.getSku(),
+						StringPool.BLANK));
+		}
+
+		User user = UserTestUtil.addCompanyAdminUser(_company);
+
+		try (ContextUserReplace contextUserReplace = new ContextUserReplace(
+				user, PermissionCheckerFactoryUtil.create(user))) {
+
+			Assert.assertEquals(
+				0,
 				_commerceInventoryWarehouseItemService.
 					getCommerceInventoryWarehouseItemsCount(
 						_user.getCompanyId(), _cpInstance.getSku(),
@@ -457,6 +551,18 @@ public class CommerceInventoryWarehouseItemServiceTest {
 				getCommerceInventoryWarehouseItemsCountByCompanyId(
 					_user.getCompanyId());
 		}
+
+		User user = UserTestUtil.addCompanyAdminUser(_company);
+
+		try (ContextUserReplace contextUserReplace = new ContextUserReplace(
+				user, PermissionCheckerFactoryUtil.create(user))) {
+
+			Assert.assertEquals(
+				0,
+				_commerceInventoryWarehouseItemService.
+					getCommerceInventoryWarehouseItemsCountByCompanyId(
+						_user.getCompanyId()));
+		}
 	}
 
 	@Test
@@ -490,6 +596,18 @@ public class CommerceInventoryWarehouseItemServiceTest {
 			_commerceInventoryWarehouseItemService.
 				getCommerceInventoryWarehouseItemsCountByModifiedDate(
 					_user.getCompanyId(), new Date(), new Date());
+		}
+
+		User user = UserTestUtil.addCompanyAdminUser(_company);
+
+		try (ContextUserReplace contextUserReplace = new ContextUserReplace(
+				user, PermissionCheckerFactoryUtil.create(user))) {
+
+			Assert.assertEquals(
+				0,
+				_commerceInventoryWarehouseItemService.
+					getCommerceInventoryWarehouseItemsCountByModifiedDate(
+						_user.getCompanyId(), new Date(0), new Date()));
 		}
 	}
 
@@ -527,6 +645,19 @@ public class CommerceInventoryWarehouseItemServiceTest {
 					_user.getCompanyId(), new Date(), new Date(),
 					QueryUtil.ALL_POS, QueryUtil.ALL_POS);
 		}
+
+		User user = UserTestUtil.addCompanyAdminUser(_company);
+
+		try (ContextUserReplace contextUserReplace = new ContextUserReplace(
+				user, PermissionCheckerFactoryUtil.create(user))) {
+
+			Assert.assertEquals(
+				Collections.emptyList(),
+				_commerceInventoryWarehouseItemService.
+					getCommerceInventoryWarehouseItemsCountByModifiedDate(
+						_user.getCompanyId(), new Date(0), new Date(),
+						QueryUtil.ALL_POS, QueryUtil.ALL_POS));
+		}
 	}
 
 	private void _assertMessage(String actionId, String message, long userId) {
@@ -536,6 +667,11 @@ public class CommerceInventoryWarehouseItemServiceTest {
 					"User ", userId, " must have ", actionId,
 					" permission for")));
 	}
+
+	private static Company _company;
+
+	@Inject
+	private static CompanyLocalService _companyLocalService;
 
 	private CommerceInventoryWarehouse _commerceInventoryWarehouse;
 

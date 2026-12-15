@@ -11,6 +11,7 @@ import com.liferay.commerce.inventory.model.CommerceInventoryBookedQuantity;
 import com.liferay.commerce.inventory.service.base.CommerceInventoryBookedQuantityServiceBaseImpl;
 import com.liferay.portal.aop.AopService;
 import com.liferay.portal.kernel.exception.PortalException;
+import com.liferay.portal.kernel.security.permission.PermissionChecker;
 import com.liferay.portal.kernel.security.permission.resource.PortletResourcePermission;
 
 import java.util.Collections;
@@ -40,9 +41,15 @@ public class CommerceInventoryBookedQuantityServiceImpl
 				int end)
 		throws PortalException {
 
+		PermissionChecker permissionChecker = getPermissionChecker();
+
 		_portletResourcePermission.check(
-			getPermissionChecker(), null,
+			permissionChecker, null,
 			CommerceInventoryActionKeys.VIEW_INVENTORIES);
+
+		if (companyId != permissionChecker.getCompanyId()) {
+			return Collections.emptyList();
+		}
 
 		return commerceInventoryBookedQuantityPersistence.findByC_S_U(
 			companyId, sku, unitOfMeasureKey, start, end);
@@ -55,8 +62,14 @@ public class CommerceInventoryBookedQuantityServiceImpl
 				String unitOfMeasureKey, int start, int end)
 		throws PortalException {
 
+		PermissionChecker permissionChecker = getPermissionChecker();
+
+		if (companyId != permissionChecker.getCompanyId()) {
+			return Collections.emptyList();
+		}
+
 		if (_portletResourcePermission.contains(
-				getPermissionChecker(), null,
+				permissionChecker, null,
 				CommerceInventoryActionKeys.VIEW_INVENTORIES)) {
 
 			return commerceInventoryBookedQuantityLocalService.
@@ -72,9 +85,15 @@ public class CommerceInventoryBookedQuantityServiceImpl
 			long companyId, String sku, String unitOfMeasureKey)
 		throws PortalException {
 
+		PermissionChecker permissionChecker = getPermissionChecker();
+
 		_portletResourcePermission.check(
-			getPermissionChecker(), null,
+			permissionChecker, null,
 			CommerceInventoryActionKeys.VIEW_INVENTORIES);
+
+		if (companyId != permissionChecker.getCompanyId()) {
+			return 0;
+		}
 
 		return commerceInventoryBookedQuantityPersistence.countByC_S_U(
 			companyId, sku, unitOfMeasureKey);
@@ -86,8 +105,14 @@ public class CommerceInventoryBookedQuantityServiceImpl
 			String unitOfMeasureKey)
 		throws PortalException {
 
+		PermissionChecker permissionChecker = getPermissionChecker();
+
+		if (companyId != permissionChecker.getCompanyId()) {
+			return 0;
+		}
+
 		if (_portletResourcePermission.contains(
-				getPermissionChecker(), null,
+				permissionChecker, null,
 				CommerceInventoryActionKeys.VIEW_INVENTORIES)) {
 
 			return commerceInventoryBookedQuantityLocalService.

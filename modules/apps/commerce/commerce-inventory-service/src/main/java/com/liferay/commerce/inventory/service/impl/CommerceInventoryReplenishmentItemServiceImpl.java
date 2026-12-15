@@ -11,10 +11,12 @@ import com.liferay.commerce.inventory.service.base.CommerceInventoryReplenishmen
 import com.liferay.portal.aop.AopService;
 import com.liferay.portal.kernel.exception.PortalException;
 import com.liferay.portal.kernel.security.permission.ActionKeys;
+import com.liferay.portal.kernel.security.permission.PermissionChecker;
 import com.liferay.portal.kernel.security.permission.resource.ModelResourcePermission;
 
 import java.math.BigDecimal;
 
+import java.util.Collections;
 import java.util.Date;
 import java.util.List;
 
@@ -161,6 +163,12 @@ public class CommerceInventoryReplenishmentItemServiceImpl
 				int end)
 		throws PortalException {
 
+		PermissionChecker permissionChecker = getPermissionChecker();
+
+		if (companyId != permissionChecker.getCompanyId()) {
+			return Collections.emptyList();
+		}
+
 		return commerceInventoryReplenishmentItemLocalService.
 			getCommerceInventoryReplenishmentItemsByCompanyIdSkuAndUnitOfMeasureKey(
 				companyId, sku, unitOfMeasureKey, start, end, true);
@@ -200,6 +208,12 @@ public class CommerceInventoryReplenishmentItemServiceImpl
 			getCommerceInventoryReplenishmentItemsCountByCompanyIdSkuAndUnitOfMeasureKey(
 				long companyId, String sku, String unitOfMeasureKey)
 		throws PortalException {
+
+		PermissionChecker permissionChecker = getPermissionChecker();
+
+		if (companyId != permissionChecker.getCompanyId()) {
+			return 0;
+		}
 
 		return commerceInventoryReplenishmentItemPersistence.countByC_S_U(
 			companyId, sku, unitOfMeasureKey);

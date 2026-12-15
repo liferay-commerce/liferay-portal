@@ -12,11 +12,14 @@ import com.liferay.commerce.inventory.service.base.CommerceInventoryWarehouseIte
 import com.liferay.portal.aop.AopService;
 import com.liferay.portal.kernel.exception.PortalException;
 import com.liferay.portal.kernel.security.permission.ActionKeys;
+import com.liferay.portal.kernel.security.permission.PermissionChecker;
+import com.liferay.portal.kernel.security.permission.PermissionThreadLocal;
 import com.liferay.portal.kernel.security.permission.resource.ModelResourcePermission;
 import com.liferay.portal.kernel.security.permission.resource.PortletResourcePermission;
 
 import java.math.BigDecimal;
 
+import java.util.Collections;
 import java.util.Date;
 import java.util.List;
 
@@ -220,9 +223,15 @@ public class CommerceInventoryWarehouseItemServiceImpl
 			_commerceInventoryWarehouseModelResourcePermission.
 				getPortletResourcePermission();
 
+		PermissionChecker permissionChecker = getPermissionChecker();
+
 		portletResourcePermission.check(
-			getPermissionChecker(), null,
+			permissionChecker, null,
 			CommerceInventoryActionKeys.VIEW_INVENTORIES);
+
+		if (companyId != permissionChecker.getCompanyId()) {
+			return Collections.emptyList();
+		}
 
 		return commerceInventoryWarehouseItemPersistence.findByCompanyId(
 			companyId, start, end);
@@ -233,6 +242,13 @@ public class CommerceInventoryWarehouseItemServiceImpl
 		getCommerceInventoryWarehouseItemsByCompanyIdSkuAndUnitOfMeasureKey(
 			long companyId, String sku, String unitOfMeasureKey, int start,
 			int end) {
+
+		PermissionChecker permissionChecker =
+			PermissionThreadLocal.getPermissionChecker();
+
+		if (companyId != permissionChecker.getCompanyId()) {
+			return Collections.emptyList();
+		}
 
 		return commerceInventoryWarehouseItemLocalService.
 			getCommerceInventoryWarehouseItemsByCompanyIdSkuAndUnitOfMeasureKey(
@@ -262,9 +278,15 @@ public class CommerceInventoryWarehouseItemServiceImpl
 			_commerceInventoryWarehouseModelResourcePermission.
 				getPortletResourcePermission();
 
+		PermissionChecker permissionChecker = getPermissionChecker();
+
 		portletResourcePermission.check(
-			getPermissionChecker(), null,
+			permissionChecker, null,
 			CommerceInventoryActionKeys.VIEW_INVENTORIES);
+
+		if (companyId != permissionChecker.getCompanyId()) {
+			return 0;
+		}
 
 		return commerceInventoryWarehouseItemLocalService.
 			getCommerceInventoryWarehouseItemsCount(
@@ -275,6 +297,12 @@ public class CommerceInventoryWarehouseItemServiceImpl
 	public int getCommerceInventoryWarehouseItemsCount(
 			long companyId, String sku, String unitOfMeasureKey)
 		throws PortalException {
+
+		PermissionChecker permissionChecker = getPermissionChecker();
+
+		if (companyId != permissionChecker.getCompanyId()) {
+			return 0;
+		}
 
 		return commerceInventoryWarehouseItemLocalService.
 			getCommerceInventoryWarehouseItemsCount(
@@ -290,9 +318,15 @@ public class CommerceInventoryWarehouseItemServiceImpl
 			_commerceInventoryWarehouseModelResourcePermission.
 				getPortletResourcePermission();
 
+		PermissionChecker permissionChecker = getPermissionChecker();
+
 		portletResourcePermission.check(
-			getPermissionChecker(), null,
+			permissionChecker, null,
 			CommerceInventoryActionKeys.VIEW_INVENTORIES);
+
+		if (companyId != permissionChecker.getCompanyId()) {
+			return 0;
+		}
 
 		return commerceInventoryWarehouseItemPersistence.countByCompanyId(
 			companyId);
@@ -307,9 +341,15 @@ public class CommerceInventoryWarehouseItemServiceImpl
 			_commerceInventoryWarehouseModelResourcePermission.
 				getPortletResourcePermission();
 
+		PermissionChecker permissionChecker = getPermissionChecker();
+
 		portletResourcePermission.check(
-			getPermissionChecker(), null,
+			permissionChecker, null,
 			CommerceInventoryActionKeys.VIEW_INVENTORIES);
+
+		if (companyId != permissionChecker.getCompanyId()) {
+			return 0;
+		}
 
 		return commerceInventoryWarehouseItemLocalService.
 			getCommerceInventoryWarehouseItemsCountByModifiedDate(
@@ -327,9 +367,15 @@ public class CommerceInventoryWarehouseItemServiceImpl
 			_commerceInventoryWarehouseModelResourcePermission.
 				getPortletResourcePermission();
 
+		PermissionChecker permissionChecker = getPermissionChecker();
+
 		portletResourcePermission.check(
-			getPermissionChecker(), null,
+			permissionChecker, null,
 			CommerceInventoryActionKeys.VIEW_INVENTORIES);
+
+		if (companyId != permissionChecker.getCompanyId()) {
+			return Collections.emptyList();
+		}
 
 		return commerceInventoryWarehouseItemLocalService.
 			getCommerceInventoryWarehouseItemsByModifiedDate(

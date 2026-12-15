@@ -11,6 +11,7 @@ import com.liferay.commerce.inventory.model.CommerceInventoryAudit;
 import com.liferay.commerce.inventory.service.base.CommerceInventoryAuditServiceBaseImpl;
 import com.liferay.portal.aop.AopService;
 import com.liferay.portal.kernel.exception.PortalException;
+import com.liferay.portal.kernel.security.permission.PermissionChecker;
 import com.liferay.portal.kernel.security.permission.resource.PortletResourcePermission;
 
 import java.util.Collections;
@@ -39,8 +40,14 @@ public class CommerceInventoryAuditServiceImpl
 			int end)
 		throws PortalException {
 
+		PermissionChecker permissionChecker = getPermissionChecker();
+
+		if (companyId != permissionChecker.getCompanyId()) {
+			return Collections.emptyList();
+		}
+
 		if (_portletResourcePermission.contains(
-				getPermissionChecker(), null,
+				permissionChecker, null,
 				CommerceInventoryActionKeys.VIEW_INVENTORIES)) {
 
 			return commerceInventoryAuditPersistence.findByC_S_U(
@@ -55,8 +62,14 @@ public class CommerceInventoryAuditServiceImpl
 			long companyId, String sku, String unitOfMeasureKey)
 		throws PortalException {
 
+		PermissionChecker permissionChecker = getPermissionChecker();
+
+		if (companyId != permissionChecker.getCompanyId()) {
+			return 0;
+		}
+
 		if (_portletResourcePermission.contains(
-				getPermissionChecker(), null,
+				permissionChecker, null,
 				CommerceInventoryActionKeys.VIEW_INVENTORIES)) {
 
 			return commerceInventoryAuditPersistence.countByC_S_U(

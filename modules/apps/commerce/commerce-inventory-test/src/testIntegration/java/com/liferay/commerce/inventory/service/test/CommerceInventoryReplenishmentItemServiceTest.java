@@ -15,16 +15,19 @@ import com.liferay.commerce.product.model.CPInstance;
 import com.liferay.commerce.test.util.CommerceInventoryTestUtil;
 import com.liferay.petra.string.StringPool;
 import com.liferay.portal.kernel.dao.orm.QueryUtil;
+import com.liferay.portal.kernel.model.Company;
 import com.liferay.portal.kernel.model.ResourceConstants;
 import com.liferay.portal.kernel.model.Role;
 import com.liferay.portal.kernel.model.User;
 import com.liferay.portal.kernel.model.role.RoleConstants;
 import com.liferay.portal.kernel.security.permission.ActionKeys;
 import com.liferay.portal.kernel.security.permission.PermissionCheckerFactoryUtil;
+import com.liferay.portal.kernel.service.CompanyLocalService;
 import com.liferay.portal.kernel.service.ResourcePermissionLocalService;
 import com.liferay.portal.kernel.service.RoleLocalService;
 import com.liferay.portal.kernel.test.context.ContextUserReplace;
 import com.liferay.portal.kernel.test.rule.AggregateTestRule;
+import com.liferay.portal.kernel.test.util.CompanyTestUtil;
 import com.liferay.portal.kernel.test.util.RandomTestUtil;
 import com.liferay.portal.kernel.test.util.ServiceContextTestUtil;
 import com.liferay.portal.kernel.test.util.TestPropsValues;
@@ -37,11 +40,14 @@ import com.liferay.portal.test.rule.PermissionCheckerMethodTestRule;
 
 import java.math.BigDecimal;
 
+import java.util.Collections;
 import java.util.Date;
 import java.util.List;
 
+import org.junit.AfterClass;
 import org.junit.Assert;
 import org.junit.Before;
+import org.junit.BeforeClass;
 import org.junit.ClassRule;
 import org.junit.Rule;
 import org.junit.Test;
@@ -59,6 +65,16 @@ public class CommerceInventoryReplenishmentItemServiceTest {
 		new AggregateTestRule(
 			new LiferayIntegrationTestRule(),
 			PermissionCheckerMethodTestRule.INSTANCE);
+
+	@BeforeClass
+	public static void setUpClass() throws Exception {
+		_company = CompanyTestUtil.addCompany();
+	}
+
+	@AfterClass
+	public static void tearDownClass() throws Exception {
+		_companyLocalService.deleteCompany(_company);
+	}
 
 	@Before
 	public void setUp() throws Exception {
@@ -165,6 +181,45 @@ public class CommerceInventoryReplenishmentItemServiceTest {
 							StringPool.BLANK, QueryUtil.ALL_POS,
 							QueryUtil.ALL_POS)));
 		}
+
+		User user = UserTestUtil.addCompanyAdminUser(_company);
+
+		try (ContextUserReplace contextUserReplace = new ContextUserReplace(
+				user, PermissionCheckerFactoryUtil.create(user))) {
+
+			Assert.assertEquals(
+				Collections.emptyList(),
+				_commerceInventoryReplenishmentItemService.
+					getCommerceInventoryReplenishmentItemsByCompanyIdSkuAndUnitOfMeasureKey(
+						_user.getCompanyId(), _cpInstance.getSku(),
+						StringPool.BLANK, QueryUtil.ALL_POS,
+						QueryUtil.ALL_POS));
+		}
+	}
+
+	@Test
+	public void testGetCommerceInventoryReplenishmentItemsCountByCompanyIdSkuAndUnitOfMeasureKey()
+		throws Exception {
+
+		Assert.assertEquals(
+			1,
+			_commerceInventoryReplenishmentItemService.
+				getCommerceInventoryReplenishmentItemsCountByCompanyIdSkuAndUnitOfMeasureKey(
+					_user.getCompanyId(), _cpInstance.getSku(),
+					StringPool.BLANK));
+
+		User user = UserTestUtil.addCompanyAdminUser(_company);
+
+		try (ContextUserReplace contextUserReplace = new ContextUserReplace(
+				user, PermissionCheckerFactoryUtil.create(user))) {
+
+			Assert.assertEquals(
+				0,
+				_commerceInventoryReplenishmentItemService.
+					getCommerceInventoryReplenishmentItemsCountByCompanyIdSkuAndUnitOfMeasureKey(
+						_user.getCompanyId(), _cpInstance.getSku(),
+						StringPool.BLANK));
+		}
 	}
 
 	private List<CommerceInventoryReplenishmentItem>
@@ -179,6 +234,11 @@ public class CommerceInventoryReplenishmentItemServiceTest {
 					findByCommerceInventoryWarehouseId(
 						commerceInventoryWarehouseId, start, end));
 	}
+
+	private static Company _company;
+
+	@Inject
+	private static CompanyLocalService _companyLocalService;
 
 	@Inject
 	private CommerceInventoryReplenishmentItemLocalService

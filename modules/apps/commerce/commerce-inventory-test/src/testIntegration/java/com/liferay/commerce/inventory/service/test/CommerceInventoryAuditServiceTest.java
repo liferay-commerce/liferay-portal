@@ -12,14 +12,17 @@ import com.liferay.commerce.inventory.model.CommerceInventoryAudit;
 import com.liferay.commerce.inventory.service.CommerceInventoryAuditLocalService;
 import com.liferay.commerce.inventory.service.CommerceInventoryAuditService;
 import com.liferay.portal.kernel.dao.orm.QueryUtil;
+import com.liferay.portal.kernel.model.Company;
 import com.liferay.portal.kernel.model.ResourceConstants;
 import com.liferay.portal.kernel.model.Role;
 import com.liferay.portal.kernel.model.User;
 import com.liferay.portal.kernel.model.role.RoleConstants;
 import com.liferay.portal.kernel.security.permission.PermissionCheckerFactoryUtil;
+import com.liferay.portal.kernel.service.CompanyLocalService;
 import com.liferay.portal.kernel.service.RoleLocalService;
 import com.liferay.portal.kernel.test.context.ContextUserReplace;
 import com.liferay.portal.kernel.test.rule.AggregateTestRule;
+import com.liferay.portal.kernel.test.util.CompanyTestUtil;
 import com.liferay.portal.kernel.test.util.RandomTestUtil;
 import com.liferay.portal.kernel.test.util.RoleTestUtil;
 import com.liferay.portal.kernel.test.util.ServiceContextTestUtil;
@@ -32,8 +35,12 @@ import com.liferay.portal.test.rule.PermissionCheckerMethodTestRule;
 
 import java.math.BigDecimal;
 
+import java.util.Collections;
+
+import org.junit.AfterClass;
 import org.junit.Assert;
 import org.junit.Before;
+import org.junit.BeforeClass;
 import org.junit.ClassRule;
 import org.junit.Rule;
 import org.junit.Test;
@@ -51,6 +58,16 @@ public class CommerceInventoryAuditServiceTest {
 		new AggregateTestRule(
 			new LiferayIntegrationTestRule(),
 			PermissionCheckerMethodTestRule.INSTANCE);
+
+	@BeforeClass
+	public static void setUpClass() throws Exception {
+		_company = CompanyTestUtil.addCompany();
+	}
+
+	@AfterClass
+	public static void tearDownClass() throws Exception {
+		_companyLocalService.deleteCompany(_company);
+	}
 
 	@Before
 	public void setUp() throws Exception {
@@ -101,6 +118,19 @@ public class CommerceInventoryAuditServiceTest {
 						_commerceInventoryAudit.getUnitOfMeasureKey(),
 						QueryUtil.ALL_POS, QueryUtil.ALL_POS)));
 		}
+
+		User user = UserTestUtil.addCompanyAdminUser(_company);
+
+		try (ContextUserReplace contextUserReplace = new ContextUserReplace(
+				user, PermissionCheckerFactoryUtil.create(user))) {
+
+			Assert.assertEquals(
+				Collections.emptyList(),
+				_commerceInventoryAuditService.getCommerceInventoryAudits(
+					_user.getCompanyId(), _commerceInventoryAudit.getSku(),
+					_commerceInventoryAudit.getUnitOfMeasureKey(),
+					QueryUtil.ALL_POS, QueryUtil.ALL_POS));
+		}
 	}
 
 	@Test
@@ -130,7 +160,24 @@ public class CommerceInventoryAuditServiceTest {
 					_user.getCompanyId(), _commerceInventoryAudit.getSku(),
 					_commerceInventoryAudit.getUnitOfMeasureKey()));
 		}
+
+		User user = UserTestUtil.addCompanyAdminUser(_company);
+
+		try (ContextUserReplace contextUserReplace = new ContextUserReplace(
+				user, PermissionCheckerFactoryUtil.create(user))) {
+
+			Assert.assertEquals(
+				0,
+				_commerceInventoryAuditService.getCommerceInventoryAuditsCount(
+					_user.getCompanyId(), _commerceInventoryAudit.getSku(),
+					_commerceInventoryAudit.getUnitOfMeasureKey()));
+		}
 	}
+
+	private static Company _company;
+
+	@Inject
+	private static CompanyLocalService _companyLocalService;
 
 	private CommerceInventoryAudit _commerceInventoryAudit;
 

@@ -7,6 +7,8 @@ package com.liferay.commerce.inventory.service.test;
 
 import com.liferay.account.model.AccountEntry;
 import com.liferay.arquillian.extension.junit.bridge.junit.Arquillian;
+import com.liferay.commerce.currency.model.CommerceCurrency;
+import com.liferay.commerce.currency.test.util.CommerceCurrencyTestUtil;
 import com.liferay.commerce.inventory.constants.CommerceInventoryActionKeys;
 import com.liferay.commerce.inventory.constants.CommerceInventoryConstants;
 import com.liferay.commerce.inventory.model.CommerceInventoryWarehouse;
@@ -14,11 +16,14 @@ import com.liferay.commerce.inventory.model.CommerceInventoryWarehouseRel;
 import com.liferay.commerce.inventory.service.CommerceInventoryWarehouseLocalService;
 import com.liferay.commerce.inventory.service.CommerceInventoryWarehouseRelLocalService;
 import com.liferay.commerce.inventory.service.CommerceInventoryWarehouseService;
+import com.liferay.commerce.product.model.CommerceChannel;
+import com.liferay.commerce.test.util.CommerceTestUtil;
 import com.liferay.petra.lang.SafeCloseable;
 import com.liferay.petra.string.StringBundler;
 import com.liferay.portal.kernel.dao.orm.QueryUtil;
 import com.liferay.portal.kernel.lazy.referencing.LazyReferencingThreadLocal;
 import com.liferay.portal.kernel.model.Company;
+import com.liferay.portal.kernel.model.Group;
 import com.liferay.portal.kernel.model.ResourceConstants;
 import com.liferay.portal.kernel.model.Role;
 import com.liferay.portal.kernel.model.User;
@@ -31,6 +36,7 @@ import com.liferay.portal.kernel.service.RoleLocalService;
 import com.liferay.portal.kernel.test.context.ContextUserReplace;
 import com.liferay.portal.kernel.test.rule.AggregateTestRule;
 import com.liferay.portal.kernel.test.util.CompanyTestUtil;
+import com.liferay.portal.kernel.test.util.GroupTestUtil;
 import com.liferay.portal.kernel.test.util.RandomTestUtil;
 import com.liferay.portal.kernel.test.util.ServiceContextTestUtil;
 import com.liferay.portal.kernel.test.util.TestPropsValues;
@@ -40,8 +46,12 @@ import com.liferay.portal.test.rule.Inject;
 import com.liferay.portal.test.rule.LiferayIntegrationTestRule;
 import com.liferay.portal.test.rule.PermissionCheckerMethodTestRule;
 
+import java.util.Collections;
+
+import org.junit.AfterClass;
 import org.junit.Assert;
 import org.junit.Before;
+import org.junit.BeforeClass;
 import org.junit.ClassRule;
 import org.junit.Rule;
 import org.junit.Test;
@@ -59,6 +69,16 @@ public class CommerceInventoryWarehouseServiceTest {
 		new AggregateTestRule(
 			new LiferayIntegrationTestRule(),
 			PermissionCheckerMethodTestRule.INSTANCE);
+
+	@BeforeClass
+	public static void setUpClass() throws Exception {
+		_company = CompanyTestUtil.addCompany();
+	}
+
+	@AfterClass
+	public static void tearDownClass() throws Exception {
+		_companyLocalService.deleteCompany(_company);
+	}
 
 	@Before
 	public void setUp() throws Exception {
@@ -372,6 +392,56 @@ public class CommerceInventoryWarehouseServiceTest {
 			_commerceInventoryWarehouseService.getCommerceInventoryWarehouses(
 				_user.getCompanyId(), 0, 0, false);
 		}
+
+		Group group = GroupTestUtil.addGroup();
+
+		CommerceCurrency commerceCurrency =
+			CommerceCurrencyTestUtil.addCommerceCurrency(group.getCompanyId());
+
+		CommerceChannel commerceChannel = CommerceTestUtil.addCommerceChannel(
+			group.getGroupId(), commerceCurrency.getCode());
+
+		CommerceTestUtil.addWarehouseCommerceChannelRel(
+			_commerceInventoryWarehouse.getCommerceInventoryWarehouseId(),
+			commerceChannel.getCommerceChannelId());
+
+		Assert.assertEquals(
+			Collections.singletonList(_commerceInventoryWarehouse),
+			_commerceInventoryWarehouseService.getCommerceInventoryWarehouses(
+				_user.getCompanyId(), 0, commerceChannel.getGroupId(), true));
+
+		User user = UserTestUtil.addCompanyAdminUser(_company);
+
+		try (ContextUserReplace contextUserReplace = new ContextUserReplace(
+				user, PermissionCheckerFactoryUtil.create(user))) {
+
+			Assert.assertEquals(
+				Collections.emptyList(),
+				_commerceInventoryWarehouseService.
+					getCommerceInventoryWarehouses(
+						_user.getCompanyId(), QueryUtil.ALL_POS,
+						QueryUtil.ALL_POS, null));
+			Assert.assertEquals(
+				Collections.emptyList(),
+				_commerceInventoryWarehouseService.
+					getCommerceInventoryWarehouses(
+						_user.getCompanyId(), true, QueryUtil.ALL_POS,
+						QueryUtil.ALL_POS, null));
+			Assert.assertEquals(
+				Collections.emptyList(),
+				_commerceInventoryWarehouseService.
+					getCommerceInventoryWarehouses(
+						_user.getCompanyId(), true,
+						_commerceInventoryWarehouse.
+							getCountryTwoLettersISOCode(),
+						QueryUtil.ALL_POS, QueryUtil.ALL_POS, null));
+			Assert.assertEquals(
+				Collections.emptyList(),
+				_commerceInventoryWarehouseService.
+					getCommerceInventoryWarehouses(
+						_user.getCompanyId(), 0, commerceChannel.getGroupId(),
+						true));
+		}
 	}
 
 	@Test
@@ -417,6 +487,24 @@ public class CommerceInventoryWarehouseServiceTest {
 			_commerceInventoryWarehouseService.
 				getCommerceInventoryWarehousesCount(
 					_user.getCompanyId(), false, null);
+		}
+
+		User user = UserTestUtil.addCompanyAdminUser(_company);
+
+		try (ContextUserReplace contextUserReplace = new ContextUserReplace(
+				user, PermissionCheckerFactoryUtil.create(user))) {
+
+			Assert.assertEquals(
+				0,
+				_commerceInventoryWarehouseService.
+					getCommerceInventoryWarehousesCount(_user.getCompanyId()));
+			Assert.assertEquals(
+				0,
+				_commerceInventoryWarehouseService.
+					getCommerceInventoryWarehousesCount(
+						_user.getCompanyId(), true,
+						_commerceInventoryWarehouse.
+							getCountryTwoLettersISOCode()));
 		}
 	}
 
@@ -664,6 +752,11 @@ public class CommerceInventoryWarehouseServiceTest {
 			new String[] {actionId});
 	}
 
+	private static Company _company;
+
+	@Inject
+	private static CompanyLocalService _companyLocalService;
+
 	private CommerceInventoryWarehouse _commerceInventoryWarehouse;
 
 	@Inject
@@ -677,9 +770,6 @@ public class CommerceInventoryWarehouseServiceTest {
 	@Inject
 	private CommerceInventoryWarehouseService
 		_commerceInventoryWarehouseService;
-
-	@Inject
-	private CompanyLocalService _companyLocalService;
 
 	@Inject
 	private ResourcePermissionLocalService _resourcePermissionLocalService;

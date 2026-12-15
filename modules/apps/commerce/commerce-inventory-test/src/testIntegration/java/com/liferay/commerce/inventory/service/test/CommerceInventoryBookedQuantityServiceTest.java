@@ -29,16 +29,19 @@ import com.liferay.commerce.test.util.context.TestCommerceContext;
 import com.liferay.petra.string.StringBundler;
 import com.liferay.petra.string.StringPool;
 import com.liferay.portal.kernel.dao.orm.QueryUtil;
+import com.liferay.portal.kernel.model.Company;
 import com.liferay.portal.kernel.model.Group;
 import com.liferay.portal.kernel.model.ResourceConstants;
 import com.liferay.portal.kernel.model.Role;
 import com.liferay.portal.kernel.model.User;
 import com.liferay.portal.kernel.model.role.RoleConstants;
 import com.liferay.portal.kernel.security.permission.PermissionCheckerFactoryUtil;
+import com.liferay.portal.kernel.service.CompanyLocalService;
 import com.liferay.portal.kernel.service.RoleLocalService;
 import com.liferay.portal.kernel.service.ServiceContext;
 import com.liferay.portal.kernel.test.context.ContextUserReplace;
 import com.liferay.portal.kernel.test.rule.AggregateTestRule;
+import com.liferay.portal.kernel.test.util.CompanyTestUtil;
 import com.liferay.portal.kernel.test.util.GroupTestUtil;
 import com.liferay.portal.kernel.test.util.RandomTestUtil;
 import com.liferay.portal.kernel.test.util.RoleTestUtil;
@@ -54,8 +57,10 @@ import java.math.BigDecimal;
 
 import java.util.Collections;
 
+import org.junit.AfterClass;
 import org.junit.Assert;
 import org.junit.Before;
+import org.junit.BeforeClass;
 import org.junit.ClassRule;
 import org.junit.Rule;
 import org.junit.Test;
@@ -73,6 +78,16 @@ public class CommerceInventoryBookedQuantityServiceTest {
 		new AggregateTestRule(
 			new LiferayIntegrationTestRule(),
 			PermissionCheckerMethodTestRule.INSTANCE);
+
+	@BeforeClass
+	public static void setUpClass() throws Exception {
+		_company = CompanyTestUtil.addCompany();
+	}
+
+	@AfterClass
+	public static void tearDownClass() throws Exception {
+		_companyLocalService.deleteCompany(_company);
+	}
 
 	@Before
 	public void setUp() throws Exception {
@@ -178,6 +193,20 @@ public class CommerceInventoryBookedQuantityServiceTest {
 					_user.getCompanyId(), _cpInstance.getSku(),
 					StringPool.BLANK, QueryUtil.ALL_POS, QueryUtil.ALL_POS);
 		}
+
+		User user = UserTestUtil.addCompanyAdminUser(_company);
+
+		try (ContextUserReplace contextUserReplace = new ContextUserReplace(
+				user, PermissionCheckerFactoryUtil.create(user))) {
+
+			Assert.assertEquals(
+				Collections.emptyList(),
+				_commerceInventoryBookedQuantityService.
+					getCommerceInventoryBookedQuantities(
+						_user.getCompanyId(), _cpInstance.getSku(),
+						StringPool.BLANK, QueryUtil.ALL_POS,
+						QueryUtil.ALL_POS));
+		}
 	}
 
 	@Test
@@ -210,6 +239,20 @@ public class CommerceInventoryBookedQuantityServiceTest {
 							_user.getCompanyId(), StringPool.BLANK,
 							_cpInstance.getSku(), StringPool.BLANK,
 							QueryUtil.ALL_POS, QueryUtil.ALL_POS)));
+		}
+
+		User user = UserTestUtil.addCompanyAdminUser(_company);
+
+		try (ContextUserReplace contextUserReplace = new ContextUserReplace(
+				user, PermissionCheckerFactoryUtil.create(user))) {
+
+			Assert.assertEquals(
+				Collections.emptyList(),
+				_commerceInventoryBookedQuantityService.
+					getCommerceInventoryBookedQuantities(
+						_user.getCompanyId(), StringPool.BLANK,
+						_cpInstance.getSku(), StringPool.BLANK,
+						QueryUtil.ALL_POS, QueryUtil.ALL_POS));
 		}
 	}
 
@@ -249,6 +292,19 @@ public class CommerceInventoryBookedQuantityServiceTest {
 					RandomTestUtil.randomString(),
 					RandomTestUtil.randomString());
 		}
+
+		User user = UserTestUtil.addCompanyAdminUser(_company);
+
+		try (ContextUserReplace contextUserReplace = new ContextUserReplace(
+				user, PermissionCheckerFactoryUtil.create(user))) {
+
+			Assert.assertEquals(
+				0,
+				_commerceInventoryBookedQuantityService.
+					getCommerceInventoryBookedQuantitiesCount(
+						_user.getCompanyId(), _cpInstance.getSku(),
+						StringPool.BLANK));
+		}
 	}
 
 	@Test
@@ -282,6 +338,19 @@ public class CommerceInventoryBookedQuantityServiceTest {
 						_user.getCompanyId(), StringPool.BLANK,
 						_cpInstance.getSku(), StringPool.BLANK));
 		}
+
+		User user = UserTestUtil.addCompanyAdminUser(_company);
+
+		try (ContextUserReplace contextUserReplace = new ContextUserReplace(
+				user, PermissionCheckerFactoryUtil.create(user))) {
+
+			Assert.assertEquals(
+				0,
+				_commerceInventoryBookedQuantityService.
+					getCommerceInventoryBookedQuantitiesCount(
+						_user.getCompanyId(), StringPool.BLANK,
+						_cpInstance.getSku(), StringPool.BLANK));
+		}
 	}
 
 	private void _assertMessage(String actionId, String message, long userId) {
@@ -291,6 +360,11 @@ public class CommerceInventoryBookedQuantityServiceTest {
 					"User ", userId, " must have ", actionId,
 					" permission for")));
 	}
+
+	private static Company _company;
+
+	@Inject
+	private static CompanyLocalService _companyLocalService;
 
 	@Inject
 	private CommerceInventoryBookedQuantityLocalService
