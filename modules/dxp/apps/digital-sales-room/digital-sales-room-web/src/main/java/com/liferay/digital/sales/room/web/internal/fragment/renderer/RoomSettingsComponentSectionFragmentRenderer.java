@@ -5,14 +5,20 @@
 
 package com.liferay.digital.sales.room.web.internal.fragment.renderer;
 
+import com.liferay.digital.sales.room.web.internal.constants.DSRConstants;
 import com.liferay.fragment.renderer.FragmentRenderer;
 import com.liferay.fragment.renderer.FragmentRendererContext;
 import com.liferay.frontend.taglib.react.servlet.taglib.ComponentTag;
 import com.liferay.layout.display.page.LayoutDisplayPageObjectProvider;
 import com.liferay.layout.display.page.constants.LayoutDisplayPageWebKeys;
+import com.liferay.petra.string.StringBundler;
 import com.liferay.portal.kernel.language.Language;
+import com.liferay.portal.kernel.theme.ThemeDisplay;
 import com.liferay.portal.kernel.util.HashMapBuilder;
 import com.liferay.portal.kernel.util.ParamUtil;
+import com.liferay.portal.kernel.util.Portal;
+import com.liferay.portal.kernel.util.Validator;
+import com.liferay.portal.kernel.util.WebKeys;
 import com.liferay.taglib.servlet.PageContextFactoryUtil;
 
 import jakarta.servlet.ServletContext;
@@ -87,6 +93,23 @@ public class RoomSettingsComponentSectionFragmentRenderer
 		}
 	}
 
+	private String _getBackURL(HttpServletRequest httpServletRequest) {
+		String backURL = _portal.escapeRedirect(
+			ParamUtil.getString(httpServletRequest, "redirect"));
+
+		if (Validator.isNotNull(backURL)) {
+			return backURL;
+		}
+
+		ThemeDisplay themeDisplay =
+			(ThemeDisplay)httpServletRequest.getAttribute(
+				WebKeys.THEME_DISPLAY);
+
+		return StringBundler.concat(
+			themeDisplay.getPathFriendlyURLPublic(),
+			DSRConstants.DSR_FRIENDLY_URL, DSRConstants.DSR_HOME_FRIENDLY_URL);
+	}
+
 	private Map<String, Object> _getProps(
 		HttpServletRequest httpServletRequest) {
 
@@ -101,7 +124,7 @@ public class RoomSettingsComponentSectionFragmentRenderer
 		}
 
 		return HashMapBuilder.<String, Object>put(
-			"backURL", ParamUtil.getString(httpServletRequest, "redirect")
+			"backURL", _getBackURL(httpServletRequest)
 		).put(
 			"roomId", roomId
 		).build();
@@ -109,6 +132,9 @@ public class RoomSettingsComponentSectionFragmentRenderer
 
 	@Reference
 	private Language _language;
+
+	@Reference
+	private Portal _portal;
 
 	@Reference(
 		target = "(osgi.web.symbolicname=com.liferay.digital.sales.room.web)"
