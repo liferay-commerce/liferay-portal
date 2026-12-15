@@ -14,7 +14,7 @@
 
 <div class="speedwell-category-nav__category" id="category_${categoryId}">
 <div class="category__title">
-					<h3><a href="${categoryHref}">${categoryName}</h3>
+					<h3><a href="${categoryHref}">${htmlUtil.escape(categoryName)}</h3>
 				</div>
 
 				<#if subCategories?has_content>
@@ -29,7 +29,7 @@
 								/>
 
 <li id="subcategory_${subcategoryId}">
-									<a class="product-item" href="${subcategoryHref}">${subcategoryName}</a>
+									<a class="product-item" href="${subcategoryHref}">${htmlUtil.escape(subcategoryName)}</a>
 								</li>
 							</#list>
 						</ul>

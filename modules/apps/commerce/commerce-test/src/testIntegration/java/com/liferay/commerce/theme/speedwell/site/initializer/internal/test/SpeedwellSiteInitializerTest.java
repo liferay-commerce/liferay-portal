@@ -6,6 +6,11 @@
 package com.liferay.commerce.theme.speedwell.site.initializer.internal.test;
 
 import com.liferay.arquillian.extension.junit.bridge.junit.Arquillian;
+import com.liferay.asset.kernel.model.AssetCategory;
+import com.liferay.asset.kernel.model.AssetCategoryConstants;
+import com.liferay.asset.kernel.model.AssetVocabulary;
+import com.liferay.asset.kernel.service.AssetCategoryLocalService;
+import com.liferay.asset.test.util.AssetTestUtil;
 import com.liferay.commerce.configuration.CommerceAccountGroupServiceConfiguration;
 import com.liferay.commerce.constants.CommerceConstants;
 import com.liferay.commerce.product.constants.CommerceChannelConstants;
@@ -20,14 +25,24 @@ import com.liferay.commerce.product.service.CPOptionLocalService;
 import com.liferay.commerce.product.service.CPSpecificationOptionLocalService;
 import com.liferay.commerce.product.service.CommerceCatalogLocalService;
 import com.liferay.commerce.product.service.CommerceChannelLocalService;
+import com.liferay.layout.test.util.ContentLayoutTestUtil;
+import com.liferay.layout.test.util.LayoutTestUtil;
 import com.liferay.portal.configuration.module.configuration.ConfigurationProvider;
 import com.liferay.portal.kernel.model.Group;
+import com.liferay.portal.kernel.portletdisplaytemplate.PortletDisplayTemplateManager;
+import com.liferay.portal.kernel.service.CompanyLocalService;
 import com.liferay.portal.kernel.settings.GroupServiceSettingsLocator;
 import com.liferay.portal.kernel.test.rule.AggregateTestRule;
 import com.liferay.portal.kernel.test.util.GroupTestUtil;
+import com.liferay.portal.kernel.test.util.ServiceContextTestUtil;
+import com.liferay.portal.kernel.test.util.TestPropsValues;
+import com.liferay.portal.kernel.theme.ThemeDisplay;
 import com.liferay.portal.kernel.util.HashMapBuilder;
+import com.liferay.portal.kernel.util.HtmlUtil;
 import com.liferay.portal.kernel.util.LocaleUtil;
+import com.liferay.portal.kernel.util.Portal;
 import com.liferay.portal.kernel.util.StringUtil;
+import com.liferay.portal.kernel.util.WebKeys;
 import com.liferay.portal.kernel.workflow.WorkflowConstants;
 import com.liferay.portal.test.rule.Inject;
 import com.liferay.portal.test.rule.LiferayIntegrationTestRule;
@@ -35,6 +50,8 @@ import com.liferay.portal.test.rule.PermissionCheckerMethodTestRule;
 import com.liferay.site.initializer.SiteInitializer;
 import com.liferay.site.initializer.SiteInitializerRegistry;
 
+import java.util.Collections;
+import java.util.List;
 import java.util.Map;
 
 import org.frutilla.FrutillaRule;
@@ -45,6 +62,9 @@ import org.junit.ClassRule;
 import org.junit.Rule;
 import org.junit.Test;
 import org.junit.runner.RunWith;
+
+import org.springframework.mock.web.MockHttpServletRequest;
+import org.springframework.mock.web.MockHttpServletResponse;
 
 /**
  * @author Michele Vigilante
@@ -172,8 +192,98 @@ public class SpeedwellSiteInitializerTest {
 		}
 	}
 
+	@Test
+	public void testRenderCategoryNavigationDisplayTemplate() throws Exception {
+		frutillaRule.scenario(
+			"Render the Speedwell category navigation display template"
+		).given(
+			"A site initialized with the Speedwell site initializer and " +
+				"categories whose names contain HTML"
+		).when(
+			"The category navigation display template is rendered"
+		).then(
+			"The category names are printed as escaped text"
+		);
+
+		SiteInitializer siteInitializer =
+			_siteInitializerRegistry.getSiteInitializer(
+				"speedwell-initializer");
+
+		siteInitializer.initialize(_group.getGroupId());
+
+		AssetVocabulary assetVocabulary = AssetTestUtil.addVocabulary(
+			_group.getGroupId());
+
+		AssetCategory parentAssetCategory = _addAssetCategory(
+			_CATEGORY_NAME_PARENT,
+			AssetCategoryConstants.DEFAULT_PARENT_CATEGORY_ID,
+			assetVocabulary.getVocabularyId());
+
+		_addAssetCategory(
+			_CATEGORY_NAME_CHILD, parentAssetCategory.getCategoryId(),
+			assetVocabulary.getVocabularyId());
+
+		MockHttpServletRequest mockHttpServletRequest =
+			ContentLayoutTestUtil.getMockHttpServletRequest(
+				_companyLocalService.getCompany(_group.getCompanyId()), _group,
+				LayoutTestUtil.addTypeContentLayout(_group));
+
+		ThemeDisplay themeDisplay =
+			(ThemeDisplay)mockHttpServletRequest.getAttribute(
+				WebKeys.THEME_DISPLAY);
+
+		themeDisplay.setRequest(mockHttpServletRequest);
+
+		String html = _portletDisplayTemplateManager.renderDDMTemplate(
+			_portal.getClassNameId(
+				"com.liferay.commerce.product.asset.categories.navigation." +
+					"web.internal.portlet.CPAssetCategoriesNavigationPortlet"),
+			HashMapBuilder.<String, Object>put(
+				"cpAssetCategoriesNavigationDisplayContext",
+				new CategoryNavigationDisplayContext()
+			).build(),
+			"SPEEDWELL-CATEGORY-NAVIGATION",
+			Collections.singletonList(parentAssetCategory), _group.getGroupId(),
+			mockHttpServletRequest, new MockHttpServletResponse(), false);
+
+		Assert.assertTrue(html.contains(HtmlUtil.escape(_CATEGORY_NAME_CHILD)));
+		Assert.assertFalse(html.contains(_CATEGORY_NAME_CHILD));
+		Assert.assertTrue(
+			html.contains(HtmlUtil.escape(_CATEGORY_NAME_PARENT)));
+		Assert.assertFalse(html.contains(_CATEGORY_NAME_PARENT));
+	}
+
 	@Rule
 	public FrutillaRule frutillaRule = new FrutillaRule();
+
+	public class CategoryNavigationDisplayContext {
+
+		public List<AssetCategory> getChildAssetCategories(long categoryId) {
+			return _assetCategoryLocalService.getChildCategories(categoryId);
+		}
+
+		public String getFriendlyURL(
+			long categoryId, ThemeDisplay themeDisplay) {
+
+			return "/" + categoryId;
+		}
+
+	}
+
+	private AssetCategory _addAssetCategory(
+			String name, long parentCategoryId, long vocabularyId)
+		throws Exception {
+
+		return _assetCategoryLocalService.addCategory(
+			null, TestPropsValues.getUserId(), _group.getGroupId(),
+			parentCategoryId,
+			HashMapBuilder.put(
+				LocaleUtil.getSiteDefault(), name
+			).build(),
+			null, vocabularyId, false, null,
+			ServiceContextTestUtil.getServiceContext(
+				_group.getGroupId(), TestPropsValues.getUserId()));
+	}
 
 	private CommerceCatalog _fetchCommerceCatalog(String name) {
 		for (CommerceCatalog commerceCatalog :
@@ -188,11 +298,21 @@ public class SpeedwellSiteInitializerTest {
 		return null;
 	}
 
+	private static final String _CATEGORY_NAME_CHILD = "<b id=\"child\">";
+
+	private static final String _CATEGORY_NAME_PARENT = "<b id=\"parent\">";
+
+	@Inject
+	private AssetCategoryLocalService _assetCategoryLocalService;
+
 	@Inject
 	private CommerceCatalogLocalService _commerceCatalogLocalService;
 
 	@Inject
 	private CommerceChannelLocalService _commerceChannelLocalService;
+
+	@Inject
+	private CompanyLocalService _companyLocalService;
 
 	@Inject
 	private ConfigurationProvider _configurationProvider;
@@ -211,6 +331,12 @@ public class SpeedwellSiteInitializerTest {
 		_cpSpecificationOptionLocalService;
 
 	private Group _group;
+
+	@Inject
+	private Portal _portal;
+
+	@Inject
+	private PortletDisplayTemplateManager _portletDisplayTemplateManager;
 
 	@Inject
 	private SiteInitializerRegistry _siteInitializerRegistry;
