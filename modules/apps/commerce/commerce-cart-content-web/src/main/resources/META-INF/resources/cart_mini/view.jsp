@@ -107,7 +107,7 @@ request.setAttribute("view.jsp-portletURL", portletURL);
 						<span class="sticker-overlay">
 							<c:choose>
 								<c:when test="<%= Validator.isNotNull(cpInstanceCDNURL) %>">
-									<img alt="thumbnail" class="sticker-img" src="<%= cpInstanceCDNURL %>" />
+									<img alt="thumbnail" class="sticker-img" src="<%= HtmlUtil.escapeAttribute(cpInstanceCDNURL) %>" />
 								</c:when>
 								<c:otherwise>
 									<liferay-adaptive-media:img

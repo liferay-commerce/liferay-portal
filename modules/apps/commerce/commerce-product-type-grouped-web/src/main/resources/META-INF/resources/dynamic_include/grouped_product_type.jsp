@@ -32,7 +32,7 @@ CPCatalogEntry cpCatalogEntry = cpContentHelper.getCPCatalogEntry(request);
 
 				<div class="mt-1 row">
 					<div class="col-md-4">
-						<img class="img-fluid" src="<%= cProductCPDefinition.getDefaultImageThumbnailSrc(commerceAccountId) %>" />
+						<img class="img-fluid" src="<%= HtmlUtil.escapeAttribute(cProductCPDefinition.getDefaultImageThumbnailSrc(commerceAccountId)) %>" />
 					</div>
 
 					<div class="col-md-8">

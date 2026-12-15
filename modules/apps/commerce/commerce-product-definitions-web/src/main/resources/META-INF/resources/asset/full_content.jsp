@@ -44,7 +44,7 @@ CPDefinition cpDefinition = (CPDefinition)request.getAttribute(CPWebKeys.CP_DEFI
 
 					<c:if test="<%= Validator.isNotNull(defaultImageThumbnailSrc) %>">
 						<div class="default-image">
-							<img src="<%= defaultImageThumbnailSrc %>" />
+							<img src="<%= HtmlUtil.escapeAttribute(defaultImageThumbnailSrc) %>" />
 						</div>
 					</c:if>
 
