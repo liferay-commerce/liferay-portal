@@ -9,6 +9,7 @@ import com.liferay.arquillian.extension.junit.bridge.junit.Arquillian;
 import com.liferay.commerce.currency.model.CommerceCurrency;
 import com.liferay.commerce.currency.test.util.CommerceCurrencyTestUtil;
 import com.liferay.commerce.model.CommerceOrderType;
+import com.liferay.commerce.model.CommerceShippingMethod;
 import com.liferay.commerce.payment.model.CommercePaymentMethodGroupRel;
 import com.liferay.commerce.payment.model.CommercePaymentMethodGroupRelQualifier;
 import com.liferay.commerce.payment.service.CommercePaymentMethodGroupRelLocalService;
@@ -176,11 +177,15 @@ public class TermResourceTest extends BaseTermResourceTestCase {
 
 	private long _getShippingFixedOptionTermId() throws Exception {
 		if (_commerceShippingFixedOption == null) {
+			CommerceShippingMethod commerceShippingMethod =
+				CommerceTestUtil.addCommerceShippingMethod(
+					_user.getUserId(), _commerceChannel.getGroupId());
+
 			_commerceShippingFixedOption =
 				_commerceShippingFixedOptionLocalService.
 					addCommerceShippingFixedOption(
 						_user.getUserId(), _commerceChannel.getGroupId(),
-						RandomTestUtil.nextLong(),
+						commerceShippingMethod.getCommerceShippingMethodId(),
 						BigDecimal.valueOf(RandomTestUtil.nextDouble()),
 						RandomTestUtil.randomLocaleStringMap(),
 						RandomTestUtil.randomString(),
