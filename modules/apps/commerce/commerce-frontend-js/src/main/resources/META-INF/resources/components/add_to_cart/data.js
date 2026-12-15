@@ -4,6 +4,7 @@
  */
 
 import {openModal} from 'frontend-js-components-web';
+import {escapeHTML} from 'frontend-js-web';
 
 import ServiceProvider from '../../ServiceProvider/index';
 import CommerceCookie from '../../utilities/cookies';
@@ -220,7 +221,7 @@ export async function addToCart(
 					<p>${Liferay.Language.get('the-following-products-are-no-longer-available-and-were-removed-from-the-cart')}</p>
 					<p>
 						<ul>
-							${itemsRemovedFromCatalog.map(({name}) => `<li>${name}</li>`).join('')}
+							${itemsRemovedFromCatalog.map(({name}) => `<li>${escapeHTML(name)}</li>`).join('')}
 						</ul>
 					</p>
 				</div>

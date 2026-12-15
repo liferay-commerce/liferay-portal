@@ -3,8 +3,16 @@
  * SPDX-License-Identifier: LGPL-2.1-or-later OR LicenseRef-Liferay-DXP-EULA-2.0.0-2023-06
  */
 
-import {act, fireEvent, render, screen, waitFor} from '@testing-library/react';
+import {
+	act,
+	fireEvent,
+	render,
+	screen,
+	waitFor,
+	within,
+} from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import {openModal} from 'frontend-js-components-web';
 import React from 'react';
 
 import '@testing-library/jest-dom';
@@ -22,6 +30,7 @@ import {
 
 jest.mock('frontend-js-components-web', () => ({
 	...jest.requireActual('frontend-js-components-web'),
+	openModal: jest.fn(),
 	openToast: jest.fn(),
 }));
 
@@ -416,6 +425,48 @@ describe('MiniCart CartQuickAdd', () => {
 			expect(getRequestBody('POST')).toEqual(
 				expect.objectContaining({replacedSkuId: 0, skuId: 101})
 			);
+		});
+
+		it('lists the cart items removed from the catalog by their names when several SKUs are added', async () => {
+			renderCartQuickAdd({
+				cartItems: [
+					mockCartItem({
+						errorMessages: ['The product is no longer available.'],
+						id: 1,
+						name: '<b>Removed Product</b>',
+						skuId: 100,
+					}),
+				],
+				products: [
+					mockChannelProduct({
+						skus: [
+							mockChannelProductSku({id: 101, sku: 'MIN93016A'}),
+							mockChannelProductSku({id: 102, sku: 'MIN93016B'}),
+						],
+					}),
+				],
+			});
+
+			await quickAdd('MIN93016A', 'MIN93016B');
+
+			await waitFor(() => {
+				expect(openModal).toHaveBeenCalledTimes(1);
+			});
+
+			const [{bodyHTML}] = openModal.mock.calls[0];
+
+			const modalBody = document.createElement('div');
+
+			modalBody.append(
+				document.createRange().createContextualFragment(bodyHTML)
+			);
+
+			const listItem = within(modalBody).getByRole('listitem');
+
+			expect(listItem).toHaveTextContent('<b>Removed Product</b>');
+			expect(
+				within(listItem).queryByText('Removed Product')
+			).not.toBeInTheDocument();
 		});
 
 		it('shows an error and adds nothing when no valid quantity can be added', async () => {
