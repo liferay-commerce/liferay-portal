@@ -9,9 +9,18 @@ import com.liferay.arquillian.extension.junit.bridge.junit.Arquillian;
 import com.liferay.commerce.currency.model.CommerceCurrency;
 import com.liferay.commerce.currency.test.util.CommerceCurrencyTestUtil;
 import com.liferay.commerce.product.constants.CPConstants;
+import com.liferay.commerce.product.model.CPDefinition;
+import com.liferay.commerce.product.model.CPDisplayLayout;
 import com.liferay.commerce.product.model.CommerceChannel;
+import com.liferay.commerce.product.service.CPDisplayLayoutLocalService;
+import com.liferay.commerce.product.test.util.CPTestUtil;
+import com.liferay.commerce.product.type.simple.constants.SimpleCPTypeConstants;
 import com.liferay.commerce.test.util.CommerceTestUtil;
+import com.liferay.layout.test.util.LayoutTestUtil;
+import com.liferay.petra.string.StringPool;
+import com.liferay.portal.kernel.exception.NoSuchLayoutException;
 import com.liferay.portal.kernel.model.Group;
+import com.liferay.portal.kernel.model.Layout;
 import com.liferay.portal.kernel.model.ResourceConstants;
 import com.liferay.portal.kernel.model.Role;
 import com.liferay.portal.kernel.model.User;
@@ -60,23 +69,24 @@ public class EditCPDefinitionCPDisplayLayoutMVCActionCommandTest {
 			PermissionCheckerMethodTestRule.INSTANCE);
 
 	@Test
-	@TestInfo("LPD-120069")
+	@TestInfo({"LPD-120069", "LPD-121325"})
 	public void testProcessAction() throws Exception {
-		Group group = GroupTestUtil.addGroup();
+		Group group1 = GroupTestUtil.addGroup();
 
 		CommerceCurrency commerceCurrency =
-			CommerceCurrencyTestUtil.addCommerceCurrency(group.getCompanyId());
+			CommerceCurrencyTestUtil.addCommerceCurrency(group1.getCompanyId());
 
 		CommerceChannel commerceChannel = CommerceTestUtil.addCommerceChannel(
-			group.getGroupId(), commerceCurrency.getCode());
+			group1.getGroupId(), commerceCurrency.getCode());
 
-		String layoutUuid = RandomTestUtil.randomString();
+		Layout layout1 = LayoutTestUtil.addTypePortletLayout(group1);
 
 		_mvcActionCommand.processAction(
-			_getMockLiferayPortletActionRequest(commerceChannel, layoutUuid),
+			_getMockLiferayPortletActionRequest(
+				commerceChannel, layout1.getUuid()),
 			new MockLiferayPortletActionResponse());
 
-		_assertSettings(commerceChannel, layoutUuid);
+		_assertSettings(commerceChannel, layout1.getUuid());
 
 		MockLiferayPortletActionRequest mockLiferayPortletActionRequest =
 			_getMockLiferayPortletActionRequest(
@@ -95,7 +105,7 @@ public class EditCPDefinitionCPDisplayLayoutMVCActionCommandTest {
 				mockLiferayPortletActionRequest,
 				PrincipalException.MustHavePermission.class));
 
-		_assertSettings(commerceChannel, layoutUuid);
+		_assertSettings(commerceChannel, layout1.getUuid());
 
 		Role role = RoleTestUtil.addRole(RoleConstants.TYPE_REGULAR);
 
@@ -125,7 +135,7 @@ public class EditCPDefinitionCPDisplayLayoutMVCActionCommandTest {
 				mockLiferayPortletActionRequest,
 				PrincipalException.MustHavePermission.class));
 
-		_assertSettings(commerceChannel, layoutUuid);
+		_assertSettings(commerceChannel, layout1.getUuid());
 
 		_resourcePermissionLocalService.setResourcePermissions(
 			role.getCompanyId(), CommerceChannel.class.getName(),
@@ -134,18 +144,53 @@ public class EditCPDefinitionCPDisplayLayoutMVCActionCommandTest {
 			role.getRoleId(),
 			new String[] {ActionKeys.UPDATE, ActionKeys.VIEW});
 
-		layoutUuid = RandomTestUtil.randomString();
+		Layout layout2 = LayoutTestUtil.addTypePortletLayout(group1);
 
 		try (ContextUserReplace contextUserReplace = new ContextUserReplace(
 				user)) {
 
 			_mvcActionCommand.processAction(
 				_getMockLiferayPortletActionRequest(
-					commerceChannel, layoutUuid),
+					commerceChannel, layout2.getUuid()),
 				new MockLiferayPortletActionResponse());
 		}
 
-		_assertSettings(commerceChannel, layoutUuid);
+		_assertSettings(commerceChannel, layout2.getUuid());
+
+		Group group2 = GroupTestUtil.addGroup();
+
+		Layout layout3 = LayoutTestUtil.addTypePortletLayout(group2);
+
+		mockLiferayPortletActionRequest = _getMockLiferayPortletActionRequest(
+			commerceChannel, layout3.getUuid());
+
+		_mvcActionCommand.processAction(
+			mockLiferayPortletActionRequest,
+			new MockLiferayPortletActionResponse());
+
+		Assert.assertTrue(
+			SessionErrors.contains(
+				mockLiferayPortletActionRequest, NoSuchLayoutException.class));
+
+		_assertSettings(commerceChannel, layout2.getUuid());
+
+		Layout layout4 = LayoutTestUtil.addTypePortletLayout(group1, true);
+
+		_mvcActionCommand.processAction(
+			_getMockLiferayPortletActionRequest(
+				commerceChannel, layout4.getUuid()),
+			new MockLiferayPortletActionResponse());
+
+		_assertSettings(commerceChannel, layout4.getUuid());
+
+		_mvcActionCommand.processAction(
+			_getMockLiferayPortletActionRequest(
+				commerceChannel, StringPool.BLANK),
+			new MockLiferayPortletActionResponse());
+
+		_assertSettings(commerceChannel, null);
+
+		_testProcessActionWithDisplayLayout(commerceChannel, layout2, layout3);
 	}
 
 	private void _assertSettings(
@@ -178,6 +223,65 @@ public class EditCPDefinitionCPDisplayLayoutMVCActionCommandTest {
 
 		return mockLiferayPortletActionRequest;
 	}
+
+	private MockLiferayPortletActionRequest _getMockLiferayPortletActionRequest(
+		long classPK, CommerceChannel commerceChannel, String layoutUuid) {
+
+		MockLiferayPortletActionRequest mockLiferayPortletActionRequest =
+			_getMockLiferayPortletActionRequest(commerceChannel, layoutUuid);
+
+		mockLiferayPortletActionRequest.setParameter(
+			Constants.CMD, Constants.ADD);
+		mockLiferayPortletActionRequest.setParameter(
+			"classPK", String.valueOf(classPK));
+
+		return mockLiferayPortletActionRequest;
+	}
+
+	private void _testProcessActionWithDisplayLayout(
+			CommerceChannel commerceChannel, Layout layout1, Layout layout2)
+		throws Exception {
+
+		CPDefinition cpDefinition = CPTestUtil.addCPDefinition(
+			commerceChannel.getSiteGroupId(), SimpleCPTypeConstants.NAME, true,
+			true);
+
+		_mvcActionCommand.processAction(
+			_getMockLiferayPortletActionRequest(
+				cpDefinition.getCPDefinitionId(), commerceChannel,
+				layout1.getUuid()),
+			new MockLiferayPortletActionResponse());
+
+		CPDisplayLayout cpDisplayLayout =
+			_cpDisplayLayoutLocalService.fetchCPDisplayLayout(
+				commerceChannel.getSiteGroupId(), CPDefinition.class,
+				cpDefinition.getCPDefinitionId());
+
+		Assert.assertEquals(layout1.getUuid(), cpDisplayLayout.getLayoutUuid());
+
+		_cpDisplayLayoutLocalService.deleteCPDisplayLayout(cpDisplayLayout);
+
+		MockLiferayPortletActionRequest mockLiferayPortletActionRequest =
+			_getMockLiferayPortletActionRequest(
+				cpDefinition.getCPDefinitionId(), commerceChannel,
+				layout2.getUuid());
+
+		_mvcActionCommand.processAction(
+			mockLiferayPortletActionRequest,
+			new MockLiferayPortletActionResponse());
+
+		Assert.assertTrue(
+			SessionErrors.contains(
+				mockLiferayPortletActionRequest, NoSuchLayoutException.class));
+
+		Assert.assertNull(
+			_cpDisplayLayoutLocalService.fetchCPDisplayLayout(
+				commerceChannel.getSiteGroupId(), CPDefinition.class,
+				cpDefinition.getCPDefinitionId()));
+	}
+
+	@Inject
+	private CPDisplayLayoutLocalService _cpDisplayLayoutLocalService;
 
 	@Inject(
 		filter = "mvc.command.name=/commerce_channels/edit_cp_definition_cp_display_layout",
