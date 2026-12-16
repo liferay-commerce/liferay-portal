@@ -68,13 +68,13 @@ public class EditCommerceWishListItemMVCActionCommandTest {
 
 		CommerceWishListItem commerceWishListItem1 = _addCommerceWishListItem(
 			_commerceWishListLocalService.addCommerceWishList(
-				user.getUserId(), group.getGroupId(),
+				null, user.getUserId(), group.getGroupId(),
 				RandomTestUtil.randomString(), false),
 			cpInstance, user);
 
 		CommerceWishList commerceWishList2 =
 			_commerceWishListLocalService.addCommerceWishList(
-				user.getUserId(), group.getGroupId(),
+				null, user.getUserId(), group.getGroupId(),
 				RandomTestUtil.randomString(), false);
 
 		CommerceWishListItem commerceWishListItem2 = _addCommerceWishListItem(
