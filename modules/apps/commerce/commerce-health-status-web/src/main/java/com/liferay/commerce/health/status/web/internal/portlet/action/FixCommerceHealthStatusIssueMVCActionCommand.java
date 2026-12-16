@@ -5,6 +5,8 @@
 
 package com.liferay.commerce.health.status.web.internal.portlet.action;
 
+import com.liferay.commerce.constants.CommerceActionKeys;
+import com.liferay.commerce.constants.CommerceConstants;
 import com.liferay.commerce.constants.CommercePortletKeys;
 import com.liferay.commerce.health.status.CommerceHealthStatus;
 import com.liferay.commerce.health.status.CommerceHealthStatusRegistry;
@@ -14,10 +16,13 @@ import com.liferay.portal.kernel.log.Log;
 import com.liferay.portal.kernel.log.LogFactoryUtil;
 import com.liferay.portal.kernel.portlet.bridges.mvc.BaseMVCActionCommand;
 import com.liferay.portal.kernel.portlet.bridges.mvc.MVCActionCommand;
+import com.liferay.portal.kernel.security.permission.resource.PortletResourcePermission;
 import com.liferay.portal.kernel.servlet.ServletResponseUtil;
+import com.liferay.portal.kernel.theme.ThemeDisplay;
 import com.liferay.portal.kernel.util.ContentTypes;
 import com.liferay.portal.kernel.util.ParamUtil;
 import com.liferay.portal.kernel.util.Portal;
+import com.liferay.portal.kernel.util.WebKeys;
 
 import jakarta.portlet.ActionRequest;
 import jakarta.portlet.ActionResponse;
@@ -56,6 +61,13 @@ public class FixCommerceHealthStatusIssueMVCActionCommand
 		String key = ParamUtil.getString(actionRequest, "key");
 
 		try {
+			ThemeDisplay themeDisplay =
+				(ThemeDisplay)actionRequest.getAttribute(WebKeys.THEME_DISPLAY);
+
+			_portletResourcePermission.check(
+				themeDisplay.getPermissionChecker(), null,
+				CommerceActionKeys.MANAGE_COMMERCE_HEALTH_STATUS);
+
 			CommerceHealthStatus commerceHealthStatus =
 				_commerceHealthStatusRegistry.getCommerceHealthStatus(key);
 
@@ -114,5 +126,10 @@ public class FixCommerceHealthStatusIssueMVCActionCommand
 
 	@Reference
 	private Portal _portal;
+
+	@Reference(
+		target = "(resource.name=" + CommerceConstants.RESOURCE_NAME_COMMERCE_HEALTH + ")"
+	)
+	private PortletResourcePermission _portletResourcePermission;
 
 }
