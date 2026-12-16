@@ -6,6 +6,7 @@
 package com.liferay.account.service.impl;
 
 import com.liferay.account.constants.AccountActionKeys;
+import com.liferay.account.constants.AccountConstants;
 import com.liferay.account.model.AccountEntry;
 import com.liferay.account.service.base.AccountEntryServiceBaseImpl;
 import com.liferay.petra.function.UnsafeSupplier;
@@ -77,6 +78,8 @@ public class AccountEntryServiceImpl extends AccountEntryServiceBaseImpl {
 		PortalPermissionUtil.check(
 			getPermissionChecker(), AccountActionKeys.ADD_ACCOUNT_ENTRY);
 
+		_validateParentAccountEntryId(null, parentAccountEntryId);
+
 		return accountEntryLocalService.addAccountEntry(
 			externalReferenceCode, getUserId(), parentAccountEntryId, name,
 			description, _getManageableDomains(0L, domains), email, logoBytes,
@@ -109,6 +112,8 @@ public class AccountEntryServiceImpl extends AccountEntryServiceBaseImpl {
 
 			accountEntryId = accountEntry.getAccountEntryId();
 		}
+
+		_validateParentAccountEntryId(accountEntry, parentAccountEntryId);
 
 		return accountEntryLocalService.addOrUpdateAccountEntry(
 			externalReferenceCode, getUserId(), parentAccountEntryId, name,
@@ -280,6 +285,13 @@ public class AccountEntryServiceImpl extends AccountEntryServiceBaseImpl {
 		_accountEntryModelResourcePermission.check(
 			getPermissionChecker(), accountEntry, ActionKeys.UPDATE);
 
+		AccountEntry originalAccountEntry =
+			accountEntryPersistence.findByPrimaryKey(
+				accountEntry.getAccountEntryId());
+
+		_validateParentAccountEntryId(
+			originalAccountEntry, accountEntry.getParentAccountEntryId());
+
 		if (accountEntry.getDefaultBillingAddressId() > 0) {
 			_validateAddressId(accountEntry.getDefaultBillingAddressId());
 		}
@@ -291,10 +303,6 @@ public class AccountEntryServiceImpl extends AccountEntryServiceBaseImpl {
 		if (!_accountEntryModelResourcePermission.contains(
 				getPermissionChecker(), accountEntry.getAccountEntryId(),
 				AccountActionKeys.MANAGE_DOMAINS)) {
-
-			AccountEntry originalAccountEntry =
-				accountEntryPersistence.findByPrimaryKey(
-					accountEntry.getAccountEntryId());
 
 			accountEntry.setDomains(originalAccountEntry.getDomains());
 			accountEntry.setRestrictMembership(
@@ -315,6 +323,10 @@ public class AccountEntryServiceImpl extends AccountEntryServiceBaseImpl {
 
 		_accountEntryModelResourcePermission.check(
 			getPermissionChecker(), accountEntryId, ActionKeys.UPDATE);
+
+		_validateParentAccountEntryId(
+			accountEntryPersistence.findByPrimaryKey(accountEntryId),
+			parentAccountEntryId);
 
 		return accountEntryLocalService.updateAccountEntry(
 			externalReferenceCode, accountEntryId, parentAccountEntryId, name,
@@ -403,6 +415,25 @@ public class AccountEntryServiceImpl extends AccountEntryServiceBaseImpl {
 		if (addressId > 0) {
 			_addressService.getAddress(addressId);
 		}
+	}
+
+	private void _validateParentAccountEntryId(
+			AccountEntry accountEntry, long parentAccountEntryId)
+		throws PortalException {
+
+		if ((parentAccountEntryId ==
+				AccountConstants.PARENT_ACCOUNT_ENTRY_ID_DEFAULT) ||
+			((accountEntry != null) &&
+			 (accountEntry.getParentAccountEntryId() ==
+				 parentAccountEntryId))) {
+
+			return;
+		}
+
+		_accountEntryModelResourcePermission.check(
+			getPermissionChecker(),
+			accountEntryPersistence.findByPrimaryKey(parentAccountEntryId),
+			ActionKeys.VIEW);
 	}
 
 	private AccountEntry _withServiceContext(
