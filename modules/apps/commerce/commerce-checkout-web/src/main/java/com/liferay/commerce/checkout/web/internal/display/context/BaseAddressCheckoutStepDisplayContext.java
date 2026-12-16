@@ -7,6 +7,7 @@ package com.liferay.commerce.checkout.web.internal.display.context;
 
 import com.liferay.account.configuration.AccountEntryAddressSubtypeConfigurationUtil;
 import com.liferay.account.constants.AccountActionKeys;
+import com.liferay.account.constants.AccountConstants;
 import com.liferay.account.constants.AccountListTypeConstants;
 import com.liferay.account.model.AccountEntry;
 import com.liferay.account.service.AccountEntryLocalService;
@@ -275,6 +276,12 @@ public abstract class BaseAddressCheckoutStepDisplayContext {
 	}
 
 	public boolean hasViewCommerceAddressesPermission() throws PortalException {
+		if (_commerceOrder.getCommerceAccountId() ==
+				AccountConstants.ACCOUNT_ENTRY_ID_GUEST) {
+
+			return false;
+		}
+
 		AccountEntry accountEntry = _commerceOrder.getAccountEntry();
 
 		if (accountEntry == null) {

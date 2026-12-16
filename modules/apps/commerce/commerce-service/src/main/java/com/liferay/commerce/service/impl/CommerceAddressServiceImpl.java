@@ -13,10 +13,12 @@ import com.liferay.account.service.AccountEntryUserRelLocalService;
 import com.liferay.commerce.model.CommerceAddress;
 import com.liferay.commerce.model.CommerceOrder;
 import com.liferay.commerce.service.base.CommerceAddressServiceBaseImpl;
+import com.liferay.commerce.service.persistence.CommerceOrderPersistence;
 import com.liferay.portal.aop.AopService;
 import com.liferay.portal.kernel.exception.PortalException;
 import com.liferay.portal.kernel.search.BaseModelSearchResult;
 import com.liferay.portal.kernel.search.Sort;
+import com.liferay.portal.kernel.security.auth.PrincipalException;
 import com.liferay.portal.kernel.security.permission.ActionKeys;
 import com.liferay.portal.kernel.security.permission.PermissionChecker;
 import com.liferay.portal.kernel.security.permission.resource.ModelResourcePermission;
@@ -449,18 +451,25 @@ public class CommerceAddressServiceImpl extends CommerceAddressServiceBaseImpl {
 				getPermissionChecker(), classPK, _getActionId(actionId));
 		}
 		else if (className.equals(AccountEntry.class.getName())) {
+			PermissionChecker permissionChecker = getPermissionChecker();
+
 			if (classPK == AccountConstants.ACCOUNT_ENTRY_ID_GUEST) {
-				_accountEntryLocalService.fetchAccountEntry(classPK);
+				if (!permissionChecker.isCompanyAdmin()) {
+					throw new PrincipalException.MustHavePermission(
+						permissionChecker.getUserId(),
+						AccountEntry.class.getName(), classPK, actionId);
+				}
 			}
 			else {
 				AccountEntry accountEntry =
 					_accountEntryLocalService.getAccountEntry(classPK);
 
-				if (guestAllowed && accountEntry.isGuestAccount()) {
+				if (guestAllowed && accountEntry.isGuestAccount() &&
+					_hasCommerceOrderPermission(
+						permissionChecker, classPK, actionId)) {
+
 					return;
 				}
-
-				PermissionChecker permissionChecker = getPermissionChecker();
 
 				if (!Objects.equals(
 						actionId, AccountActionKeys.VIEW_ADDRESSES) ||
@@ -490,6 +499,25 @@ public class CommerceAddressServiceImpl extends CommerceAddressServiceBaseImpl {
 		return ActionKeys.UPDATE;
 	}
 
+	private boolean _hasCommerceOrderPermission(
+			PermissionChecker permissionChecker, long commerceAccountId,
+			String actionId)
+		throws PortalException {
+
+		for (CommerceOrder commerceOrder :
+				_commerceOrderPersistence.findByCommerceAccountId(
+					commerceAccountId)) {
+
+			if (_commerceOrderModelResourcePermission.contains(
+					permissionChecker, commerceOrder, _getActionId(actionId))) {
+
+				return true;
+			}
+		}
+
+		return false;
+	}
+
 	@Reference
 	private AccountEntryLocalService _accountEntryLocalService;
 
@@ -509,5 +537,8 @@ public class CommerceAddressServiceImpl extends CommerceAddressServiceBaseImpl {
 	)
 	private ModelResourcePermission<CommerceOrder>
 		_commerceOrderModelResourcePermission;
+
+	@Reference
+	private CommerceOrderPersistence _commerceOrderPersistence;
 
 }
