@@ -15,15 +15,18 @@ import com.liferay.commerce.product.model.CPDefinition;
 import com.liferay.commerce.product.model.CommerceChannel;
 import com.liferay.commerce.product.service.CPDisplayLayoutService;
 import com.liferay.commerce.product.service.CommerceChannelService;
+import com.liferay.portal.kernel.exception.NoSuchLayoutException;
 import com.liferay.portal.kernel.exception.PortalException;
 import com.liferay.portal.kernel.log.Log;
 import com.liferay.portal.kernel.log.LogFactoryUtil;
+import com.liferay.portal.kernel.model.Layout;
 import com.liferay.portal.kernel.portlet.bridges.mvc.BaseMVCActionCommand;
 import com.liferay.portal.kernel.portlet.bridges.mvc.MVCActionCommand;
 import com.liferay.portal.kernel.security.auth.PrincipalException;
 import com.liferay.portal.kernel.security.permission.ActionKeys;
 import com.liferay.portal.kernel.security.permission.PermissionThreadLocal;
 import com.liferay.portal.kernel.security.permission.resource.ModelResourcePermission;
+import com.liferay.portal.kernel.service.LayoutLocalService;
 import com.liferay.portal.kernel.servlet.SessionErrors;
 import com.liferay.portal.kernel.settings.FallbackKeysSettingsUtil;
 import com.liferay.portal.kernel.settings.GroupServiceSettingsLocator;
@@ -32,6 +35,7 @@ import com.liferay.portal.kernel.settings.Settings;
 import com.liferay.portal.kernel.util.Constants;
 import com.liferay.portal.kernel.util.ParamUtil;
 import com.liferay.portal.kernel.util.StringUtil;
+import com.liferay.portal.kernel.util.Validator;
 
 import jakarta.portlet.ActionRequest;
 import jakarta.portlet.ActionResponse;
@@ -72,6 +76,7 @@ public class EditCPDefinitionCPDisplayLayoutMVCActionCommand
 		}
 		catch (Exception exception) {
 			if (exception instanceof NoSuchCPDisplayLayoutException ||
+				exception instanceof NoSuchLayoutException ||
 				exception instanceof PrincipalException) {
 
 				SessionErrors.add(actionRequest, exception.getClass());
@@ -134,6 +139,12 @@ public class EditCPDefinitionCPDisplayLayoutMVCActionCommand
 			PermissionThreadLocal.getPermissionChecker(), commerceChannel,
 			ActionKeys.UPDATE);
 
+		String layoutUuid = ParamUtil.getString(actionRequest, "layoutUuid");
+
+		if (Validator.isNotNull(layoutUuid)) {
+			_validateLayoutUuid(commerceChannel.getSiteGroupId(), layoutUuid);
+		}
+
 		Settings settings = FallbackKeysSettingsUtil.getSettings(
 			new GroupServiceSettingsLocator(
 				commerceChannel.getGroupId(),
@@ -141,8 +152,6 @@ public class EditCPDefinitionCPDisplayLayoutMVCActionCommand
 
 		ModifiableSettings modifiableSettings =
 			settings.getModifiableSettings();
-
-		String layoutUuid = ParamUtil.getString(actionRequest, "layoutUuid");
 
 		modifiableSettings.setValue("productLayoutUuid", layoutUuid);
 
@@ -178,6 +187,22 @@ public class EditCPDefinitionCPDisplayLayoutMVCActionCommand
 		}
 	}
 
+	private void _validateLayoutUuid(long groupId, String layoutUuid)
+		throws Exception {
+
+		Layout layout = _layoutLocalService.fetchLayoutByUuidAndGroupId(
+			layoutUuid, groupId, false);
+
+		if (layout == null) {
+			layout = _layoutLocalService.fetchLayoutByUuidAndGroupId(
+				layoutUuid, groupId, true);
+		}
+
+		if (layout == null) {
+			throw new NoSuchLayoutException();
+		}
+	}
+
 	private static final Log _log = LogFactoryUtil.getLog(
 		EditCPDefinitionCPDisplayLayoutMVCActionCommand.class);
 
@@ -192,5 +217,8 @@ public class EditCPDefinitionCPDisplayLayoutMVCActionCommand
 
 	@Reference
 	private CPDisplayLayoutService _cpDisplayLayoutService;
+
+	@Reference
+	private LayoutLocalService _layoutLocalService;
 
 }
