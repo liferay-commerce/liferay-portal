@@ -22,6 +22,7 @@ import getPageDefinition from '../../../layout-content-page-editor-web/main/util
 import getWidgetDefinition from '../../../layout-content-page-editor-web/main/utils/getWidgetDefinition';
 import {
 	activateChannelPaymentMethod,
+	classicCommerceSetUp,
 	commerceReturnSetUp,
 	miniumSetUp,
 } from '../../utils/commerce';
@@ -672,144 +673,179 @@ test('LPD-41539 Buyer users are missing permissions to view refunds', async ({
 	).toBeVisible();
 });
 
-test('LPD-41539 Returns Manager users are missing permissions to manage refunds', async ({
-	apiHelpers,
-	commercePaymentsPage,
-	page,
-}) => {
-	test.setTimeout(120000);
+test(
+	'LPD-41539 Returns Manager users are missing permissions to manage refunds',
+	{tag: '@LPD-121041'},
+	async ({apiHelpers, commercePaymentsPage, page}) => {
+		test.setTimeout(120000);
 
-	const siteName = 'minium-' + getRandomInt();
+		const {catalog, channel, site} = await classicCommerceSetUp(apiHelpers);
 
-	const {channel, site} = await miniumSetUp(apiHelpers, siteName);
+		await activateChannelPaymentMethod(apiHelpers, channel.id, 'paypal');
 
-	await activateChannelPaymentMethod(apiHelpers, channel.id, 'paypal');
-
-	const account = await apiHelpers.headlessAdminUser.postAccount({
-		name: 'Account Business',
-		type: 'business',
-	});
-
-	const user =
-		await apiHelpers.headlessAdminUser.getUserAccountByEmailAddress(
-			'demo.unprivileged@liferay.com'
-		);
-
-	await apiHelpers.headlessAdminUser.assignUserToAccountByEmailAddress(
-		account.id,
-		['demo.unprivileged@liferay.com']
-	);
-
-	const role =
-		await apiHelpers.headlessAdminUser.getRoleByName('Returns Manager');
-
-	await apiHelpers.headlessAdminUser.assignUserToRole(
-		role.externalReferenceCode,
-		user.id
-	);
-
-	await apiHelpers.jsonWebServicesUser.addGroupUsers(site.id, [user.id]);
-
-	const address = await apiHelpers.headlessCommerceAdminAccount.postAddress(
-		account.id
-	);
-
-	const catalogs =
-		await apiHelpers.headlessCommerceAdminCatalog.getCatalogsPage(siteName);
-
-	const product = await apiHelpers.headlessCommerceAdminCatalog.postProduct({
-		catalogId: catalogs.items[0].id,
-		productType: 'virtual',
-	});
-
-	const productSkus = await apiHelpers.headlessCommerceAdminCatalog
-		.getProduct(product.productId)
-		.then((product) => {
-			return product.skus;
+		const account = await apiHelpers.headlessAdminUser.postAccount({
+			name: 'Account Business',
+			type: 'business',
 		});
 
-	const sku = productSkus[0];
+		await test.step('Assign the Returns Manager role', async () => {
+			await apiHelpers.headlessAdminUser.assignUserToAccountByEmailAddress(
+				account.id,
+				['demo.unprivileged@liferay.com']
+			);
 
-	const order = await apiHelpers.headlessCommerceAdminOrder.postOrder({
-		accountId: account.id,
-		billingAddressId: address.id,
-		channelId: channel.id,
-		orderItems: [
-			{
-				quantity: 1,
-				skuId: sku.id,
-			},
-		],
-		paymentMethod: 'paypal',
-		shippingAddressId: address.id,
-		total: 50,
-	});
+			const role =
+				await apiHelpers.headlessAdminUser.getRoleByName(
+					'Returns Manager'
+				);
 
-	const payment =
-		await apiHelpers.headlessCommerceAdminPaymentApiHelper.postPayment({
-			amount: order.total,
-			channelId: channel.id,
-			currencyCode: 'USD',
-			paymentIntegrationType: 1,
-			relatedItemId: order.id,
-			relatedItemName: 'com.liferay.commerce.model.CommerceOrder',
+			const user =
+				await apiHelpers.headlessAdminUser.getUserAccountByEmailAddress(
+					'demo.unprivileged@liferay.com'
+				);
+
+			await apiHelpers.headlessAdminUser.assignUserToRole(
+				role.externalReferenceCode,
+				user.id
+			);
+
+			await apiHelpers.jsonWebServicesUser.addGroupUsers(site.id, [
+				user.id,
+			]);
 		});
 
-	await apiHelpers.headlessCommerceAdminPaymentApiHelper.patchPayment(
-		{
-			paymentStatus: 0,
-			relatedItemId: payment.relatedItemId,
-		},
-		payment.id
-	);
+		const {order, payment} =
+			await test.step('Add a paid order', async () => {
+				const product =
+					await apiHelpers.headlessCommerceAdminCatalog.postProduct({
+						catalogId: catalog.id,
+						productType: 'virtual',
+					});
 
-	await apiHelpers.headlessCommerceAdminOrder.patchOrder(order.id, {
-		orderStatus: '10',
-	});
+				const productSkus =
+					await apiHelpers.headlessCommerceAdminCatalog
+						.getProduct(product.productId)
+						.then((product) => {
+							return product.skus;
+						});
 
-	await apiHelpers.headlessCommerceAdminOrder.patchOrder(order.id, {
-		orderStatus: '0',
-	});
+				const sku = productSkus[0];
 
-	await apiHelpers.headlessCommerceReturn.postCommerceReturn({
-		channelId: channel.id,
-		commerceReturnToCommerceReturnItems: [
-			{
-				amount: order.total,
-				authorized: 1,
-				quantity: 1,
-				r_accountToCommerceReturnItems_accountEntryId: account.id,
-				r_commerceOrderItemToCommerceReturnItems_commerceOrderItemId:
-					order.orderItems[0].id,
+				const address =
+					await apiHelpers.headlessCommerceAdminAccount.postAddress(
+						account.id
+					);
+
+				const order =
+					await apiHelpers.headlessCommerceAdminOrder.postOrder({
+						accountId: account.id,
+						billingAddressId: address.id,
+						channelId: channel.id,
+						orderItems: [
+							{
+								quantity: 1,
+								skuId: sku.id,
+							},
+						],
+						paymentMethod: 'paypal',
+						shippingAddressId: address.id,
+						total: 50,
+					});
+
+				const payment =
+					await apiHelpers.headlessCommerceAdminPaymentApiHelper.postPayment(
+						{
+							amount: order.total,
+							channelId: channel.id,
+							currencyCode: 'USD',
+							paymentIntegrationKey: 'paypal',
+							paymentIntegrationType: 1,
+							relatedItemId: order.id,
+							relatedItemName:
+								'com.liferay.commerce.model.CommerceOrder',
+						}
+					);
+
+				await apiHelpers.headlessCommerceAdminPaymentApiHelper.patchPayment(
+					{
+						paymentStatus: 0,
+						relatedItemId: payment.relatedItemId,
+					},
+					payment.id
+				);
+
+				await apiHelpers.headlessCommerceAdminOrder.patchOrder(
+					order.id,
+					{
+						orderStatus: '10',
+					}
+				);
+
+				await apiHelpers.headlessCommerceAdminOrder.patchOrder(
+					order.id,
+					{
+						orderStatus: '0',
+					}
+				);
+
+				return {order, payment};
+			});
+
+		await test.step('Add a return', async () => {
+			await apiHelpers.headlessCommerceReturn.postCommerceReturn({
+				channelId: channel.id,
+				commerceReturnToCommerceReturnItems: [
+					{
+						amount: order.total,
+						authorized: 1,
+						quantity: 1,
+						r_accountToCommerceReturnItems_accountEntryId:
+							account.id,
+						r_commerceOrderItemToCommerceReturnItems_commerceOrderItemId:
+							order.orderItems[0].id,
+						r_commerceOrderToCommerceReturns_commerceOrderId:
+							order.id,
+						received: 1,
+						returnItemStatus: {
+							key: 'toBeProccessed',
+						},
+						returnReason: {
+							key: 'changeOfMind',
+						},
+						returnResolutionMethod: {
+							key: 'refund',
+						},
+					},
+				],
+				r_accountToCommerceReturns_accountEntryId: account.id,
 				r_commerceOrderToCommerceReturns_commerceOrderId: order.id,
-				received: 1,
-				returnItemStatus: {
-					key: 'toBeProccessed',
+				returnStatus: {
+					key: 'processing',
 				},
-				returnReason: {
-					key: 'changeOfMind',
-				},
-				returnResolutionMethod: {
-					key: 'refund',
-				},
-			},
-		],
-		r_accountToCommerceReturns_accountEntryId: account.id,
-		r_commerceOrderToCommerceReturns_commerceOrderId: order.id,
-		returnStatus: {
-			key: 'processing',
-		},
-	});
+			});
+		});
 
-	await performLogout(page);
-	await performLoginViaApi({page, screenName: 'demo.unprivileged'});
+		await test.step('Log in as the Returns Manager', async () => {
+			await performLogout(page);
+			await performLoginViaApi({page, screenName: 'demo.unprivileged'});
+		});
 
-	await commercePaymentsPage.goto();
-	await commercePaymentsPage.searchInput.fill(String(payment.id));
-	await commercePaymentsPage.searchInput.press('Enter');
-	await commercePaymentsPage.makeRefund(payment.id);
-	await commercePaymentsPage.reasonInput.selectOption('return');
-	await commercePaymentsPage.saveButton.click();
+		await test.step('Show the payment method on the refund page', async () => {
+			await commercePaymentsPage.goto();
+			await commercePaymentsPage.searchInput.fill(String(payment.id));
+			await commercePaymentsPage.searchInput.press('Enter');
+			await commercePaymentsPage.makeRefund(payment.id);
 
-	await waitForAlert(page);
-});
+			await expect(
+				commercePaymentsPage.text('PayPal Subscriptions')
+			).toBeVisible();
+		});
+
+		await test.step('Save the refund', async () => {
+			await commercePaymentsPage.reasonInput.selectOption('return');
+			await commercePaymentsPage.saveButton.click();
+
+			await waitForAlert(page);
+		});
+	}
+);
