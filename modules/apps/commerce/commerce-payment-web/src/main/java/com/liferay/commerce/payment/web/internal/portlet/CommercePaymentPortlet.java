@@ -6,12 +6,12 @@
 package com.liferay.commerce.payment.web.internal.portlet;
 
 import com.liferay.commerce.constants.CommercePortletKeys;
-import com.liferay.commerce.currency.service.CommerceCurrencyService;
+import com.liferay.commerce.currency.service.CommerceCurrencyLocalService;
 import com.liferay.commerce.currency.util.CommercePriceFormatter;
 import com.liferay.commerce.payment.entry.CommercePaymentEntryRefundTypeRegistry;
 import com.liferay.commerce.payment.model.CommercePaymentEntry;
 import com.liferay.commerce.payment.service.CommercePaymentEntryService;
-import com.liferay.commerce.payment.service.CommercePaymentMethodGroupRelService;
+import com.liferay.commerce.payment.service.CommercePaymentMethodGroupRelLocalService;
 import com.liferay.commerce.payment.web.internal.display.context.CommercePaymentEntryDisplayContext;
 import com.liferay.commerce.product.service.CommerceChannelService;
 import com.liferay.portal.kernel.language.Language;
@@ -65,11 +65,11 @@ public class CommercePaymentPortlet extends MVCPortlet {
 			CommercePaymentEntryDisplayContext
 				commercePaymentEntryDisplayContext =
 					new CommercePaymentEntryDisplayContext(
-						_commerceChannelService, _commerceCurrencyService,
+						_commerceChannelService, _commerceCurrencyLocalService,
 						_commercePaymentEntryModelResourcePermission,
 						_commercePaymentEntryRefundTypeRegistry,
 						_commercePaymentEntryService,
-						_commercePaymentMethodGroupRelService,
+						_commercePaymentMethodGroupRelLocalService,
 						_commercePriceFormatter,
 						_portal.getHttpServletRequest(renderRequest), _language,
 						_portal);
@@ -89,7 +89,7 @@ public class CommercePaymentPortlet extends MVCPortlet {
 	private CommerceChannelService _commerceChannelService;
 
 	@Reference
-	private CommerceCurrencyService _commerceCurrencyService;
+	private CommerceCurrencyLocalService _commerceCurrencyLocalService;
 
 	@Reference(
 		target = "(model.class.name=com.liferay.commerce.payment.model.CommercePaymentEntry)"
@@ -105,8 +105,8 @@ public class CommercePaymentPortlet extends MVCPortlet {
 	private CommercePaymentEntryService _commercePaymentEntryService;
 
 	@Reference
-	private CommercePaymentMethodGroupRelService
-		_commercePaymentMethodGroupRelService;
+	private CommercePaymentMethodGroupRelLocalService
+		_commercePaymentMethodGroupRelLocalService;
 
 	@Reference
 	private CommercePriceFormatter _commercePriceFormatter;

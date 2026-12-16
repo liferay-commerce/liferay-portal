@@ -959,6 +959,13 @@ public class CommerceServiceUpgradeStepRegistrator
 			"15.1.7", "15.1.8",
 			new CommerceStatusExternalReferenceCodeUpgradeProcess());
 
+		registry.register(
+			"15.1.8", "15.1.9",
+			new com.liferay.commerce.internal.upgrade.v15_1_9.
+				ReturnsManagerRoleUpgradeProcess(
+					_companyLocalService, _resourcePermissionLocalService,
+					_roleLocalService));
+
 		if (_log.isInfoEnabled()) {
 			_log.info("Commerce upgrade step registrator finished");
 		}

@@ -7,7 +7,7 @@ package com.liferay.commerce.payment.web.internal.display.context;
 
 import com.liferay.commerce.constants.CommercePaymentEntryConstants;
 import com.liferay.commerce.currency.model.CommerceCurrency;
-import com.liferay.commerce.currency.service.CommerceCurrencyService;
+import com.liferay.commerce.currency.service.CommerceCurrencyLocalService;
 import com.liferay.commerce.currency.util.CommercePriceFormatter;
 import com.liferay.commerce.frontend.model.HeaderActionModel;
 import com.liferay.commerce.model.CommerceOrder;
@@ -16,7 +16,7 @@ import com.liferay.commerce.payment.entry.CommercePaymentEntryRefundTypeRegistry
 import com.liferay.commerce.payment.model.CommercePaymentEntry;
 import com.liferay.commerce.payment.model.CommercePaymentMethodGroupRel;
 import com.liferay.commerce.payment.service.CommercePaymentEntryService;
-import com.liferay.commerce.payment.service.CommercePaymentMethodGroupRelService;
+import com.liferay.commerce.payment.service.CommercePaymentMethodGroupRelLocalService;
 import com.liferay.commerce.payment.web.internal.display.context.helper.CommercePaymentRequestHelper;
 import com.liferay.commerce.product.model.CommerceChannel;
 import com.liferay.commerce.product.service.CommerceChannelService;
@@ -59,28 +59,28 @@ public class CommercePaymentEntryDisplayContext {
 
 	public CommercePaymentEntryDisplayContext(
 			CommerceChannelService commerceChannelService,
-			CommerceCurrencyService commerceCurrencyService,
+			CommerceCurrencyLocalService commerceCurrencyLocalService,
 			ModelResourcePermission<CommercePaymentEntry>
 				commercePaymentEntryModelResourcePermission,
 			CommercePaymentEntryRefundTypeRegistry
 				commercePaymentEntryRefundTypeRegistry,
 			CommercePaymentEntryService commercePaymentEntryService,
-			CommercePaymentMethodGroupRelService
-				commercePaymentMethodGroupRelService,
+			CommercePaymentMethodGroupRelLocalService
+				commercePaymentMethodGroupRelLocalService,
 			CommercePriceFormatter commercePriceFormatter,
 			HttpServletRequest httpServletRequest, Language language,
 			Portal portal)
 		throws PortalException {
 
 		_commerceChannelService = commerceChannelService;
-		_commerceCurrencyService = commerceCurrencyService;
+		_commerceCurrencyLocalService = commerceCurrencyLocalService;
 		_commercePaymentEntryModelResourcePermission =
 			commercePaymentEntryModelResourcePermission;
 		_commercePaymentEntryRefundTypeRegistry =
 			commercePaymentEntryRefundTypeRegistry;
 		_commercePaymentEntryService = commercePaymentEntryService;
-		_commercePaymentMethodGroupRelService =
-			commercePaymentMethodGroupRelService;
+		_commercePaymentMethodGroupRelLocalService =
+			commercePaymentMethodGroupRelLocalService;
 		_commercePriceFormatter = commercePriceFormatter;
 		_language = language;
 		_portal = portal;
@@ -360,7 +360,7 @@ public class CommercePaymentEntryDisplayContext {
 		}
 
 		CommercePaymentMethodGroupRel commercePaymentMethodGroupRel =
-			_commercePaymentMethodGroupRelService.
+			_commercePaymentMethodGroupRelLocalService.
 				fetchCommercePaymentMethodGroupRel(
 					commerceChannel.getGroupId(),
 					_relatedCommercePaymentEntry.getPaymentIntegrationKey());
@@ -478,20 +478,20 @@ public class CommercePaymentEntryDisplayContext {
 	private CommerceCurrency _getCommerceCurrency(String currencyCode)
 		throws PortalException {
 
-		return _commerceCurrencyService.getCommerceCurrency(
+		return _commerceCurrencyLocalService.getCommerceCurrency(
 			_commercePaymentRequestHelper.getCompanyId(), currencyCode);
 	}
 
 	private final CommerceChannelService _commerceChannelService;
-	private final CommerceCurrencyService _commerceCurrencyService;
+	private final CommerceCurrencyLocalService _commerceCurrencyLocalService;
 	private final CommercePaymentEntry _commercePaymentEntry;
 	private final ModelResourcePermission<CommercePaymentEntry>
 		_commercePaymentEntryModelResourcePermission;
 	private final CommercePaymentEntryRefundTypeRegistry
 		_commercePaymentEntryRefundTypeRegistry;
 	private final CommercePaymentEntryService _commercePaymentEntryService;
-	private final CommercePaymentMethodGroupRelService
-		_commercePaymentMethodGroupRelService;
+	private final CommercePaymentMethodGroupRelLocalService
+		_commercePaymentMethodGroupRelLocalService;
 	private final CommercePaymentRequestHelper _commercePaymentRequestHelper;
 	private final CommercePriceFormatter _commercePriceFormatter;
 	private final Language _language;

@@ -15,7 +15,6 @@ import com.liferay.commerce.constants.CommerceAccountActionKeys;
 import com.liferay.commerce.constants.CommerceActionKeys;
 import com.liferay.commerce.constants.CommerceOrderActionKeys;
 import com.liferay.commerce.constants.CommercePortletKeys;
-import com.liferay.commerce.currency.constants.CommerceCurrencyActionKeys;
 import com.liferay.commerce.helper.CommerceRoleHelper;
 import com.liferay.commerce.inventory.constants.CommerceInventoryActionKeys;
 import com.liferay.commerce.inventory.model.CommerceInventoryWarehouse;
@@ -709,18 +708,13 @@ public class CommerceRoleHelperImpl implements CommerceRoleHelper {
 				new String[] {ActionKeys.ACCESS_IN_CONTROL_PANEL});
 			companyResourceActionIds.put(
 				CommerceChannel.class.getName(),
-				new String[] {ActionKeys.UPDATE, ActionKeys.VIEW});
+				new String[] {ActionKeys.VIEW});
 			companyResourceActionIds.put(
 				CommercePaymentEntry.class.getName(),
 				new String[] {ActionKeys.VIEW});
 			companyResourceActionIds.put(
 				PortletKeys.PORTAL,
 				new String[] {ActionKeys.VIEW_CONTROL_PANEL});
-			companyResourceActionIds.put(
-				"com.liferay.commerce.currency",
-				new String[] {
-					CommerceCurrencyActionKeys.MANAGE_COMMERCE_CURRENCIES
-				});
 			companyResourceActionIds.put(
 				"com.liferay.commerce.order",
 				new String[] {CommerceOrderActionKeys.VIEW_COMMERCE_ORDERS});
