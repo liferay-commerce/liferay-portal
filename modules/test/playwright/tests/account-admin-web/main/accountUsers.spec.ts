@@ -453,7 +453,7 @@ test(
 
 test(
 	'Only one user can be assigned to a Person Account',
-	{tag: ['@LPD-47225']},
+	{tag: ['@LPD-47225', '@LPD-122455']},
 	async ({
 		accountPersonUserSelectorPage,
 		accountsPage,
@@ -468,7 +468,9 @@ test(
 		});
 
 		const user1 = await apiHelpers.headlessAdminUser.postUserAccount();
-		const user2 = await apiHelpers.headlessAdminUser.postUserAccount();
+		const user2 = await apiHelpers.headlessAdminUser.postUserAccount({
+			givenName: `<b>${getRandomString()}</b>`,
+		});
 
 		await apiHelpers.headlessAdminUser.assignUserToAccountByEmailAddress(
 			account.id,
