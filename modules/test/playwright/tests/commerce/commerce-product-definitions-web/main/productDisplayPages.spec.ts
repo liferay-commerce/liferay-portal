@@ -138,16 +138,24 @@ test(
 
 test(
 	'Add, edit and delete a product display page override',
-	{tag: ['@COMMERCE-7842', '@COMMERCE-7951', '@COMMERCE-9433']},
+	{
+		tag: [
+			'@COMMERCE-7842',
+			'@COMMERCE-7951',
+			'@COMMERCE-9433',
+			'@LPD-121325',
+		],
+	},
 	async ({
 		apiHelpers,
 		commerceAdminChannelDetailsProductDisplayPagesPage,
 		commerceAdminChannelsPage,
-		site,
+		page,
+		site: site1,
 	}) => {
 		const channel =
 			await apiHelpers.headlessCommerceAdminChannel.postChannel({
-				siteGroupId: site.id,
+				siteGroupId: site1.id,
 			});
 
 		const catalog =
@@ -166,12 +174,22 @@ test(
 
 		const layout1 = await _addProductDetailsLayout(
 			apiHelpers,
-			site.id,
+			site1.id,
 			false
 		);
+
+		const site2 = await apiHelpers.headlessAdminSite.postSite({
+			name: getRandomString(),
+		});
+
 		const layout2 = await _addProductDetailsLayout(
 			apiHelpers,
-			site.id,
+			site2.id,
+			false
+		);
+		const layout3 = await _addProductDetailsLayout(
+			apiHelpers,
+			site1.id,
 			false
 		);
 
@@ -219,6 +237,42 @@ test(
 			await commerceAdminChannelDetailsProductDisplayPagesPage.closeButton.click();
 		});
 
+		await test.step('Save with a page of another site', async () => {
+			await commerceAdminChannelDetailsProductDisplayPagesPage.addDisplayLayoutButton.click();
+
+			await commerceAdminChannelDetailsProductDisplayPagesPage.chooseDisplayPage(
+				'Layout'
+			);
+
+			await commerceAdminChannelDetailsProductDisplayPagesPage.selectProductDisplayPageFrame
+				.getByRole('link', {name: 'Sites and Libraries'})
+				.click();
+			await commerceAdminChannelDetailsProductDisplayPagesPage.selectProductDisplayPageFrame
+				.getByRole('link', {name: site2.name})
+				.click();
+			await commerceAdminChannelDetailsProductDisplayPagesPage.selectProductDisplayPageFrame
+				.getByText(layout2.nameCurrentValue, {exact: true})
+				.click();
+
+			await commerceAdminChannelDetailsProductDisplayPagesPage.doneButton.click();
+
+			await commerceAdminChannelDetailsProductDisplayPagesPage.selectProduct(
+				product1.name['en_US']
+			);
+
+			await commerceAdminChannelDetailsProductDisplayPagesPage.saveButton.click();
+
+			await expect(
+				commerceAdminChannelDetailsProductDisplayPagesPage.addDisplayLayoutFrame.getByText(
+					'The page could not be found.'
+				)
+			).toBeVisible();
+
+			await page.reload();
+
+			await expect(page.getByText('No Results Found')).toBeVisible();
+		});
+
 		await test.step('Add the override', async () => {
 			await commerceAdminChannelDetailsProductDisplayPagesPage.addDisplayLayoutButton.click();
 
@@ -252,7 +306,7 @@ test(
 			);
 
 			await commerceAdminChannelDetailsProductDisplayPagesPage.selectLayout(
-				layout2.nameCurrentValue
+				layout3.nameCurrentValue
 			);
 
 			await commerceAdminChannelDetailsProductDisplayPagesPage.selectProduct(
@@ -276,7 +330,7 @@ test(
 				commerceAdminChannelDetailsProductDisplayPagesPage.tableRow(
 					product2.name['en_US']
 				)
-			).toContainText(layout2.nameCurrentValue);
+			).toContainText(layout3.nameCurrentValue);
 		});
 
 		await test.step('Delete the override', async () => {
