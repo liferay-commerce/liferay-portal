@@ -4,7 +4,7 @@
  */
 
 import {openSelectionModal} from 'frontend-js-components-web';
-import {PortletBase, delegate} from 'frontend-js-web';
+import {PortletBase, delegate, escapeHTML} from 'frontend-js-web';
 
 class PersonAccountEntryEventHandler extends PortletBase {
 
@@ -104,7 +104,12 @@ class PersonAccountEntryEventHandler extends PortletBase {
 
 		searchContainer.deleteRow(1, searchContainer.getData());
 		searchContainer.addRow(
-			[userName, emailAddress, jobTitle, this.removeUserIconMarkup],
+			[
+				escapeHTML(userName),
+				escapeHTML(emailAddress),
+				escapeHTML(jobTitle),
+				this.removeUserIconMarkup,
+			],
 			userId
 		);
 		searchContainer.updateDataStore([userId]);
