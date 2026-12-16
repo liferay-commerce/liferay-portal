@@ -54,11 +54,12 @@ public class CommerceWishListLocalServiceUtil {
 	}
 
 	public static CommerceWishList addCommerceWishList(
-			long userId, long groupId, String name, boolean defaultWishList)
+			String externalReferenceCode, long userId, long groupId,
+			String name, boolean defaultWishList)
 		throws PortalException {
 
 		return getService().addCommerceWishList(
-			userId, groupId, name, defaultWishList);
+			externalReferenceCode, userId, groupId, name, defaultWishList);
 	}
 
 	/**
@@ -476,4 +477,4 @@ public class CommerceWishListLocalServiceUtil {
 			CommerceWishListLocalService.class);
 
 }
-// LIFERAY-SERVICE-BUILDER-HASH:1516687624
+// LIFERAY-SERVICE-BUILDER-HASH:705697355
