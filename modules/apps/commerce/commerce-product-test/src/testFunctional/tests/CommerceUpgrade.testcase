@@ -97,8 +97,8 @@ definition {
 				portlet = "Shipments");
 
 			Click(
-				key_text = "Processing",
-				locator1 = "Icon#ANY_VERTICAL_ELLIPSIS");
+				key_rowEntry = "Processing",
+				locator1 = "Icon#ROW_VERTICAL_ELLIPSIS");
 
 			MenuItem.clickNoError(menuItem = "Edit");
 
