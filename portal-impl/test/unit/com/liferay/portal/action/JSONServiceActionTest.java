@@ -8,6 +8,7 @@ package com.liferay.portal.action;
 import com.liferay.portal.kernel.service.GroupServiceUtil;
 import com.liferay.portal.kernel.service.ListTypeServiceUtil;
 import com.liferay.portal.kernel.service.RoleServiceUtil;
+import com.liferay.portal.kernel.service.UserServiceUtil;
 import com.liferay.portal.test.rule.LiferayUnitTestRule;
 
 import java.lang.reflect.Method;
@@ -132,6 +133,27 @@ public class JSONServiceActionTest {
 			jsonServiceAction.getMethodAndParameterTypes(
 				ListTypeServiceUtil.class, "toString", new String[0],
 				new String[0]));
+	}
+
+	@Test
+	public void testIsValidRequest() {
+		JSONServiceAction jsonServiceAction = new JSONServiceAction();
+
+		MockHttpServletRequest mockHttpServletRequest =
+			new MockHttpServletRequest();
+
+		mockHttpServletRequest.setParameter(
+			"serviceClassName", UserServiceUtil.class.getName());
+		mockHttpServletRequest.setParameter("serviceMethodName", "getUserById");
+
+		Assert.assertTrue(
+			jsonServiceAction.isValidRequest(mockHttpServletRequest));
+
+		mockHttpServletRequest.setParameter(
+			"serviceMethodName", "updatePassword");
+
+		Assert.assertFalse(
+			jsonServiceAction.isValidRequest(mockHttpServletRequest));
 	}
 
 }
