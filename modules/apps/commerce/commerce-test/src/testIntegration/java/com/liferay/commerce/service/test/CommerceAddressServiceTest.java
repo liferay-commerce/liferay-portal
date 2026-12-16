@@ -121,7 +121,7 @@ public class CommerceAddressServiceTest {
 			Assert.fail();
 		}
 		catch (PrincipalException.MustHavePermission principalException) {
-			_assertAccountEntryPermission(principalException);
+			_assertAccountEntryPermission(_accountEntry, principalException);
 		}
 
 		try (ContextUserReplace contextUserReplace = new ContextUserReplace(
@@ -135,6 +135,22 @@ public class CommerceAddressServiceTest {
 
 		try (ContextUserReplace contextUserReplace = new ContextUserReplace(
 				UserTestUtil.addUser(TestPropsValues.getCompanyId()))) {
+
+			_addCommerceAddress(
+				accountEntry.getAccountEntryId(), _country.getCountryId());
+
+			Assert.fail();
+		}
+		catch (PrincipalException.MustHavePermission principalException) {
+			_assertAccountEntryPermission(accountEntry, principalException);
+		}
+
+		User user = UserTestUtil.addUser(TestPropsValues.getCompanyId());
+
+		_addGuestCommerceOrder(accountEntry, user);
+
+		try (ContextUserReplace contextUserReplace = new ContextUserReplace(
+				user)) {
 
 			_addCommerceAddress(
 				accountEntry.getAccountEntryId(), _country.getCountryId());
@@ -152,7 +168,7 @@ public class CommerceAddressServiceTest {
 			Assert.fail();
 		}
 		catch (PrincipalException.MustHavePermission principalException) {
-			_assertAccountEntryPermission(principalException);
+			_assertAccountEntryPermission(_accountEntry, principalException);
 		}
 
 		try (ContextUserReplace contextUserReplace = new ContextUserReplace(
@@ -244,7 +260,7 @@ public class CommerceAddressServiceTest {
 			Assert.fail();
 		}
 		catch (PrincipalException.MustHavePermission principalException) {
-			_assertAccountEntryPermission(principalException);
+			_assertAccountEntryPermission(_accountEntry, principalException);
 		}
 
 		try (ContextUserReplace contextUserReplace = new ContextUserReplace(
@@ -264,6 +280,11 @@ public class CommerceAddressServiceTest {
 
 			_commerceAddressService.fetchCommerceAddress(
 				commerceAddress.getCommerceAddressId());
+
+			Assert.fail();
+		}
+		catch (PrincipalException.MustHavePermission principalException) {
+			_assertAccountEntryPermission(accountEntry, principalException);
 		}
 	}
 
@@ -281,7 +302,7 @@ public class CommerceAddressServiceTest {
 			Assert.fail();
 		}
 		catch (PrincipalException.MustHavePermission principalException) {
-			_assertAccountEntryPermission(principalException);
+			_assertAccountEntryPermission(_accountEntry, principalException);
 		}
 
 		try (ContextUserReplace contextUserReplace = new ContextUserReplace(
@@ -303,6 +324,11 @@ public class CommerceAddressServiceTest {
 			_commerceAddressService.fetchCommerceAddressByExternalReferenceCode(
 				commerceAddress.getExternalReferenceCode(),
 				commerceAddress.getCompanyId());
+
+			Assert.fail();
+		}
+		catch (PrincipalException.MustHavePermission principalException) {
+			_assertAccountEntryPermission(accountEntry, principalException);
 		}
 	}
 
@@ -395,7 +421,7 @@ public class CommerceAddressServiceTest {
 			Assert.fail();
 		}
 		catch (PrincipalException.MustHavePermission principalException) {
-			_assertAccountEntryPermission(principalException);
+			_assertAccountEntryPermission(_accountEntry, principalException);
 		}
 
 		try (ContextUserReplace contextUserReplace = new ContextUserReplace(
@@ -436,6 +462,41 @@ public class CommerceAddressServiceTest {
 
 			_commerceAddressService.getCommerceAddress(
 				guestCommerceAddress.getCommerceAddressId());
+
+			Assert.fail();
+		}
+		catch (PrincipalException.MustHavePermission principalException) {
+			_assertAccountEntryPermission(
+				guestAccountEntry, principalException);
+		}
+
+		User guestOrderUser = UserTestUtil.addUser(
+			TestPropsValues.getCompanyId());
+
+		_addGuestCommerceOrder(guestAccountEntry, guestOrderUser);
+
+		try (ContextUserReplace contextUserReplace = new ContextUserReplace(
+				guestOrderUser)) {
+
+			_commerceAddressService.getCommerceAddress(
+				guestCommerceAddress.getCommerceAddressId());
+		}
+
+		commerceAddress = _addCommerceAddress(
+			AccountConstants.ACCOUNT_ENTRY_ID_GUEST, _country.getCountryId());
+
+		try (ContextUserReplace contextUserReplace = new ContextUserReplace(
+				guestOrderUser)) {
+
+			_commerceAddressService.getCommerceAddress(
+				commerceAddress.getCommerceAddressId());
+
+			Assert.fail();
+		}
+		catch (PrincipalException.MustHavePermission principalException) {
+			Assert.assertEquals(
+				AccountConstants.ACCOUNT_ENTRY_ID_GUEST,
+				principalException.resourceId);
 		}
 
 		User ownerUser = UserTestUtil.addUser(TestPropsValues.getCompanyId());
@@ -536,7 +597,7 @@ public class CommerceAddressServiceTest {
 			Assert.fail();
 		}
 		catch (PrincipalException.MustHavePermission principalException) {
-			_assertAccountEntryPermission(principalException);
+			_assertAccountEntryPermission(_accountEntry, principalException);
 		}
 
 		Assert.assertNull(
@@ -647,7 +708,7 @@ public class CommerceAddressServiceTest {
 			Assert.fail();
 		}
 		catch (PrincipalException.MustHavePermission principalException) {
-			_assertAccountEntryPermission(principalException);
+			_assertAccountEntryPermission(_accountEntry, principalException);
 		}
 
 		try (ContextUserReplace contextUserReplace = new ContextUserReplace(
@@ -667,6 +728,11 @@ public class CommerceAddressServiceTest {
 
 			_updateCommerceAddress(
 				RandomTestUtil.randomString(), commerceAddress);
+
+			Assert.fail();
+		}
+		catch (PrincipalException.MustHavePermission principalException) {
+			_assertAccountEntryPermission(accountEntry, principalException);
 		}
 
 		User ownerUser = UserTestUtil.addUser(TestPropsValues.getCompanyId());
@@ -800,11 +866,24 @@ public class CommerceAddressServiceTest {
 				TestPropsValues.getGroupId()));
 	}
 
+	private CommerceOrder _addGuestCommerceOrder(
+			AccountEntry accountEntry, User user)
+		throws Exception {
+
+		CommerceChannel commerceChannel = _addCommerceChannel();
+
+		return _commerceOrderLocalService.addCommerceOrder(
+			user.getUserId(), commerceChannel.getGroupId(),
+			accountEntry.getAccountEntryId(),
+			commerceChannel.getCommerceCurrencyCode(), 0);
+	}
+
 	private void _assertAccountEntryPermission(
+		AccountEntry accountEntry,
 		PrincipalException.MustHavePermission principalException) {
 
 		Assert.assertEquals(
-			_accountEntry.getAccountEntryId(), principalException.resourceId);
+			accountEntry.getAccountEntryId(), principalException.resourceId);
 		Assert.assertEquals(
 			AccountEntry.class.getName(), principalException.resourceName);
 	}
