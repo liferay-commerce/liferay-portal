@@ -11,11 +11,14 @@ import com.liferay.account.model.AccountRole;
 import com.liferay.account.service.AccountEntryUserRelLocalService;
 import com.liferay.account.service.AccountEntryUserRelService;
 import com.liferay.account.service.AccountRoleLocalService;
+import com.liferay.account.service.test.util.AccountEntryArgs;
 import com.liferay.account.service.test.util.AccountEntryTestUtil;
+import com.liferay.account.service.test.util.UserRoleTestUtil;
 import com.liferay.arquillian.extension.junit.bridge.junit.Arquillian;
 import com.liferay.portal.kernel.model.ResourceConstants;
 import com.liferay.portal.kernel.model.User;
 import com.liferay.portal.kernel.security.auth.PrincipalException;
+import com.liferay.portal.kernel.security.permission.ActionKeys;
 import com.liferay.portal.kernel.service.ResourcePermissionLocalService;
 import com.liferay.portal.kernel.service.ServiceContext;
 import com.liferay.portal.kernel.test.rule.AggregateTestRule;
@@ -119,6 +122,43 @@ public class AccountEntryUserRelServiceTest {
 	}
 
 	@Test
+	public void testAddAccountEntryUserRels() throws Exception {
+		UserRoleTestUtil.addResourcePermission(
+			AccountActionKeys.ASSIGN_USERS, AccountEntry.class.getName(),
+			_user.getUserId());
+
+		AccountEntry accountEntry = AccountEntryTestUtil.addAccountEntry();
+		User user = UserTestUtil.addUser();
+
+		try {
+			_accountEntryUserRelService.addAccountEntryUserRels(
+				accountEntry.getAccountEntryId(),
+				new long[] {user.getUserId()});
+
+			Assert.fail();
+		}
+		catch (PrincipalException principalException) {
+			Assert.assertNotNull(principalException);
+		}
+
+		Assert.assertFalse(
+			_accountEntryUserRelLocalService.hasAccountEntryUserRel(
+				accountEntry.getAccountEntryId(), user.getUserId()));
+
+		_accountEntryUserRelLocalService.addAccountEntryUserRel(
+			_accountEntry.getAccountEntryId(), user.getUserId());
+
+		_addResourcePermission(AccountActionKeys.VIEW_USERS);
+
+		_accountEntryUserRelService.addAccountEntryUserRels(
+			accountEntry.getAccountEntryId(), new long[] {user.getUserId()});
+
+		Assert.assertTrue(
+			_accountEntryUserRelLocalService.hasAccountEntryUserRel(
+				accountEntry.getAccountEntryId(), user.getUserId()));
+	}
+
+	@Test
 	public void testAddUserInvitationTicket() throws Exception {
 		try {
 			_accountEntryUserRelService.addUserInvitationTicket(
@@ -163,6 +203,47 @@ public class AccountEntryUserRelServiceTest {
 	}
 
 	@Test
+	public void testSetPersonTypeAccountEntryUser() throws Exception {
+		UserRoleTestUtil.addResourcePermission(
+			AccountActionKeys.ASSIGN_USERS, AccountEntry.class.getName(),
+			_user.getUserId());
+		UserRoleTestUtil.addResourcePermission(
+			AccountActionKeys.UNASSIGN_USERS, AccountEntry.class.getName(),
+			_user.getUserId());
+
+		AccountEntry accountEntry = AccountEntryTestUtil.addAccountEntry(
+			AccountEntryArgs.TYPE_PERSON);
+		User user = UserTestUtil.addUser();
+
+		try {
+			_accountEntryUserRelService.setPersonTypeAccountEntryUser(
+				accountEntry.getAccountEntryId(), user.getUserId());
+
+			Assert.fail();
+		}
+		catch (PrincipalException principalException) {
+			Assert.assertNotNull(principalException);
+		}
+
+		Assert.assertFalse(
+			_accountEntryUserRelLocalService.hasAccountEntryUserRel(
+				accountEntry.getAccountEntryId(), user.getUserId()));
+
+		_accountEntryUserRelService.setPersonTypeAccountEntryUser(
+			accountEntry.getAccountEntryId(), 0);
+
+		UserRoleTestUtil.addResourcePermission(
+			ActionKeys.VIEW, User.class.getName(), _user.getUserId());
+
+		_accountEntryUserRelService.setPersonTypeAccountEntryUser(
+			accountEntry.getAccountEntryId(), user.getUserId());
+
+		Assert.assertTrue(
+			_accountEntryUserRelLocalService.hasAccountEntryUserRel(
+				accountEntry.getAccountEntryId(), user.getUserId()));
+	}
+
+	@Test
 	public void testUpdateAccountEntryUserRels() throws Exception {
 		long accountEntryId = _accountEntry.getAccountEntryId();
 		User user = UserTestUtil.addUser();
@@ -182,6 +263,23 @@ public class AccountEntryUserRelServiceTest {
 				accountEntryId, user.getUserId()));
 
 		_addResourcePermission(AccountActionKeys.ASSIGN_USERS);
+
+		try {
+			_accountEntryUserRelService.updateAccountEntryUserRels(
+				new long[] {accountEntryId}, new long[0], user.getUserId());
+
+			Assert.fail();
+		}
+		catch (PrincipalException principalException) {
+			Assert.assertNotNull(principalException);
+		}
+
+		Assert.assertFalse(
+			_accountEntryUserRelLocalService.hasAccountEntryUserRel(
+				accountEntryId, user.getUserId()));
+
+		UserRoleTestUtil.addResourcePermission(
+			ActionKeys.VIEW, User.class.getName(), _user.getUserId());
 
 		_accountEntryUserRelService.updateAccountEntryUserRels(
 			new long[] {accountEntryId}, new long[0], user.getUserId());
