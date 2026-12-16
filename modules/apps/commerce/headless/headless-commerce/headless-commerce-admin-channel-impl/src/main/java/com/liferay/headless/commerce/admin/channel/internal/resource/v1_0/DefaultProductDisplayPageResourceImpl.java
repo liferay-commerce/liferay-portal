@@ -9,12 +9,15 @@ import com.liferay.commerce.product.constants.CPConstants;
 import com.liferay.commerce.product.exception.NoSuchCPDisplayLayoutException;
 import com.liferay.commerce.product.model.CommerceChannel;
 import com.liferay.commerce.product.service.CommerceChannelLocalService;
+import com.liferay.commerce.product.service.CommerceChannelService;
 import com.liferay.headless.commerce.admin.channel.dto.v1_0.DefaultProductDisplayPage;
 import com.liferay.headless.commerce.admin.channel.resource.v1_0.DefaultProductDisplayPageResource;
 import com.liferay.petra.string.StringPool;
 import com.liferay.portal.kernel.exception.NoSuchLayoutException;
 import com.liferay.portal.kernel.model.Layout;
 import com.liferay.portal.kernel.security.permission.ActionKeys;
+import com.liferay.portal.kernel.security.permission.PermissionThreadLocal;
+import com.liferay.portal.kernel.security.permission.resource.ModelResourcePermission;
 import com.liferay.portal.kernel.service.LayoutLocalService;
 import com.liferay.portal.kernel.settings.FallbackKeysSettingsUtil;
 import com.liferay.portal.kernel.settings.GroupServiceSettingsLocator;
@@ -62,7 +65,11 @@ public class DefaultProductDisplayPageResourceImpl
 		throws Exception {
 
 		CommerceChannel commerceChannel =
-			_commerceChannelLocalService.getCommerceChannel(id);
+			_commerceChannelService.getCommerceChannel(id);
+
+		_commerceChannelModelResourcePermission.check(
+			PermissionThreadLocal.getPermissionChecker(), commerceChannel,
+			ActionKeys.UPDATE);
 
 		Settings settings = FallbackKeysSettingsUtil.getSettings(
 			new GroupServiceSettingsLocator(
@@ -98,7 +105,7 @@ public class DefaultProductDisplayPageResourceImpl
 		throws Exception {
 
 		CommerceChannel commerceChannel =
-			_commerceChannelLocalService.getCommerceChannel(id);
+			_commerceChannelService.getCommerceChannel(id);
 
 		Settings settings = FallbackKeysSettingsUtil.getSettings(
 			new GroupServiceSettingsLocator(
@@ -140,7 +147,11 @@ public class DefaultProductDisplayPageResourceImpl
 		throws Exception {
 
 		CommerceChannel commerceChannel =
-			_commerceChannelLocalService.getCommerceChannel(id);
+			_commerceChannelService.getCommerceChannel(id);
+
+		_commerceChannelModelResourcePermission.check(
+			PermissionThreadLocal.getPermissionChecker(), commerceChannel,
+			ActionKeys.UPDATE);
 
 		_validateLayoutUuid(
 			commerceChannel.getSiteGroupId(),
@@ -170,22 +181,19 @@ public class DefaultProductDisplayPageResourceImpl
 			addAction(
 				ActionKeys.UPDATE, commerceChannel.getCommerceChannelId(),
 				"deleteChannelIdDefaultProductDisplayPage",
-				contextUser.getUserId(), CommerceChannel.class.getName(),
-				commerceChannel.getGroupId())
+				_commerceChannelModelResourcePermission)
 		).put(
 			"get",
 			addAction(
 				ActionKeys.VIEW, commerceChannel.getCommerceChannelId(),
 				"getChannelIdDefaultProductDisplayPage",
-				contextUser.getUserId(), CommerceChannel.class.getName(),
-				commerceChannel.getGroupId())
+				_commerceChannelModelResourcePermission)
 		).put(
 			"post",
 			addAction(
 				ActionKeys.UPDATE, commerceChannel.getCommerceChannelId(),
 				"postChannelIdDefaultProductDisplayPage",
-				contextUser.getUserId(), CommerceChannel.class.getName(),
-				commerceChannel.getGroupId())
+				_commerceChannelModelResourcePermission)
 		).build();
 	}
 
@@ -220,6 +228,15 @@ public class DefaultProductDisplayPageResourceImpl
 
 	@Reference
 	private CommerceChannelLocalService _commerceChannelLocalService;
+
+	@Reference(
+		target = "(model.class.name=com.liferay.commerce.product.model.CommerceChannel)"
+	)
+	private ModelResourcePermission<CommerceChannel>
+		_commerceChannelModelResourcePermission;
+
+	@Reference
+	private CommerceChannelService _commerceChannelService;
 
 	@Reference(
 		target = "(component.name=com.liferay.headless.commerce.admin.channel.internal.dto.v1_0.converter.DefaultProductDisplayPageDTOConverter)"
