@@ -14,10 +14,13 @@ import com.liferay.portal.kernel.exception.PortalException;
 import com.liferay.portal.kernel.model.Ticket;
 import com.liferay.portal.kernel.model.User;
 import com.liferay.portal.kernel.security.auth.PrincipalException;
+import com.liferay.portal.kernel.security.permission.ActionKeys;
 import com.liferay.portal.kernel.security.permission.PermissionChecker;
 import com.liferay.portal.kernel.security.permission.resource.ModelResourcePermission;
 import com.liferay.portal.kernel.service.ServiceContext;
 import com.liferay.portal.kernel.service.UserLocalService;
+import com.liferay.portal.kernel.service.permission.UserPermissionUtil;
+import com.liferay.portal.kernel.util.ArrayUtil;
 import com.liferay.portal.kernel.util.Validator;
 
 import java.util.List;
@@ -113,6 +116,10 @@ public class AccountEntryUserRelServiceImpl
 		_modelResourcePermission.check(
 			getPermissionChecker(), accountEntryId,
 			AccountActionKeys.ASSIGN_USERS);
+
+		for (long accountUserId : accountUserIds) {
+			_validateAccountUserId(accountUserId);
+		}
 
 		accountEntryUserRelLocalService.addAccountEntryUserRels(
 			accountEntryId, accountUserIds);
@@ -318,6 +325,10 @@ public class AccountEntryUserRelServiceImpl
 				AccountActionKeys.UNASSIGN_USERS);
 		}
 
+		if (userId > 0) {
+			_validateAccountUserId(userId);
+		}
+
 		accountEntryUserRelLocalService.setPersonTypeAccountEntryUser(
 			accountEntryId, userId);
 	}
@@ -342,8 +353,40 @@ public class AccountEntryUserRelServiceImpl
 				AccountActionKeys.UNASSIGN_USERS);
 		}
 
+		if (ArrayUtil.isNotEmpty(addAccountEntryIds)) {
+			_validateAccountUserId(accountUserId);
+		}
+
 		accountEntryUserRelLocalService.updateAccountEntryUserRels(
 			addAccountEntryIds, deleteAccountEntryIds, accountUserId);
+	}
+
+	private void _validateAccountUserId(long accountUserId)
+		throws PortalException {
+
+		PermissionChecker permissionChecker = getPermissionChecker();
+
+		if (UserPermissionUtil.contains(
+				permissionChecker, accountUserId, ActionKeys.VIEW)) {
+
+			return;
+		}
+
+		for (AccountEntryUserRel accountEntryUserRel :
+				accountEntryUserRelPersistence.findByAccountUserId(
+					accountUserId)) {
+
+			if (_modelResourcePermission.contains(
+					permissionChecker, accountEntryUserRel.getAccountEntryId(),
+					AccountActionKeys.VIEW_USERS)) {
+
+				return;
+			}
+		}
+
+		throw new PrincipalException.MustHavePermission(
+			permissionChecker, User.class.getName(), accountUserId,
+			ActionKeys.VIEW);
 	}
 
 	@Reference(
