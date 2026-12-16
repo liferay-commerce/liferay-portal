@@ -7,7 +7,9 @@ package com.liferay.commerce.internal.helper.test;
 
 import com.liferay.account.constants.AccountRoleConstants;
 import com.liferay.arquillian.extension.junit.bridge.junit.Arquillian;
+import com.liferay.commerce.currency.constants.CommerceCurrencyActionKeys;
 import com.liferay.commerce.helper.CommerceRoleHelper;
+import com.liferay.commerce.product.model.CommerceChannel;
 import com.liferay.list.type.model.ListTypeDefinition;
 import com.liferay.list.type.service.ListTypeDefinitionLocalService;
 import com.liferay.object.model.ObjectDefinition;
@@ -24,6 +26,7 @@ import com.liferay.portal.kernel.service.ResourceActionLocalService;
 import com.liferay.portal.kernel.service.ResourcePermissionLocalService;
 import com.liferay.portal.kernel.service.RoleLocalService;
 import com.liferay.portal.kernel.service.ServiceContext;
+import com.liferay.portal.kernel.test.TestInfo;
 import com.liferay.portal.kernel.test.rule.AggregateTestRule;
 import com.liferay.portal.kernel.test.rule.DataGuard;
 import com.liferay.portal.kernel.test.util.RandomTestUtil;
@@ -142,6 +145,7 @@ public class CommerceRoleHelperTest {
 	}
 
 	@Test
+	@TestInfo("LPD-121041")
 	public void testCheckCommerceReturnsRoles() throws Exception {
 		ServiceContext serviceContext =
 			ServiceContextTestUtil.getServiceContext(
@@ -158,6 +162,21 @@ public class CommerceRoleHelperTest {
 			AccountRoleConstants.ROLE_NAME_RETURNS_MANAGER);
 
 		_resourcePermissionLocalService.removeResourcePermission(
+			TestPropsValues.getCompanyId(), "com.liferay.commerce.currency",
+			ResourceConstants.SCOPE_COMPANY,
+			String.valueOf(TestPropsValues.getCompanyId()), role.getRoleId(),
+			CommerceCurrencyActionKeys.MANAGE_COMMERCE_CURRENCIES);
+		_resourcePermissionLocalService.removeResourcePermission(
+			TestPropsValues.getCompanyId(), CommerceChannel.class.getName(),
+			ResourceConstants.SCOPE_COMPANY,
+			String.valueOf(TestPropsValues.getCompanyId()), role.getRoleId(),
+			ActionKeys.UPDATE);
+		_resourcePermissionLocalService.removeResourcePermission(
+			TestPropsValues.getCompanyId(), CommerceChannel.class.getName(),
+			ResourceConstants.SCOPE_COMPANY,
+			String.valueOf(TestPropsValues.getCompanyId()), role.getRoleId(),
+			ActionKeys.VIEW);
+		_resourcePermissionLocalService.removeResourcePermission(
 			TestPropsValues.getCompanyId(), objectDefinition.getClassName(),
 			ResourceConstants.SCOPE_COMPANY,
 			String.valueOf(TestPropsValues.getCompanyId()), role.getRoleId(),
@@ -172,6 +191,25 @@ public class CommerceRoleHelperTest {
 
 		_commerceRoleHelper.checkCommerceReturnsRoles(serviceContext);
 
+		Assert.assertFalse(
+			_resourcePermissionLocalService.hasResourcePermission(
+				TestPropsValues.getCompanyId(), "com.liferay.commerce.currency",
+				ResourceConstants.SCOPE_COMPANY,
+				String.valueOf(TestPropsValues.getCompanyId()),
+				role.getRoleId(),
+				CommerceCurrencyActionKeys.MANAGE_COMMERCE_CURRENCIES));
+		Assert.assertFalse(
+			_resourcePermissionLocalService.hasResourcePermission(
+				TestPropsValues.getCompanyId(), CommerceChannel.class.getName(),
+				ResourceConstants.SCOPE_COMPANY,
+				String.valueOf(TestPropsValues.getCompanyId()),
+				role.getRoleId(), ActionKeys.UPDATE));
+		Assert.assertTrue(
+			_resourcePermissionLocalService.hasResourcePermission(
+				TestPropsValues.getCompanyId(), CommerceChannel.class.getName(),
+				ResourceConstants.SCOPE_COMPANY,
+				String.valueOf(TestPropsValues.getCompanyId()),
+				role.getRoleId(), ActionKeys.VIEW));
 		Assert.assertTrue(
 			_resourcePermissionLocalService.hasResourcePermission(
 				TestPropsValues.getCompanyId(), objectDefinition.getClassName(),
