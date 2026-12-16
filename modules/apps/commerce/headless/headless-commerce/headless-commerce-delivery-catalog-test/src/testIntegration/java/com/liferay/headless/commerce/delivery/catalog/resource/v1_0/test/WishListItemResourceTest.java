@@ -56,7 +56,7 @@ public class WishListItemResourceTest extends BaseWishListItemResourceTestCase {
 		_commerceChannel = CommerceTestUtil.addCommerceChannel(
 			testGroup.getGroupId(), RandomTestUtil.randomString());
 		_commerceWishList = _commerceWishListLocalService.addCommerceWishList(
-			_user.getUserId(), testGroup.getGroupId(),
+			null, _user.getUserId(), testGroup.getGroupId(),
 			RandomTestUtil.randomString(), false);
 	}
 

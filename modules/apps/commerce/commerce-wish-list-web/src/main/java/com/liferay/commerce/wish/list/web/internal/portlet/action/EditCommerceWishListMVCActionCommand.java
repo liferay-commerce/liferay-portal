@@ -117,7 +117,7 @@ public class EditCommerceWishListMVCActionCommand extends BaseMVCActionCommand {
 
 		CommerceWishList commerceWishList =
 			_commerceWishListService.addCommerceWishList(
-				themeDisplay.getScopeGroupId(), name, false);
+				null, themeDisplay.getScopeGroupId(), name, false);
 
 		actionResponse.setRenderParameter(
 			"commerceWishListId",
@@ -143,7 +143,7 @@ public class EditCommerceWishListMVCActionCommand extends BaseMVCActionCommand {
 				(ThemeDisplay)actionRequest.getAttribute(WebKeys.THEME_DISPLAY);
 
 			_commerceWishListService.addCommerceWishList(
-				themeDisplay.getScopeGroupId(), name, defaultWishList);
+				null, themeDisplay.getScopeGroupId(), name, defaultWishList);
 		}
 	}
 
