@@ -20,12 +20,15 @@ import com.liferay.portal.kernel.security.access.control.AccessControlThreadLoca
 import com.liferay.portal.kernel.service.ServiceContext;
 import com.liferay.portal.kernel.service.ServiceContextUtil;
 import com.liferay.portal.kernel.util.ArrayUtil;
+import com.liferay.portal.kernel.util.CamelCaseUtil;
 import com.liferay.portal.kernel.util.ClassUtil;
 import com.liferay.portal.kernel.util.GetterUtil;
 import com.liferay.portal.kernel.util.LocaleUtil;
 import com.liferay.portal.kernel.util.LocalizationUtil;
 import com.liferay.portal.kernel.util.ParamUtil;
 import com.liferay.portal.kernel.util.PortalUtil;
+import com.liferay.portal.kernel.util.PropsKeys;
+import com.liferay.portal.kernel.util.PropsUtil;
 import com.liferay.portal.kernel.util.PropsValues;
 import com.liferay.portal.kernel.util.SetUtil;
 import com.liferay.portal.kernel.util.StringUtil;
@@ -56,6 +59,9 @@ import java.util.regex.Pattern;
 public class JSONServiceAction extends JSONAction {
 
 	public JSONServiceAction() {
+		_excludedPaths = PropsUtil.getArray(
+			PropsKeys.JSONWS_WEB_SERVICE_PATHS_EXCLUDES);
+
 		_invalidClassNames = SetUtil.fromArray(
 			PropsValues.JSON_SERVICE_INVALID_CLASS_NAMES);
 
@@ -63,6 +69,10 @@ public class JSONServiceAction extends JSONAction {
 			PropsValues.JSON_SERVICE_INVALID_METHOD_NAMES);
 
 		if (_log.isDebugEnabled()) {
+			for (String excludedPath : _excludedPaths) {
+				_log.debug("Excluded path " + excludedPath);
+			}
+
 			for (String invalidClassName : _invalidClassNames) {
 				_log.debug("Invalid class name " + invalidClassName);
 			}
@@ -655,9 +665,32 @@ public class JSONServiceAction extends JSONAction {
 			className.endsWith("ServiceUtil") &&
 			!className.endsWith("LocalServiceUtil") &&
 			!_invalidClassNames.contains(className) &&
-			!_invalidMethodNames.contains(methodName)) {
+			!_invalidMethodNames.contains(methodName) &&
+			!_isExcludedPath(className, methodName)) {
 
 			return true;
+		}
+
+		return false;
+	}
+
+	private boolean _isExcludedPath(String className, String methodName) {
+		String path = StringBundler.concat(
+			StringPool.SLASH,
+			StringUtil.toLowerCase(
+				StringUtil.removeLast(
+					className.substring(
+						className.lastIndexOf(CharPool.PERIOD) + 1),
+					"ServiceUtil")),
+			StringPool.SLASH, CamelCaseUtil.fromCamelCase(methodName));
+
+		for (String excludedPath : _excludedPaths) {
+			if (StringUtil.wildcardMatches(
+					path, excludedPath, CharPool.QUESTION, CharPool.STAR,
+					CharPool.BACK_SLASH, false)) {
+
+				return true;
+			}
 		}
 
 		return false;
@@ -697,6 +730,7 @@ public class JSONServiceAction extends JSONAction {
 	private static final Pattern _fieldDescriptorPattern = Pattern.compile(
 		"^(.*?)((\\[\\])*)$", Pattern.DOTALL);
 
+	private final String[] _excludedPaths;
 	private final Set<String> _invalidClassNames;
 	private final Set<String> _invalidMethodNames;
 	private final Map<String, Object[]> _methodCache =
