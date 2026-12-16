@@ -217,4 +217,4 @@ public interface CommerceAddressService extends BaseService {
 		throws PortalException;
 
 }
-// LIFERAY-SERVICE-BUILDER-HASH:-205918481
+// LIFERAY-SERVICE-BUILDER-HASH:-637981995
