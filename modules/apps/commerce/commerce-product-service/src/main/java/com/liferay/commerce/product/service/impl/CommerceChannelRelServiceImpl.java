@@ -5,6 +5,8 @@
 
 package com.liferay.commerce.product.service.impl;
 
+import com.liferay.account.constants.AccountActionKeys;
+import com.liferay.account.model.AccountEntry;
 import com.liferay.commerce.product.model.CPConfigurationList;
 import com.liferay.commerce.product.model.CPDefinition;
 import com.liferay.commerce.product.model.CommerceChannel;
@@ -14,14 +16,18 @@ import com.liferay.petra.string.StringPool;
 import com.liferay.portal.aop.AopService;
 import com.liferay.portal.kernel.dao.orm.QueryUtil;
 import com.liferay.portal.kernel.exception.PortalException;
+import com.liferay.portal.kernel.model.Address;
 import com.liferay.portal.kernel.security.permission.ActionKeys;
 import com.liferay.portal.kernel.security.permission.PermissionChecker;
 import com.liferay.portal.kernel.security.permission.resource.ModelResourcePermission;
+import com.liferay.portal.kernel.service.AddressLocalService;
 import com.liferay.portal.kernel.service.ClassNameLocalService;
 import com.liferay.portal.kernel.service.ServiceContext;
 import com.liferay.portal.kernel.util.OrderByComparator;
+import com.liferay.portal.service.permission.CommonPermissionUtil;
 
 import java.util.List;
+import java.util.Objects;
 
 import org.osgi.service.component.annotations.Component;
 import org.osgi.service.component.annotations.Reference;
@@ -248,7 +254,25 @@ public class CommerceChannelRelServiceImpl
 			PermissionChecker permissionChecker, String className, long classPK)
 		throws PortalException {
 
-		if (className.equals(CPConfigurationList.class.getName())) {
+		if (_classNameLocalService.getClassNameId(className) ==
+				_classNameLocalService.getClassNameId(
+					Address.class.getName())) {
+
+			Address address = _addressLocalService.getAddress(classPK);
+
+			String actionId = ActionKeys.UPDATE;
+
+			if (Objects.equals(
+					address.getClassName(), AccountEntry.class.getName())) {
+
+				actionId = AccountActionKeys.MANAGE_ADDRESSES;
+			}
+
+			CommonPermissionUtil.check(
+				permissionChecker, address.getClassName(), address.getClassPK(),
+				actionId);
+		}
+		else if (className.equals(CPConfigurationList.class.getName())) {
 			_cpConfigurationListModelResourcePermission.check(
 				permissionChecker, classPK, ActionKeys.UPDATE);
 		}
@@ -257,6 +281,9 @@ public class CommerceChannelRelServiceImpl
 				permissionChecker, classPK, ActionKeys.UPDATE);
 		}
 	}
+
+	@Reference
+	private AddressLocalService _addressLocalService;
 
 	@Reference
 	private ClassNameLocalService _classNameLocalService;

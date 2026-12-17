@@ -665,11 +665,18 @@ public class CommerceAddressLocalServiceImpl
 			AddressTable.INSTANCE.countryId.eq(CountryTable.INSTANCE.countryId)
 		).leftJoinOn(
 			CommerceChannelRelTable.INSTANCE,
-			CommerceChannelRelTable.INSTANCE.classPK.eq(
-				AddressTable.INSTANCE.addressId
+			CommerceChannelRelTable.INSTANCE.classNameId.eq(
+				_classNameLocalService.getClassNameId(Address.class)
+			).and(
+				CommerceChannelRelTable.INSTANCE.classPK.eq(
+					AddressTable.INSTANCE.addressId)
+			).withParentheses(
 			).or(
 				CommerceChannelRelTable.INSTANCE.classPK.eq(
-					CountryTable.INSTANCE.countryId)
+					CountryTable.INSTANCE.countryId
+				).and(
+					CountryTable.INSTANCE.groupFilterEnabled.eq(true)
+				).withParentheses()
 			)
 		);
 
