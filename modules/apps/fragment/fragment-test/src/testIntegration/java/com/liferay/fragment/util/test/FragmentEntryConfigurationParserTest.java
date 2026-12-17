@@ -226,6 +226,11 @@ public class FragmentEntryConfigurationParserTest {
 			"md", RandomTestUtil.randomString());
 		_testGetFieldValueSelectConfiguration("md", StringPool.BLANK);
 		_testGetFieldValueSelectConfiguration("xl", "xl");
+		_testGetFieldValueSelectConfigurationWithTypeOptions(
+			"sm\" onclick=\"x", null);
+		_testGetFieldValueSelectConfigurationWithTypeOptions(
+			"sm\" onclick=\"x",
+			JSONUtil.put("validValues", JSONFactoryUtil.createJSONArray()));
 	}
 
 	@Test
@@ -353,6 +358,39 @@ public class FragmentEntryConfigurationParserTest {
 											JSONUtil.put("value", "lg"),
 											JSONUtil.put("value", "xl")))
 								))))),
+				JSONUtil.put(
+					FragmentEntryProcessorConstants.
+						KEY_FREEMARKER_FRAGMENT_ENTRY_PROCESSOR,
+					JSONUtil.put(name, value)),
+				name));
+	}
+
+	private void _testGetFieldValueSelectConfigurationWithTypeOptions(
+		String value, JSONObject typeOptionsJSONObject) {
+
+		String name = RandomTestUtil.randomString();
+
+		JSONObject fieldJSONObject = JSONUtil.put(
+			"defaultValue", "md"
+		).put(
+			"label", RandomTestUtil.randomString()
+		).put(
+			"name", name
+		).put(
+			"type", "select"
+		);
+
+		if (typeOptionsJSONObject != null) {
+			fieldJSONObject.put("typeOptions", typeOptionsJSONObject);
+		}
+
+		Assert.assertEquals(
+			value,
+			_fragmentEntryConfigurationParser.getFieldValue(
+				JSONUtil.put(
+					"fieldSets",
+					JSONUtil.put(
+						JSONUtil.put("fields", JSONUtil.put(fieldJSONObject)))),
 				JSONUtil.put(
 					FragmentEntryProcessorConstants.
 						KEY_FREEMARKER_FRAGMENT_ENTRY_PROCESSOR,
