@@ -12,6 +12,7 @@ import com.liferay.commerce.term.service.base.CommerceTermEntryServiceBaseImpl;
 import com.liferay.portal.aop.AopService;
 import com.liferay.portal.kernel.exception.PortalException;
 import com.liferay.portal.kernel.security.permission.ActionKeys;
+import com.liferay.portal.kernel.security.permission.PermissionChecker;
 import com.liferay.portal.kernel.security.permission.resource.ModelResourcePermission;
 import com.liferay.portal.kernel.security.permission.resource.PortletResourcePermission;
 import com.liferay.portal.kernel.service.ServiceContext;
@@ -132,6 +133,35 @@ public class CommerceTermEntryServiceImpl
 
 		return commerceTermEntryPersistence.findByPrimaryKey(
 			commerceTermEntryId);
+	}
+
+	@Override
+	public CommerceTermEntry getOrAddEmptyCommerceTermEntry(
+			String externalReferenceCode, String type)
+		throws PortalException {
+
+		PermissionChecker permissionChecker = getPermissionChecker();
+
+		CommerceTermEntry commerceTermEntry =
+			commerceTermEntryService.
+				fetchCommerceTermEntryByExternalReferenceCode(
+					permissionChecker.getCompanyId(), externalReferenceCode);
+
+		if (commerceTermEntry != null) {
+			return commerceTermEntry;
+		}
+
+		PortletResourcePermission portletResourcePermission =
+			_commerceTermEntryModelResourcePermission.
+				getPortletResourcePermission();
+
+		portletResourcePermission.check(
+			permissionChecker, null,
+			CommerceTermEntryActionKeys.ADD_COMMERCE_TERM_ENTRY);
+
+		return commerceTermEntryLocalService.getOrAddEmptyCommerceTermEntry(
+			externalReferenceCode, permissionChecker.getCompanyId(),
+			permissionChecker.getUserId(), type);
 	}
 
 	@Override
