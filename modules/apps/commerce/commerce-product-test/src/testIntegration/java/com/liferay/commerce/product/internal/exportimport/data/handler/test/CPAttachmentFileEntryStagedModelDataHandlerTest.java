@@ -23,7 +23,6 @@ import com.liferay.portal.kernel.model.Group;
 import com.liferay.portal.kernel.model.StagedModel;
 import com.liferay.portal.kernel.model.User;
 import com.liferay.portal.kernel.security.auth.PrincipalException;
-import com.liferay.portal.kernel.security.permission.PermissionChecker;
 import com.liferay.portal.kernel.security.permission.PermissionCheckerFactoryUtil;
 import com.liferay.portal.kernel.security.permission.PermissionThreadLocal;
 import com.liferay.portal.kernel.service.ClassNameLocalService;
@@ -77,9 +76,6 @@ public class CPAttachmentFileEntryStagedModelDataHandlerTest
 		Element cpAttachmentFileEntryElement =
 			portletDataContext.getExportDataElement(cpAttachmentFileEntry);
 
-		cpAttachmentFileEntryElement.addAttribute(
-			"resource-class-name", cpAttachmentFileEntry.getClassName());
-
 		portletDataContext.addClassedModel(
 			cpAttachmentFileEntryElement,
 			ExportImportPathUtil.getModelPath(cpAttachmentFileEntry),
@@ -90,9 +86,6 @@ public class CPAttachmentFileEntryStagedModelDataHandlerTest
 
 		User user = UserTestUtil.addUser(
 			CompanyLocalServiceUtil.getCompanyById(liveGroup.getCompanyId()));
-
-		PermissionChecker originalPermissionChecker =
-			PermissionThreadLocal.getPermissionChecker();
 
 		try (SafeCloseable safeCloseable = initImportWithSafeCloseable()) {
 			StagedModel exportedStagedModel = readExportedStagedModel(
@@ -113,10 +106,6 @@ public class CPAttachmentFileEntryStagedModelDataHandlerTest
 				Assert.assertTrue(
 					portletDataException.getCause() instanceof
 						PrincipalException);
-			}
-			finally {
-				PermissionThreadLocal.setPermissionChecker(
-					originalPermissionChecker);
 			}
 		}
 
