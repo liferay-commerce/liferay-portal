@@ -123,4 +123,4 @@ public interface CommerceChannelRelService extends BaseService {
 	public String getOSGiServiceIdentifier();
 
 }
-// LIFERAY-SERVICE-BUILDER-HASH:1003914633
+// LIFERAY-SERVICE-BUILDER-HASH:1592835824
