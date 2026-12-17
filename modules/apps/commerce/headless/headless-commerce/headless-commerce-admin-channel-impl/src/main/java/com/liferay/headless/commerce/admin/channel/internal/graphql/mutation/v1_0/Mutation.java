@@ -592,7 +592,7 @@ public class Mutation {
 	}
 
 	@GraphQLField(
-		description = "Deletes the channel-level default category display page bound to the parent Channel, addressed by internal ID. Idempotent. A follow-up call on an entity that has already been deleted returns 404. Calls CommerceChannelLocalService.getCommerceChannel. Validation -- NoSuchChannelException -> 404 when channel ID not found. Side effects -- resets the channel group's default category display-page setting. List query support — page and pageSize paginate the related entries."
+		description = "Deletes the channel-level default category display page bound to the parent Channel, addressed by internal ID. Idempotent. A follow-up call on an entity that has already been deleted returns 404. Calls CommerceChannelService.getCommerceChannel. Validation -- NoSuchChannelException -> 404 when channel ID not found. Side effects -- resets the channel group's default category display-page setting. List query support — page and pageSize paginate the related entries."
 	)
 	public boolean deleteChannelIdDefaultCategoryDisplayPage(
 			@GraphQLName("id") Long id)
@@ -629,7 +629,7 @@ public class Mutation {
 	}
 
 	@GraphQLField(
-		description = "Creates a new channel-level default category display page under the parent Channel, addressed by internal ID. Calls CommerceChannelLocalService.getCommerceChannel + LayoutLocalService.fetchLayoutByUuidAndGroupId. Validation -- NoSuchChannelException -> 404 when channel ID not found; NoSuchLayoutException -> 404 when page uuid not found in the channel site group. Side effects -- sets the channel group's default category display-page setting. List query support — page and pageSize paginate the related entries."
+		description = "Creates a new channel-level default category display page under the parent Channel, addressed by internal ID. Calls CommerceChannelService.getCommerceChannel + LayoutLocalService.fetchLayoutByUuidAndGroupId. Validation -- NoSuchChannelException -> 404 when channel ID not found; NoSuchLayoutException -> 404 when page uuid not found in the channel site group. Side effects -- sets the channel group's default category display-page setting. List query support — page and pageSize paginate the related entries."
 	)
 	public DefaultCategoryDisplayPage createChannelIdDefaultCategoryDisplayPage(
 			@GraphQLName("id") Long id,
@@ -667,7 +667,7 @@ public class Mutation {
 	}
 
 	@GraphQLField(
-		description = "Deletes the channel-level default product display page bound to the parent Channel, addressed by internal ID. Idempotent. A follow-up call on an entity that has already been deleted returns 404. Calls CommerceChannelLocalService.getCommerceChannel. Validation -- NoSuchChannelException -> 404 when channel ID not found. Side effects -- resets the channel group's default product display-page setting. List query support — page and pageSize paginate the related entries."
+		description = "Deletes the channel-level default product display page bound to the parent Channel, addressed by internal ID. Idempotent. A follow-up call on an entity that has already been deleted returns 404. Calls CommerceChannelService.getCommerceChannel. Validation -- NoSuchChannelException -> 404 when channel ID not found. Side effects -- resets the channel group's default product display-page setting. List query support — page and pageSize paginate the related entries."
 	)
 	public boolean deleteChannelIdDefaultProductDisplayPage(
 			@GraphQLName("id") Long id)
@@ -704,7 +704,7 @@ public class Mutation {
 	}
 
 	@GraphQLField(
-		description = "Creates a new channel-level default product display page under the parent Channel, addressed by internal ID. Calls CommerceChannelLocalService.getCommerceChannel + LayoutLocalService.fetchLayoutByUuidAndGroupId. Validation -- NoSuchChannelException -> 404 when channel ID not found; NoSuchLayoutException -> 404 when page uuid not found in the channel site group. Side effects -- sets the channel group's default product display-page setting. List query support — page and pageSize paginate the related entries."
+		description = "Creates a new channel-level default product display page under the parent Channel, addressed by internal ID. Calls CommerceChannelService.getCommerceChannel + LayoutLocalService.fetchLayoutByUuidAndGroupId. Validation -- NoSuchChannelException -> 404 when channel ID not found; NoSuchLayoutException -> 404 when page uuid not found in the channel site group. Side effects -- sets the channel group's default product display-page setting. List query support — page and pageSize paginate the related entries."
 	)
 	public DefaultProductDisplayPage createChannelIdDefaultProductDisplayPage(
 			@GraphQLName("id") Long id,
@@ -1578,4 +1578,4 @@ public class Mutation {
 		_vulcanBatchEngineImportTaskResource;
 
 }
-// LIFERAY-REST-BUILDER-HASH:-896408592
+// LIFERAY-REST-BUILDER-HASH:-166670044
