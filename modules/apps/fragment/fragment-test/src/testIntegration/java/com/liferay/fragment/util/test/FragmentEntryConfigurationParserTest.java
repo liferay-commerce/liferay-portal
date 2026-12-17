@@ -218,6 +218,17 @@ public class FragmentEntryConfigurationParserTest {
 	}
 
 	@Test
+	@TestInfo("LPD-119542")
+	public void testGetFieldValueSelectConfiguration() {
+		_testGetFieldValueSelectConfiguration("md", "md");
+		_testGetFieldValueSelectConfiguration("md", "sm\" onclick=\"x");
+		_testGetFieldValueSelectConfiguration(
+			"md", RandomTestUtil.randomString());
+		_testGetFieldValueSelectConfiguration("md", StringPool.BLANK);
+		_testGetFieldValueSelectConfiguration("xl", "xl");
+	}
+
+	@Test
 	@TestInfo("LPD-97996")
 	public void testGetFieldValueURLConfiguration() throws Exception {
 		_testGetFieldValueURLConfiguration(
@@ -308,6 +319,45 @@ public class FragmentEntryConfigurationParserTest {
 		return JSONFactoryUtil.createJSONObject(
 			new String(
 				FileUtil.getBytes(getClass(), "dependencies/" + fileName)));
+	}
+
+	private void _testGetFieldValueSelectConfiguration(
+		String expectedValue, String value) {
+
+		String name = RandomTestUtil.randomString();
+
+		Assert.assertEquals(
+			expectedValue,
+			_fragmentEntryConfigurationParser.getFieldValue(
+				JSONUtil.put(
+					"fieldSets",
+					JSONUtil.put(
+						JSONUtil.put(
+							"fields",
+							JSONUtil.put(
+								JSONUtil.put(
+									"defaultValue", "md"
+								).put(
+									"label", RandomTestUtil.randomString()
+								).put(
+									"name", name
+								).put(
+									"type", "select"
+								).put(
+									"typeOptions",
+									JSONUtil.put(
+										"validValues",
+										JSONUtil.putAll(
+											JSONUtil.put("value", "sm"),
+											JSONUtil.put("value", "md"),
+											JSONUtil.put("value", "lg"),
+											JSONUtil.put("value", "xl")))
+								))))),
+				JSONUtil.put(
+					FragmentEntryProcessorConstants.
+						KEY_FREEMARKER_FRAGMENT_ENTRY_PROCESSOR,
+					JSONUtil.put(name, value)),
+				name));
 	}
 
 	private void _testGetFieldValueURLConfiguration(

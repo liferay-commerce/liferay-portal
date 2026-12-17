@@ -11,9 +11,9 @@
 String spaceDirection = GetterUtil.getBoolean(inline) ? "ml" : "mt";
 String spacer = size.equals("sm") ? "1" : "3";
 
-String buttonCssClasses = "btn btn-add-to-cart btn-" + size + " " + spaceDirection + "-" + spacer;
+String buttonCssClasses = "btn btn-add-to-cart btn-" + HtmlUtil.escapeAttribute(size) + " " + spaceDirection + "-" + spacer;
 
-String selectorCssClasses = "form-control quantity-selector form-control-" + size;
+String selectorCssClasses = "form-control quantity-selector form-control-" + HtmlUtil.escapeAttribute(size);
 String wrapperCssClasses = "add-to-cart-wrapper align-items-center d-flex";
 
 if (GetterUtil.getBoolean(iconOnly)) {

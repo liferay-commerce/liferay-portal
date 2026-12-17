@@ -563,6 +563,13 @@ public class FragmentEntryConfigurationParserImpl
 					FragmentConfigurationFieldDataType.OBJECT, parsedValue);
 			}
 
+			if (StringUtil.equalsIgnoreCase(
+					fragmentConfigurationField.getType(), "select") &&
+				!_isValidValue(fragmentConfigurationField, parsedValue)) {
+
+				parsedValue = fragmentConfigurationField.getDefaultValue();
+			}
+
 			FragmentConfigurationFieldDataType
 				fragmentConfigurationFieldDataType =
 					fragmentConfigurationField.
@@ -954,6 +961,40 @@ public class FragmentEntryConfigurationParserImpl
 
 		if (Validator.isNull(itemType) || Objects.equals(itemType, className)) {
 			return true;
+		}
+
+		return false;
+	}
+
+	private boolean _isValidValue(
+		FragmentConfigurationField fragmentConfigurationField, String value) {
+
+		JSONObject typeOptionsJSONObject =
+			fragmentConfigurationField.getTypeOptionsJSONObject();
+
+		if (typeOptionsJSONObject == null) {
+			return true;
+		}
+
+		JSONArray validValuesJSONArray = typeOptionsJSONObject.getJSONArray(
+			"validValues");
+
+		if ((validValuesJSONArray == null) ||
+			(validValuesJSONArray.length() == 0)) {
+
+			return true;
+		}
+
+		for (int i = 0; i < validValuesJSONArray.length(); i++) {
+			JSONObject validValueJSONObject =
+				validValuesJSONArray.getJSONObject(i);
+
+			if ((validValueJSONObject != null) &&
+				Objects.equals(
+					validValueJSONObject.getString("value"), value)) {
+
+				return true;
+			}
 		}
 
 		return false;
