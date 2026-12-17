@@ -293,4 +293,4 @@ public interface CommerceShippingFixedOptionRelLocalService
 		throws PortalException;
 
 }
-// LIFERAY-SERVICE-BUILDER-HASH:795817824
+// LIFERAY-SERVICE-BUILDER-HASH:1667712046
