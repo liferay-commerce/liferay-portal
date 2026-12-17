@@ -6,6 +6,7 @@
 package com.liferay.commerce.product.service.impl;
 
 import com.liferay.asset.kernel.model.AssetCategory;
+import com.liferay.asset.kernel.service.AssetCategoryLocalService;
 import com.liferay.commerce.product.constants.CPActionKeys;
 import com.liferay.commerce.product.constants.CPAttachmentFileEntryConstants;
 import com.liferay.commerce.product.constants.CPConstants;
@@ -67,6 +68,8 @@ public class CPAttachmentFileEntryServiceImpl
 
 		_checkCPAttachmentFileEntryPermissions(
 			serviceContext.getScopeGroupId(), classNameId, classPK, type);
+		_checkGroupId(groupId, classNameId, classPK);
+		_checkFileEntryPermission(fileEntryId);
 
 		return cpAttachmentFileEntryLocalService.addCPAttachmentFileEntry(
 			null, getUserId(), groupId, classNameId, classPK, fileEntryId,
@@ -107,10 +110,13 @@ public class CPAttachmentFileEntryServiceImpl
 		if (cpAttachmentFileEntry == null) {
 			_checkCPAttachmentFileEntryPermissions(
 				serviceContext.getScopeGroupId(), classNameId, classPK, type);
+			_checkGroupId(groupId, classNameId, classPK);
 		}
 		else {
 			_checkCPAttachmentFileEntryPermissions(cpAttachmentFileEntry);
 		}
+
+		_checkFileEntryPermission(fileEntryId);
 
 		return cpAttachmentFileEntryLocalService.
 			addOrUpdateCPAttachmentFileEntry(
@@ -365,6 +371,7 @@ public class CPAttachmentFileEntryServiceImpl
 		throws PortalException {
 
 		_checkCPAttachmentFileEntryPermissions(cpAttachmentFileEntryId);
+		_checkFileEntryPermission(fileEntryId);
 
 		return cpAttachmentFileEntryLocalService.updateCPAttachmentFileEntry(
 			getUserId(), cpAttachmentFileEntryId, fileEntryId, cdnEnabled,
@@ -442,6 +449,46 @@ public class CPAttachmentFileEntryServiceImpl
 			getPermissionChecker(), commerceCatalog, actionId);
 	}
 
+	private void _checkFileEntryPermission(long fileEntryId)
+		throws PortalException {
+
+		if (fileEntryId > 0) {
+			_dlFileEntryModelResourcePermission.check(
+				getPermissionChecker(), fileEntryId, ActionKeys.VIEW);
+		}
+	}
+
+	private void _checkGroupId(long groupId, long classNameId, long classPK)
+		throws PortalException {
+
+		if (classNameId == _portal.getClassNameId(CPDefinition.class)) {
+			CPDefinition cpDefinition =
+				_cpDefinitionPersistence.fetchByPrimaryKey(classPK);
+
+			if (cpDefinition == null) {
+				throw new NoSuchCPDefinitionException();
+			}
+
+			if (cpDefinition.getGroupId() != groupId) {
+				throw new PrincipalException();
+			}
+		}
+		else if (classNameId == _portal.getClassNameId(AssetCategory.class)) {
+			AssetCategory assetCategory =
+				_assetCategoryLocalService.getAssetCategory(classPK);
+
+			if (assetCategory.getGroupId() != groupId) {
+				throw new PrincipalException();
+			}
+
+			AssetCategoryPermission.check(
+				getPermissionChecker(), classPK, ActionKeys.UPDATE);
+		}
+		else {
+			throw new PrincipalException();
+		}
+	}
+
 	private String _getActionKeyByCPAttachmentFileEntryType(int type) {
 		if (type == CPAttachmentFileEntryConstants.TYPE_OTHER) {
 			return CPActionKeys.MANAGE_COMMERCE_PRODUCT_ATTACHMENTS;
@@ -449,6 +496,9 @@ public class CPAttachmentFileEntryServiceImpl
 
 		return CPActionKeys.MANAGE_COMMERCE_PRODUCT_IMAGES;
 	}
+
+	@Reference
+	private AssetCategoryLocalService _assetCategoryLocalService;
 
 	@Reference
 	private CommerceCatalogLocalService _commerceCatalogLocalService;

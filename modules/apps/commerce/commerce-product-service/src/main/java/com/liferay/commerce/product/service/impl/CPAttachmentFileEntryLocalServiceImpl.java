@@ -77,7 +77,6 @@ import com.liferay.portal.kernel.util.Constants;
 import com.liferay.portal.kernel.util.ContentTypes;
 import com.liferay.portal.kernel.util.GetterUtil;
 import com.liferay.portal.kernel.util.HashMapBuilder;
-import com.liferay.portal.kernel.util.ListUtil;
 import com.liferay.portal.kernel.util.LocaleUtil;
 import com.liferay.portal.kernel.util.MimeTypesUtil;
 import com.liferay.portal.kernel.util.OrderByComparator;
@@ -416,18 +415,16 @@ public class CPAttachmentFileEntryLocalServiceImpl
 
 		FileEntry fileEntry = cpAttachmentFileEntry.fetchFileEntry();
 
+		int count = cpAttachmentFileEntryPersistence.countByFileEntryId(
+			cpAttachmentFileEntry.getFileEntryId());
+
 		if ((fileEntry != null) &&
-			(fileEntry.getGroupId() == cpAttachmentFileEntry.getGroupId())) {
+			(fileEntry.getGroupId() == cpAttachmentFileEntry.getGroupId()) &&
+			(fileEntry.getUserId() == cpAttachmentFileEntry.getUserId()) &&
+			(count == 0)) {
 
-			List<CPAttachmentFileEntry> cpAttachmentFileEntries =
-				cpAttachmentFileEntryPersistence.findByG_C_F(
-					cpAttachmentFileEntry.getGroupId(), cpDefinitionClassNameId,
-					cpAttachmentFileEntry.getFileEntryId());
-
-			if (ListUtil.isEmpty(cpAttachmentFileEntries)) {
-				_dlAppLocalService.deleteFileEntry(
-					cpAttachmentFileEntry.getFileEntryId());
-			}
+			_dlAppLocalService.deleteFileEntry(
+				cpAttachmentFileEntry.getFileEntryId());
 		}
 
 		_expandoRowLocalService.deleteRows(
