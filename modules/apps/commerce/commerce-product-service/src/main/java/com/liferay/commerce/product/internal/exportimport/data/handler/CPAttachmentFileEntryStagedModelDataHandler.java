@@ -9,6 +9,7 @@ import com.liferay.asset.kernel.model.AssetCategory;
 import com.liferay.asset.kernel.service.AssetCategoryLocalService;
 import com.liferay.commerce.product.model.CPAttachmentFileEntry;
 import com.liferay.commerce.product.service.CPAttachmentFileEntryLocalService;
+import com.liferay.commerce.product.service.CPAttachmentFileEntryService;
 import com.liferay.exportimport.data.handler.base.BaseStagedModelDataHandler;
 import com.liferay.exportimport.kernel.lar.ExportImportPathUtil;
 import com.liferay.exportimport.kernel.lar.PortletDataContext;
@@ -200,26 +201,18 @@ public class CPAttachmentFileEntryStagedModelDataHandler
 				externalReferenceCode = null;
 			}
 
-			Element cpAttachmentFileEntryElement =
-				portletDataContext.getImportDataStagedModelElement(
-					cpAttachmentFileEntry);
-
-			String className = cpAttachmentFileEntryElement.attributeValue(
-				"resource-class-name");
-
 			Map<Long, Long> newPrimaryKeysMap =
 				(Map<Long, Long>)portletDataContext.getNewPrimaryKeysMap(
-					className);
+					cpAttachmentFileEntry.getClassName());
 
 			long classPK = MapUtil.getLong(
 				newPrimaryKeysMap, cpAttachmentFileEntry.getClassPK(),
 				cpAttachmentFileEntry.getClassPK());
 
 			importedCPAttachmentFileEntry =
-				_cpAttachmentFileEntryLocalService.addCPAttachmentFileEntry(
-					externalReferenceCode, cpAttachmentFileEntry.getUserId(),
-					portletDataContext.getScopeGroupId(),
-					cpAttachmentFileEntry.getClassNameId(), classPK,
+				_cpAttachmentFileEntryService.addOrUpdateCPAttachmentFileEntry(
+					externalReferenceCode, portletDataContext.getScopeGroupId(),
+					cpAttachmentFileEntry.getClassNameId(), classPK, 0,
 					fileEntryId, cpAttachmentFileEntry.isCDNEnabled(),
 					cpAttachmentFileEntry.getCDNURL(), displayDateMonth,
 					displayDateDay, displayDateYear, displayDateHour,
@@ -268,6 +261,9 @@ public class CPAttachmentFileEntryStagedModelDataHandler
 	@Reference
 	private CPAttachmentFileEntryLocalService
 		_cpAttachmentFileEntryLocalService;
+
+	@Reference
+	private CPAttachmentFileEntryService _cpAttachmentFileEntryService;
 
 	@Reference
 	private PortletFileRepository _portletFileRepository;
