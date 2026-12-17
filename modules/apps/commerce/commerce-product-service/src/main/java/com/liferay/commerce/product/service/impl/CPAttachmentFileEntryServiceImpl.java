@@ -67,6 +67,7 @@ public class CPAttachmentFileEntryServiceImpl
 
 		_checkCPAttachmentFileEntryPermissions(
 			serviceContext.getScopeGroupId(), classNameId, classPK, type);
+		_checkFileEntryPermission(fileEntryId);
 
 		return cpAttachmentFileEntryLocalService.addCPAttachmentFileEntry(
 			null, getUserId(), groupId, classNameId, classPK, fileEntryId,
@@ -111,6 +112,8 @@ public class CPAttachmentFileEntryServiceImpl
 		else {
 			_checkCPAttachmentFileEntryPermissions(cpAttachmentFileEntry);
 		}
+
+		_checkFileEntryPermission(fileEntryId);
 
 		return cpAttachmentFileEntryLocalService.
 			addOrUpdateCPAttachmentFileEntry(
@@ -365,6 +368,7 @@ public class CPAttachmentFileEntryServiceImpl
 		throws PortalException {
 
 		_checkCPAttachmentFileEntryPermissions(cpAttachmentFileEntryId);
+		_checkFileEntryPermission(fileEntryId);
 
 		return cpAttachmentFileEntryLocalService.updateCPAttachmentFileEntry(
 			getUserId(), cpAttachmentFileEntryId, fileEntryId, cdnEnabled,
@@ -440,6 +444,15 @@ public class CPAttachmentFileEntryServiceImpl
 
 		_commerceCatalogModelResourcePermission.check(
 			getPermissionChecker(), commerceCatalog, actionId);
+	}
+
+	private void _checkFileEntryPermission(long fileEntryId)
+		throws PortalException {
+
+		if (fileEntryId > 0) {
+			_dlFileEntryModelResourcePermission.check(
+				getPermissionChecker(), fileEntryId, ActionKeys.VIEW);
+		}
 	}
 
 	private String _getActionKeyByCPAttachmentFileEntryType(int type) {
