@@ -182,22 +182,14 @@ test.afterEach(async ({browser}) => {
 	}
 
 	if (activatedPaymentMethods.length) {
-		const commerceAdminChannelDetailsPage =
-			new CommerceAdminChannelDetailsPage(page);
 		const commerceAdminChannelsPage = new CommerceAdminChannelsPage(page);
 
-		await commerceAdminChannelsPage.goto();
-
-		await (
-			await commerceAdminChannelsPage.channelsTableRowLink(channel.name)
-		).click();
-
-		for (const paymentMethod of activatedPaymentMethods) {
-			await commerceAdminChannelDetailsPage.deactivateChannelConfiguration(
-				paymentMethod,
-				'Payment Methods'
-			);
-		}
+		await commerceAdminChannelsPage.deactivateChannelConfigurations(
+			new CommerceAdminChannelDetailsPage(page),
+			channel.name,
+			activatedPaymentMethods,
+			'Payment Methods'
+		);
 
 		activatedPaymentMethods.length = 0;
 	}
