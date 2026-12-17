@@ -7,6 +7,7 @@ package com.liferay.account.service.test;
 
 import com.liferay.account.constants.AccountActionKeys;
 import com.liferay.account.constants.AccountConstants;
+import com.liferay.account.exception.NoSuchEntryException;
 import com.liferay.account.model.AccountEntry;
 import com.liferay.account.service.AccountEntryLocalService;
 import com.liferay.account.service.AccountEntryService;
@@ -86,11 +87,50 @@ public class AccountEntryServiceTest {
 				user, PermissionCheckerFactoryUtil.create(user))) {
 
 			AccountEntry accountEntry = _addAccountEntry(
-				RandomTestUtil.randomString(), _companyAdminUser.getUserId());
+				RandomTestUtil.randomString(),
+				AccountConstants.PARENT_ACCOUNT_ENTRY_ID_DEFAULT,
+				_companyAdminUser.getUserId());
 
 			Assert.assertEquals(
 				user.getCompanyId(), accountEntry.getCompanyId());
 			Assert.assertEquals(user.getUserId(), accountEntry.getUserId());
+
+			AccountEntry parentAccountEntry =
+				AccountEntryTestUtil.addAccountEntry();
+
+			try {
+				_addAccountEntry(
+					RandomTestUtil.randomString(),
+					parentAccountEntry.getAccountEntryId(), user.getUserId());
+
+				Assert.fail();
+			}
+			catch (PrincipalException.MustHavePermission principalException) {
+				Assert.assertNotNull(principalException);
+			}
+
+			UserRoleTestUtil.addResourcePermission(
+				ActionKeys.VIEW, AccountEntry.class.getName(),
+				user.getUserId());
+
+			try {
+				_addAccountEntry(
+					RandomTestUtil.randomString(), RandomTestUtil.randomLong(),
+					user.getUserId());
+
+				Assert.fail();
+			}
+			catch (NoSuchEntryException noSuchEntryException) {
+				Assert.assertNotNull(noSuchEntryException);
+			}
+
+			accountEntry = _addAccountEntry(
+				RandomTestUtil.randomString(),
+				parentAccountEntry.getAccountEntryId(), user.getUserId());
+
+			Assert.assertEquals(
+				parentAccountEntry.getAccountEntryId(),
+				accountEntry.getParentAccountEntryId());
 		}
 	}
 
@@ -112,7 +152,9 @@ public class AccountEntryServiceTest {
 
 			AccountEntry accountEntry2 = _addOrUpdateAccountEntry(
 				accountEntry1.getExternalReferenceCode(),
-				RandomTestUtil.randomString(), _companyAdminUser.getUserId());
+				RandomTestUtil.randomString(),
+				AccountConstants.PARENT_ACCOUNT_ENTRY_ID_DEFAULT,
+				_companyAdminUser.getUserId());
 
 			Assert.assertNotEquals(
 				accountEntry1.getAccountEntryId(),
@@ -145,10 +187,26 @@ public class AccountEntryServiceTest {
 		try (ContextUserReplace contextUserReplace = new ContextUserReplace(
 				user, PermissionCheckerFactoryUtil.create(user))) {
 
+			try {
+				AccountEntry parentAccountEntry =
+					AccountEntryTestUtil.addAccountEntry();
+
+				_addOrUpdateAccountEntry(
+					accountEntry4.getExternalReferenceCode(),
+					RandomTestUtil.randomString(),
+					parentAccountEntry.getAccountEntryId(), user.getUserId());
+
+				Assert.fail();
+			}
+			catch (PrincipalException.MustHavePermission principalException) {
+				Assert.assertNotNull(principalException);
+			}
+
 			String name = RandomTestUtil.randomString();
 
 			AccountEntry accountEntry5 = _addOrUpdateAccountEntry(
 				accountEntry4.getExternalReferenceCode(), name,
+				AccountConstants.PARENT_ACCOUNT_ENTRY_ID_DEFAULT,
 				user.getUserId());
 
 			Assert.assertEquals(
@@ -204,6 +262,89 @@ public class AccountEntryServiceTest {
 	}
 
 	@Test
+	public void testUpdateAccountEntry() throws Exception {
+		AccountEntry parentAccountEntry1 =
+			AccountEntryTestUtil.addAccountEntry();
+
+		AccountEntry accountEntry = AccountEntryTestUtil.addAccountEntry(
+			accountEntryArgs ->
+				accountEntryArgs.parentAccountEntry = parentAccountEntry1);
+
+		Role role = RoleTestUtil.addRole(RoleConstants.TYPE_REGULAR);
+
+		_resourcePermissionLocalService.setResourcePermissions(
+			accountEntry.getCompanyId(), AccountEntry.class.getName(),
+			ResourceConstants.SCOPE_INDIVIDUAL,
+			String.valueOf(accountEntry.getAccountEntryId()), role.getRoleId(),
+			new String[] {ActionKeys.UPDATE});
+
+		User user = UserTestUtil.addUser();
+
+		_userLocalService.addRoleUser(role.getRoleId(), user.getUserId());
+
+		try (ContextUserReplace contextUserReplace = new ContextUserReplace(
+				user, PermissionCheckerFactoryUtil.create(user))) {
+
+			String name = RandomTestUtil.randomString();
+
+			accountEntry = _accountEntryService.updateAccountEntry(
+				accountEntry.getExternalReferenceCode(),
+				accountEntry.getAccountEntryId(),
+				parentAccountEntry1.getAccountEntryId(), name,
+				accountEntry.getDescription(), false, null,
+				accountEntry.getEmailAddress(), null,
+				accountEntry.getTaxIdNumber(), accountEntry.getStatus(),
+				ServiceContextTestUtil.getServiceContext());
+
+			Assert.assertEquals(name, accountEntry.getName());
+
+			AccountEntry parentAccountEntry2 =
+				AccountEntryTestUtil.addAccountEntry();
+
+			try {
+				_accountEntryService.updateAccountEntry(
+					accountEntry.getExternalReferenceCode(),
+					accountEntry.getAccountEntryId(),
+					parentAccountEntry2.getAccountEntryId(),
+					RandomTestUtil.randomString(),
+					accountEntry.getDescription(), false, null,
+					accountEntry.getEmailAddress(), null,
+					accountEntry.getTaxIdNumber(), accountEntry.getStatus(),
+					ServiceContextTestUtil.getServiceContext());
+
+				Assert.fail();
+			}
+			catch (PrincipalException.MustHavePermission principalException) {
+				Assert.assertNotNull(principalException);
+			}
+
+			accountEntry.setParentAccountEntryId(
+				parentAccountEntry2.getAccountEntryId());
+
+			try {
+				accountEntry = _accountEntryService.updateAccountEntry(
+					accountEntry);
+
+				Assert.fail();
+			}
+			catch (PrincipalException.MustHavePermission principalException) {
+				Assert.assertNotNull(principalException);
+			}
+
+			UserRoleTestUtil.addResourcePermission(
+				ActionKeys.VIEW, AccountEntry.class.getName(),
+				user.getUserId());
+
+			accountEntry = _accountEntryService.updateAccountEntry(
+				accountEntry);
+
+			Assert.assertEquals(
+				parentAccountEntry2.getAccountEntryId(),
+				accountEntry.getParentAccountEntryId());
+		}
+	}
+
+	@Test
 	public void testUpdateInvalidAddressId() throws Exception {
 		AccountEntry accountEntry1 = AccountEntryTestUtil.addAccountEntry();
 
@@ -243,12 +384,12 @@ public class AccountEntryServiceTest {
 	}
 
 	private AccountEntry _addAccountEntry(
-			String externalReferenceCode, long userId)
+			String externalReferenceCode, long parentAccountEntryId,
+			long userId)
 		throws Exception {
 
 		return _accountEntryService.addAccountEntry(
-			externalReferenceCode, userId,
-			AccountConstants.PARENT_ACCOUNT_ENTRY_ID_DEFAULT,
+			externalReferenceCode, userId, parentAccountEntryId,
 			RandomTestUtil.randomString(), RandomTestUtil.randomString(), null,
 			null, null, RandomTestUtil.randomString(),
 			AccountConstants.ACCOUNT_ENTRY_TYPE_BUSINESS,
@@ -257,12 +398,12 @@ public class AccountEntryServiceTest {
 	}
 
 	private AccountEntry _addOrUpdateAccountEntry(
-			String externalReferenceCode, String name, long userId)
+			String externalReferenceCode, String name,
+			long parentAccountEntryId, long userId)
 		throws Exception {
 
 		return _accountEntryService.addOrUpdateAccountEntry(
-			externalReferenceCode, userId,
-			AccountConstants.PARENT_ACCOUNT_ENTRY_ID_DEFAULT, name,
+			externalReferenceCode, userId, parentAccountEntryId, name,
 			RandomTestUtil.randomString(), null, null, null,
 			RandomTestUtil.randomString(),
 			AccountConstants.ACCOUNT_ENTRY_TYPE_BUSINESS,
