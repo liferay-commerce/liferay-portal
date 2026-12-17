@@ -18,7 +18,6 @@ import org.osgi.service.component.annotations.Component;
 @Component(
 	property = {
 		"filter.init.auth.verifier.BasicAuthHeaderAuthVerifier.urls.includes=/" + CommerceMediaConstants.SERVLET_PATH + "/*",
-		"filter.init.auth.verifier.OAuth2RESTAuthVerifier.urls.includes=/" + CommerceMediaConstants.SERVLET_PATH + "/*",
 		"filter.init.auth.verifier.PortalSessionAuthVerifier.check.csrf.token=false",
 		"filter.init.auth.verifier.PortalSessionAuthVerifier.urls.includes=/" + CommerceMediaConstants.SERVLET_PATH + "/*",
 		"osgi.http.whiteboard.filter.name=com.liferay.commerce.media.servlet.CommerceMediaAuthVerifierFilter",

@@ -17,7 +17,6 @@ import org.osgi.service.component.annotations.Component;
 @Component(
 	property = {
 		"filter.init.auth.verifier.BasicAuthHeaderAuthVerifier.urls.includes=/commerce-order-attachment/*",
-		"filter.init.auth.verifier.OAuth2RESTAuthVerifier.urls.includes=/commerce-order-attachment/*",
 		"filter.init.auth.verifier.PortalSessionAuthVerifier.check.csrf.token=false",
 		"filter.init.auth.verifier.PortalSessionAuthVerifier.urls.includes=/commerce-order-attachment/*",
 		"osgi.http.whiteboard.filter.name=com.liferay.commerce.internal.servlet.filter.CommerceOrderAttachmentAuthVerifierFilter",
