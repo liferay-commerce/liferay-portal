@@ -6,9 +6,13 @@
 package com.liferay.commerce.media.internal.servlet.filter;
 
 import com.liferay.commerce.media.constants.CommerceMediaConstants;
+import com.liferay.portal.kernel.servlet.HttpHeaders;
 import com.liferay.portal.servlet.filters.authverifier.AuthVerifierFilter;
 
 import jakarta.servlet.Filter;
+import jakarta.servlet.FilterChain;
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
 
 import org.osgi.service.component.annotations.Component;
 
@@ -26,4 +30,26 @@ import org.osgi.service.component.annotations.Component;
 	service = Filter.class
 )
 public class CommerceMediaAuthVerifierFilter extends AuthVerifierFilter {
+
+	@Override
+	protected void processFilter(
+			HttpServletRequest httpServletRequest,
+			HttpServletResponse httpServletResponse, FilterChain filterChain)
+		throws Exception {
+
+		String authorization = httpServletRequest.getHeader(
+			HttpHeaders.AUTHORIZATION);
+
+		if ((authorization != null) &&
+			authorization.regionMatches(true, 0, "Bearer ", 0, 7)) {
+
+			httpServletResponse.sendError(HttpServletResponse.SC_FORBIDDEN);
+
+			return;
+		}
+
+		super.processFilter(
+			httpServletRequest, httpServletResponse, filterChain);
+	}
+
 }
