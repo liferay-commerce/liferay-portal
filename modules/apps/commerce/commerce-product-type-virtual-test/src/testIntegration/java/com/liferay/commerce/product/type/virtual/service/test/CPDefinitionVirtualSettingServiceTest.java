@@ -20,6 +20,11 @@ import com.liferay.commerce.test.util.CommerceTestUtil;
 import com.liferay.document.library.kernel.model.DLFileEntry;
 import com.liferay.document.library.kernel.model.DLFolderConstants;
 import com.liferay.document.library.kernel.service.DLAppLocalService;
+import com.liferay.journal.constants.JournalArticleConstants;
+import com.liferay.journal.constants.JournalFolderConstants;
+import com.liferay.journal.model.JournalArticle;
+import com.liferay.journal.test.util.JournalTestUtil;
+import com.liferay.portal.kernel.model.Company;
 import com.liferay.portal.kernel.model.Group;
 import com.liferay.portal.kernel.model.ResourceConstants;
 import com.liferay.portal.kernel.model.Role;
@@ -32,6 +37,7 @@ import com.liferay.portal.kernel.service.ResourcePermissionLocalService;
 import com.liferay.portal.kernel.service.ServiceContext;
 import com.liferay.portal.kernel.service.UserLocalService;
 import com.liferay.portal.kernel.test.context.ContextUserReplace;
+import com.liferay.portal.kernel.test.util.CompanyTestUtil;
 import com.liferay.portal.kernel.test.util.GroupTestUtil;
 import com.liferay.portal.kernel.test.util.RandomTestUtil;
 import com.liferay.portal.kernel.test.util.RoleTestUtil;
@@ -39,6 +45,7 @@ import com.liferay.portal.kernel.test.util.ServiceContextTestUtil;
 import com.liferay.portal.kernel.test.util.TestPropsValues;
 import com.liferay.portal.kernel.test.util.UserTestUtil;
 import com.liferay.portal.kernel.util.ContentTypes;
+import com.liferay.portal.kernel.util.LocaleUtil;
 import com.liferay.portal.test.rule.Inject;
 import com.liferay.portal.test.rule.LiferayIntegrationTestRule;
 
@@ -48,6 +55,7 @@ import java.util.List;
 
 import org.junit.Assert;
 import org.junit.Before;
+import org.junit.BeforeClass;
 import org.junit.ClassRule;
 import org.junit.Rule;
 import org.junit.Test;
@@ -64,6 +72,11 @@ public class CPDefinitionVirtualSettingServiceTest {
 	@Rule
 	public static final LiferayIntegrationTestRule liferayIntegrationTestRule =
 		new LiferayIntegrationTestRule();
+
+	@BeforeClass
+	public static void setUpClass() throws Exception {
+		_company = CompanyTestUtil.addCompany();
+	}
 
 	@Before
 	public void setUp() throws Exception {
@@ -93,9 +106,21 @@ public class CPDefinitionVirtualSettingServiceTest {
 
 		FileEntry fileEntry2 = _addFileEntry(GroupTestUtil.addGroup());
 
+		JournalArticle journalArticle = _addJournalArticle();
+
 		try (ContextUserReplace contextUserReplace = new ContextUserReplace(
 				_user)) {
 
+			_assertMustHavePermission(
+				journalArticle,
+				() ->
+					_cpDefinitionVirtualSettingService.
+						addCPDefinitionVirtualSetting(
+							CPDefinition.class.getName(),
+							cpDefinition.getCPDefinitionId(), 0, null, 0, 0, 0,
+							false, 0, null, true, null,
+							journalArticle.getResourcePrimKey(), false,
+							_getServiceContext(cpDefinition)));
 			_assertMustHavePermission(
 				fileEntry2,
 				() -> _addCPDefinitionVirtualSetting(
@@ -112,6 +137,45 @@ public class CPDefinitionVirtualSettingServiceTest {
 
 			_assertFileEntry(cpDefinitionVirtualSetting, fileEntry1);
 		}
+	}
+
+	@Test
+	public void testAddCPDefinitionVirtualSettingWithJournalArticleFromAnotherCompany()
+		throws Exception {
+
+		CommerceCatalog commerceCatalog = CommerceTestUtil.addCommerceCatalog(
+			TestPropsValues.getCompanyId(), TestPropsValues.getGroupId(),
+			TestPropsValues.getUserId(), RandomTestUtil.randomString());
+
+		CPDefinition cpDefinition = CPTestUtil.addCPDefinition(
+			commerceCatalog.getGroupId(), VirtualCPTypeConstants.NAME);
+
+		User user = UserTestUtil.getAdminUser(_company.getCompanyId());
+
+		JournalArticle journalArticle = JournalTestUtil.addArticle(
+			_company.getGroupId(),
+			JournalFolderConstants.DEFAULT_PARENT_FOLDER_ID,
+			JournalArticleConstants.CLASS_NAME_ID_DEFAULT,
+			RandomTestUtil.randomString(), RandomTestUtil.randomString(),
+			RandomTestUtil.randomString(), LocaleUtil.getSiteDefault(), false,
+			false,
+			ServiceContextTestUtil.getServiceContext(
+				_company.getCompanyId(), _company.getGroupId(),
+				user.getUserId()));
+
+		PrincipalException principalException = Assert.assertThrows(
+			PrincipalException.class,
+			() ->
+				_cpDefinitionVirtualSettingService.
+					addCPDefinitionVirtualSetting(
+						CPDefinition.class.getName(),
+						cpDefinition.getCPDefinitionId(), 0, null, 0, 0, 0,
+						false, 0, null, true, null,
+						journalArticle.getResourcePrimKey(), false,
+						_getServiceContext(cpDefinition)));
+
+		Assert.assertEquals(
+			PrincipalException.class, principalException.getClass());
 	}
 
 	@Test
@@ -145,9 +209,31 @@ public class CPDefinitionVirtualSettingServiceTest {
 					ServiceContextTestUtil.getServiceContext(
 						commerceCatalog.getGroupId()));
 
+		JournalArticle journalArticle = _addJournalArticle();
+
 		try (ContextUserReplace contextUserReplace = new ContextUserReplace(
 				_user)) {
 
+			_assertMustHavePermission(
+				journalArticle,
+				() ->
+					_cpDefinitionVirtualSettingService.
+						updateCPDefinitionVirtualSetting(
+							cpDefinitionVirtualSetting.
+								getCPDefinitionVirtualSettingId(),
+							0, null, 0, 0, 0, false, 0, null, true, null,
+							journalArticle.getResourcePrimKey(),
+							_getServiceContext(cpDefinition)));
+			_assertMustHavePermission(
+				journalArticle,
+				() ->
+					_cpDefinitionVirtualSettingService.
+						updateCPDefinitionVirtualSetting(
+							cpDefinitionVirtualSetting.
+								getCPDefinitionVirtualSettingId(),
+							0, null, 0, 0, 0, false, 0, null, true, null,
+							journalArticle.getResourcePrimKey(), false,
+							_getServiceContext(cpDefinition)));
 			_assertMustHavePermission(
 				fileEntry2,
 				() ->
@@ -239,6 +325,23 @@ public class CPDefinitionVirtualSettingServiceTest {
 			RandomTestUtil.randomBytes(), null, null, null, serviceContext);
 	}
 
+	private JournalArticle _addJournalArticle() throws Exception {
+		ServiceContext serviceContext = new ServiceContext();
+
+		serviceContext.setScopeGroupId(
+			GroupTestUtil.addGroup(
+			).getGroupId());
+		serviceContext.setUserId(TestPropsValues.getUserId());
+
+		return JournalTestUtil.addArticle(
+			serviceContext.getScopeGroupId(),
+			JournalFolderConstants.DEFAULT_PARENT_FOLDER_ID,
+			JournalArticleConstants.CLASS_NAME_ID_DEFAULT,
+			RandomTestUtil.randomString(), RandomTestUtil.randomString(),
+			RandomTestUtil.randomString(), LocaleUtil.getSiteDefault(), false,
+			false, serviceContext);
+	}
+
 	private void _assertFileEntry(
 		CPDefinitionVirtualSetting cpDefinitionVirtualSetting,
 		FileEntry fileEntry) {
@@ -277,12 +380,29 @@ public class CPDefinitionVirtualSettingServiceTest {
 			DLFileEntry.class.getName(), mustHavePermission.resourceName);
 	}
 
+	private void _assertMustHavePermission(
+		JournalArticle journalArticle, ThrowingRunnable throwingRunnable) {
+
+		PrincipalException.MustHavePermission mustHavePermission =
+			Assert.assertThrows(
+				PrincipalException.MustHavePermission.class, throwingRunnable);
+
+		Assert.assertArrayEquals(
+			new String[] {ActionKeys.VIEW}, mustHavePermission.actionId);
+		Assert.assertEquals(
+			journalArticle.getResourcePrimKey(), mustHavePermission.resourceId);
+		Assert.assertEquals(
+			JournalArticle.class.getName(), mustHavePermission.resourceName);
+	}
+
 	private ServiceContext _getServiceContext(CPDefinition cpDefinition)
 		throws Exception {
 
 		return ServiceContextTestUtil.getServiceContext(
 			cpDefinition.getGroupId(), _user.getUserId());
 	}
+
+	private static Company _company;
 
 	@Inject
 	private CPDefinitionVirtualSettingLocalService

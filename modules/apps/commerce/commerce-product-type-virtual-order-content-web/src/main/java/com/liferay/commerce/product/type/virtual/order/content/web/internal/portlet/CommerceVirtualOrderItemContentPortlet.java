@@ -14,6 +14,7 @@ import com.liferay.commerce.product.type.virtual.order.model.CommerceVirtualOrde
 import com.liferay.commerce.product.type.virtual.order.service.CommerceVirtualOrderItemLocalService;
 import com.liferay.commerce.product.type.virtual.order.service.CommerceVirtualOrderItemService;
 import com.liferay.commerce.product.type.virtual.service.CPDefinitionVirtualSettingLocalService;
+import com.liferay.journal.model.JournalArticle;
 import com.liferay.portal.kernel.exception.PortalException;
 import com.liferay.portal.kernel.log.Log;
 import com.liferay.portal.kernel.log.LogFactoryUtil;
@@ -75,7 +76,8 @@ public class CommerceVirtualOrderItemContentPortlet extends MVCPortlet {
 						_cpDefinitionHelper,
 						_cpDefinitionVirtualSettingLocalService,
 						_cpInstanceHelper, _groupLocalService,
-						_portal.getHttpServletRequest(renderRequest));
+						_portal.getHttpServletRequest(renderRequest),
+						_journalArticleModelResourcePermission);
 
 			renderRequest.setAttribute(
 				WebKeys.PORTLET_DISPLAY_CONTEXT,
@@ -119,6 +121,12 @@ public class CommerceVirtualOrderItemContentPortlet extends MVCPortlet {
 
 	@Reference
 	private GroupLocalService _groupLocalService;
+
+	@Reference(
+		target = "(model.class.name=com.liferay.journal.model.JournalArticle)"
+	)
+	private ModelResourcePermission<JournalArticle>
+		_journalArticleModelResourcePermission;
 
 	@Reference
 	private Portal _portal;

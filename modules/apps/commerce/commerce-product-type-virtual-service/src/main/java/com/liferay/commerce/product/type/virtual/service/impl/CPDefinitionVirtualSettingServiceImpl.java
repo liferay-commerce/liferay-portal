@@ -15,6 +15,8 @@ import com.liferay.commerce.product.service.CommerceCatalogLocalService;
 import com.liferay.commerce.product.type.virtual.model.CPDefinitionVirtualSetting;
 import com.liferay.commerce.product.type.virtual.service.base.CPDefinitionVirtualSettingServiceBaseImpl;
 import com.liferay.document.library.kernel.model.DLFileEntry;
+import com.liferay.journal.model.JournalArticle;
+import com.liferay.journal.service.JournalArticleLocalService;
 import com.liferay.portal.aop.AopService;
 import com.liferay.portal.kernel.exception.PortalException;
 import com.liferay.portal.kernel.security.auth.PrincipalException;
@@ -57,6 +59,9 @@ public class CPDefinitionVirtualSettingServiceImpl
 
 		_checkFileEntry(fileEntryId);
 		_checkFileEntry(sampleFileEntryId);
+		_checkJournalArticle(
+			_getCompanyId(className, classPK),
+			termsOfUseJournalArticleResourcePrimKey);
 
 		_checkPermission(className, classPK, ActionKeys.UPDATE);
 
@@ -130,6 +135,12 @@ public class CPDefinitionVirtualSettingServiceImpl
 			cpDefinitionVirtualSettingPersistence.findByPrimaryKey(
 				cpDefinitionVirtualSettingId);
 
+		_checkJournalArticle(
+			_getCompanyId(
+				cpDefinitionVirtualSetting.getClassName(),
+				cpDefinitionVirtualSetting.getClassPK()),
+			termsOfUseJournalArticleResourcePrimKey);
+
 		_checkPermission(
 			cpDefinitionVirtualSetting.getClassName(),
 			cpDefinitionVirtualSetting.getClassPK(), ActionKeys.UPDATE);
@@ -160,6 +171,12 @@ public class CPDefinitionVirtualSettingServiceImpl
 		CPDefinitionVirtualSetting cpDefinitionVirtualSetting =
 			cpDefinitionVirtualSettingPersistence.findByPrimaryKey(
 				cpDefinitionVirtualSettingId);
+
+		_checkJournalArticle(
+			_getCompanyId(
+				cpDefinitionVirtualSetting.getClassName(),
+				cpDefinitionVirtualSetting.getClassPK()),
+			termsOfUseJournalArticleResourcePrimKey);
 
 		_checkPermission(
 			cpDefinitionVirtualSetting.getClassName(),
@@ -209,6 +226,25 @@ public class CPDefinitionVirtualSettingServiceImpl
 		}
 	}
 
+	private void _checkJournalArticle(
+			long companyId, long journalArticleResourcePrimKey)
+		throws PortalException {
+
+		if (journalArticleResourcePrimKey > 0) {
+			JournalArticle journalArticle =
+				_journalArticleLocalService.getLatestArticle(
+					journalArticleResourcePrimKey);
+
+			if (journalArticle.getCompanyId() != companyId) {
+				throw new PrincipalException();
+			}
+
+			_journalArticleModelResourcePermission.check(
+				getPermissionChecker(), journalArticleResourcePrimKey,
+				ActionKeys.VIEW);
+		}
+	}
+
 	private void _checkPermission(String className, long classPK, String action)
 		throws PortalException {
 
@@ -222,6 +258,22 @@ public class CPDefinitionVirtualSettingServiceImpl
 		}
 
 		_checkCommerceCatalog(cpDefinitionId, action);
+	}
+
+	private long _getCompanyId(String className, long classPK)
+		throws PortalException {
+
+		if (className.equals(CPInstance.class.getName())) {
+			CPInstance cpInstance = _cpInstanceLocalService.getCPInstance(
+				classPK);
+
+			return cpInstance.getCompanyId();
+		}
+
+		CPDefinition cpDefinition = cpDefinitionLocalService.getCPDefinition(
+			classPK);
+
+		return cpDefinition.getCompanyId();
 	}
 
 	@Reference
@@ -241,5 +293,14 @@ public class CPDefinitionVirtualSettingServiceImpl
 	)
 	private ModelResourcePermission<DLFileEntry>
 		_dlFileEntryModelResourcePermission;
+
+	@Reference
+	private JournalArticleLocalService _journalArticleLocalService;
+
+	@Reference(
+		target = "(model.class.name=com.liferay.journal.model.JournalArticle)"
+	)
+	private ModelResourcePermission<JournalArticle>
+		_journalArticleModelResourcePermission;
 
 }

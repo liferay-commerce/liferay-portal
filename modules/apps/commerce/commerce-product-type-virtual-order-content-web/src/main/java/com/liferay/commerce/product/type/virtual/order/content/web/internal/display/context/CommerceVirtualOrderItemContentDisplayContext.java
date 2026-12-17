@@ -35,6 +35,7 @@ import com.liferay.portal.kernel.portlet.LiferayPortletResponse;
 import com.liferay.portal.kernel.portlet.LiferayWindowState;
 import com.liferay.portal.kernel.portlet.PortletRequestModel;
 import com.liferay.portal.kernel.portlet.url.builder.PortletURLBuilder;
+import com.liferay.portal.kernel.security.permission.ActionKeys;
 import com.liferay.portal.kernel.security.permission.PermissionChecker;
 import com.liferay.portal.kernel.security.permission.resource.ModelResourcePermission;
 import com.liferay.portal.kernel.service.GroupLocalService;
@@ -68,7 +69,9 @@ public class CommerceVirtualOrderItemContentDisplayContext {
 				cpDefinitionVirtualSettingLocalService,
 			CPInstanceHelper cpInstanceHelper,
 			GroupLocalService groupLocalService,
-			HttpServletRequest httpServletRequest)
+			HttpServletRequest httpServletRequest,
+			ModelResourcePermission<JournalArticle>
+				journalArticleModelResourcePermission)
 		throws PortalException {
 
 		_commerceChannelLocalService = commerceChannelLocalService;
@@ -83,6 +86,8 @@ public class CommerceVirtualOrderItemContentDisplayContext {
 		_cpInstanceHelper = cpInstanceHelper;
 		_groupLocalService = groupLocalService;
 		_httpServletRequest = httpServletRequest;
+		_journalArticleModelResourcePermission =
+			journalArticleModelResourcePermission;
 
 		_commerceVirtualOrderItemContentRequestHelper =
 			new CommerceVirtualOrderItemContentRequestHelper(
@@ -117,6 +122,13 @@ public class CommerceVirtualOrderItemContentDisplayContext {
 
 		ThemeDisplay themeDisplay =
 			_commerceVirtualOrderItemContentRequestHelper.getThemeDisplay();
+
+		if (!_journalArticleModelResourcePermission.contains(
+				themeDisplay.getPermissionChecker(),
+				article.getResourcePrimKey(), ActionKeys.VIEW)) {
+
+			return _articleDisplay;
+		}
 
 		int page = ParamUtil.getInteger(
 			_commerceVirtualOrderItemContentRequestHelper.getRequest(), "page");
@@ -443,6 +455,8 @@ public class CommerceVirtualOrderItemContentDisplayContext {
 	private String _displayStyleGroupKey;
 	private final GroupLocalService _groupLocalService;
 	private final HttpServletRequest _httpServletRequest;
+	private final ModelResourcePermission<JournalArticle>
+		_journalArticleModelResourcePermission;
 	private SearchContainer<CommerceVirtualOrderItem> _searchContainer;
 
 }
