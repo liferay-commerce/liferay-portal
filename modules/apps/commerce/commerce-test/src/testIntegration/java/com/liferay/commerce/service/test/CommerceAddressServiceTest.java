@@ -41,6 +41,7 @@ import com.liferay.portal.kernel.service.AddressLocalService;
 import com.liferay.portal.kernel.service.CountryLocalService;
 import com.liferay.portal.kernel.service.ListTypeLocalService;
 import com.liferay.portal.kernel.service.UserLocalService;
+import com.liferay.portal.kernel.test.TestInfo;
 import com.liferay.portal.kernel.test.context.ContextUserReplace;
 import com.liferay.portal.kernel.test.rule.AggregateTestRule;
 import com.liferay.portal.kernel.test.util.CountryTestUtil;
@@ -307,6 +308,7 @@ public class CommerceAddressServiceTest {
 	}
 
 	@Test
+	@TestInfo("LPD-121220")
 	public void testGetBillingCommerceAddresses() throws Exception {
 		CommerceAddress commerceAddress1 = _addCommerceAddress(
 			_accountEntry.getAccountEntryId(), _country.getCountryId(),
@@ -382,6 +384,8 @@ public class CommerceAddressServiceTest {
 		Assert.assertTrue(
 			ArrayUtil.contains(
 				commerceAddressIds, commerceAddress1.getCommerceAddressId()));
+
+		_testGetBillingCommerceAddressesWithCountryChannelRel();
 	}
 
 	@Test
@@ -855,6 +859,63 @@ public class CommerceAddressServiceTest {
 		commerceOrder.setStatus(WorkflowConstants.STATUS_APPROVED);
 
 		_commerceOrderLocalService.updateCommerceOrder(commerceOrder);
+	}
+
+	private void _testGetBillingCommerceAddressesWithCountryChannelRel()
+		throws Exception {
+
+		Country country = _countryLocalService.addCountry(
+			null, CountryTestUtil.randomA2(TestPropsValues.getCompanyId()),
+			CountryTestUtil.randomA3(TestPropsValues.getCompanyId()), true,
+			true, null, RandomTestUtil.randomString(),
+			RandomTestUtil.randomString(), RandomTestUtil.randomDouble(), true,
+			false, false,
+			ServiceContextTestUtil.getServiceContext(
+				TestPropsValues.getGroupId()));
+
+		CommerceAddress commerceAddress = _addCommerceAddress(
+			_accountEntry.getAccountEntryId(), country.getCountryId());
+
+		CommerceChannel commerceChannel1 = _addCommerceChannel();
+		CommerceChannel commerceChannel2 = _addCommerceChannel();
+
+		_commerceChannelRelLocalService.addCommerceChannelRel(
+			Country.class.getName(), commerceAddress.getCommerceAddressId(),
+			commerceChannel1.getCommerceChannelId(),
+			ServiceContextTestUtil.getServiceContext(
+				TestPropsValues.getGroupId()));
+
+		Assert.assertTrue(
+			ArrayUtil.contains(
+				_getBillingCommerceAddressIds(
+					commerceChannel2.getCommerceChannelId()),
+				commerceAddress.getCommerceAddressId()));
+
+		_commerceChannelRelLocalService.addCommerceChannelRel(
+			Country.class.getName(), country.getCountryId(),
+			commerceChannel1.getCommerceChannelId(),
+			ServiceContextTestUtil.getServiceContext(
+				TestPropsValues.getGroupId()));
+
+		Assert.assertTrue(
+			ArrayUtil.contains(
+				_getBillingCommerceAddressIds(
+					commerceChannel2.getCommerceChannelId()),
+				commerceAddress.getCommerceAddressId()));
+
+		_countryLocalService.updateGroupFilterEnabled(
+			country.getCountryId(), true);
+
+		Assert.assertTrue(
+			ArrayUtil.contains(
+				_getBillingCommerceAddressIds(
+					commerceChannel1.getCommerceChannelId()),
+				commerceAddress.getCommerceAddressId()));
+		Assert.assertFalse(
+			ArrayUtil.contains(
+				_getBillingCommerceAddressIds(
+					commerceChannel2.getCommerceChannelId()),
+				commerceAddress.getCommerceAddressId()));
 	}
 
 	private CommerceAddress _updateCommerceAddress(
