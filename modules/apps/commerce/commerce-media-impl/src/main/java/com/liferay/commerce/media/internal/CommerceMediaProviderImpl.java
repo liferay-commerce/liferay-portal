@@ -7,7 +7,9 @@ package com.liferay.commerce.media.internal;
 
 import com.liferay.commerce.media.CommerceMediaProvider;
 import com.liferay.commerce.media.internal.configuration.CommerceMediaDefaultImageConfiguration;
+import com.liferay.document.library.kernel.exception.NoSuchFileEntryException;
 import com.liferay.document.library.kernel.service.DLAppLocalService;
+import com.liferay.document.library.kernel.service.DLAppService;
 import com.liferay.portal.configuration.module.configuration.ConfigurationProvider;
 import com.liferay.portal.kernel.exception.PortalException;
 import com.liferay.portal.kernel.log.Log;
@@ -39,8 +41,14 @@ public class CommerceMediaProviderImpl implements CommerceMediaProvider {
 		FileEntry fileEntry = null;
 
 		try {
-			fileEntry = _dlAppLocalService.getFileEntry(
+			fileEntry = _dlAppService.getFileEntry(
 				commerceMediaDefaultImageConfiguration.defaultFileEntryId());
+
+			if (fileEntry.getCompanyId() != companyId) {
+				throw new NoSuchFileEntryException(
+					"No file entry exists with file entry ID " +
+						fileEntry.getFileEntryId());
+			}
 		}
 		catch (PortalException portalException) {
 			if (_log.isDebugEnabled()) {
@@ -68,5 +76,8 @@ public class CommerceMediaProviderImpl implements CommerceMediaProvider {
 
 	@Reference
 	private DLAppLocalService _dlAppLocalService;
+
+	@Reference
+	private DLAppService _dlAppService;
 
 }

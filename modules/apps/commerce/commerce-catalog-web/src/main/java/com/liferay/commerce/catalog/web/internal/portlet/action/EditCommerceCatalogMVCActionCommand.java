@@ -20,11 +20,14 @@ import com.liferay.commerce.product.exception.CommerceCatalogSystemException;
 import com.liferay.commerce.product.exception.NoSuchCatalogException;
 import com.liferay.commerce.product.model.CommerceCatalog;
 import com.liferay.commerce.product.service.CommerceCatalogService;
+import com.liferay.document.library.kernel.exception.NoSuchFileEntryException;
+import com.liferay.document.library.kernel.service.DLAppService;
 import com.liferay.portal.configuration.module.configuration.ConfigurationProvider;
 import com.liferay.portal.kernel.log.Log;
 import com.liferay.portal.kernel.log.LogFactoryUtil;
 import com.liferay.portal.kernel.portlet.bridges.mvc.BaseMVCActionCommand;
 import com.liferay.portal.kernel.portlet.bridges.mvc.MVCActionCommand;
+import com.liferay.portal.kernel.repository.model.FileEntry;
 import com.liferay.portal.kernel.security.auth.PrincipalException;
 import com.liferay.portal.kernel.service.ServiceContext;
 import com.liferay.portal.kernel.service.ServiceContextFactory;
@@ -37,7 +40,9 @@ import com.liferay.portal.kernel.transaction.Propagation;
 import com.liferay.portal.kernel.transaction.TransactionConfig;
 import com.liferay.portal.kernel.transaction.TransactionInvokerUtil;
 import com.liferay.portal.kernel.util.Constants;
+import com.liferay.portal.kernel.util.GetterUtil;
 import com.liferay.portal.kernel.util.ParamUtil;
+import com.liferay.portal.kernel.util.StringUtil;
 
 import jakarta.portlet.ActionRequest;
 import jakarta.portlet.ActionResponse;
@@ -86,6 +91,7 @@ public class EditCommerceCatalogMVCActionCommand extends BaseMVCActionCommand {
 				throwable instanceof AccountEntryTypeException ||
 				throwable instanceof CommerceCatalogProductsException ||
 				throwable instanceof CommerceCatalogSystemException ||
+				throwable instanceof NoSuchFileEntryException ||
 				throwable instanceof NoSuchPriceListException) {
 
 				hideDefaultErrorMessage(actionRequest);
@@ -212,6 +218,20 @@ public class EditCommerceCatalogMVCActionCommand extends BaseMVCActionCommand {
 				commerceCatalog.getGroupId(),
 				CommerceMediaConstants.SERVICE_NAME));
 
+		if ((fileEntryId > 0) &&
+			(fileEntryId != GetterUtil.getLong(
+				settings.getValue("defaultFileEntryId", null)))) {
+
+			FileEntry fileEntry = _dlAppService.getFileEntry(fileEntryId);
+
+			if ((fileEntry.getCompanyId() != commerceCatalog.getCompanyId()) ||
+				!StringUtil.startsWith(fileEntry.getMimeType(), "image/")) {
+
+				throw new NoSuchFileEntryException(
+					"No file entry exists with file entry ID " + fileEntryId);
+			}
+		}
+
 		ModifiableSettings modifiableSettings =
 			settings.getModifiableSettings();
 
@@ -236,6 +256,9 @@ public class EditCommerceCatalogMVCActionCommand extends BaseMVCActionCommand {
 
 	@Reference
 	private ConfigurationProvider _configurationProvider;
+
+	@Reference
+	private DLAppService _dlAppService;
 
 	private class CommerceCatalogCallable implements Callable<Object> {
 
