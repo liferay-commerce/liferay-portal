@@ -116,11 +116,12 @@ public class CPAttachmentFileEntryLocalServiceTest {
 			"The attachments are deleted"
 		).then(
 			"The file of an attachment is deleted only when it belongs to " +
-				"the group of the product"
+				"the group of the product and no other attachment uses it"
 		);
 
-		CPDefinition cpDefinition = CPTestUtil.addCPDefinition(
-			_commerceCatalog.getGroupId(), "simple", true, false);
+		CPDefinition cpDefinition1 = CPTestUtil.addCPDefinition(
+			_commerceCatalog.getGroupId(), true, true,
+			WorkflowConstants.ACTION_SAVE_DRAFT);
 
 		long cpDefinitionClassNameId = _classNameLocalService.getClassNameId(
 			CPDefinition.class);
@@ -132,7 +133,7 @@ public class CPAttachmentFileEntryLocalServiceTest {
 
 		_cpAttachmentFileEntryLocalService.deleteCPAttachmentFileEntry(
 			_addCPAttachmentFileEntry(
-				cpDefinitionClassNameId, cpDefinition.getCPDefinitionId(),
+				cpDefinitionClassNameId, cpDefinition1.getCPDefinitionId(),
 				fileEntry1.getFileEntryId(), group.getGroupId()));
 
 		Assert.assertNotNull(
@@ -161,12 +162,29 @@ public class CPAttachmentFileEntryLocalServiceTest {
 		Assert.assertNotNull(
 			_dlAppLocalService.fetchFileEntry(fileEntry2.getFileEntryId()));
 
-		FileEntry fileEntry3 = _addFileEntry(cpDefinition.getGroupId());
+		FileEntry fileEntry3 = _addFileEntry(cpDefinition1.getGroupId());
+
+		CPAttachmentFileEntry cpAttachmentFileEntry1 =
+			_addCPAttachmentFileEntry(
+				cpDefinitionClassNameId, cpDefinition1.getCPDefinitionId(),
+				fileEntry3.getFileEntryId(), cpDefinition1.getGroupId());
+
+		CPDefinition cpDefinition2 = CPTestUtil.addCPDefinition(
+			cpDefinition1.getGroupId());
+
+		CPAttachmentFileEntry cpAttachmentFileEntry2 =
+			_addCPAttachmentFileEntry(
+				cpDefinitionClassNameId, cpDefinition2.getCPDefinitionId(),
+				fileEntry3.getFileEntryId(), cpDefinition2.getGroupId());
 
 		_cpAttachmentFileEntryLocalService.deleteCPAttachmentFileEntry(
-			_addCPAttachmentFileEntry(
-				cpDefinitionClassNameId, cpDefinition.getCPDefinitionId(),
-				fileEntry3.getFileEntryId(), cpDefinition.getGroupId()));
+			cpAttachmentFileEntry1);
+
+		Assert.assertNotNull(
+			_dlAppLocalService.fetchFileEntry(fileEntry3.getFileEntryId()));
+
+		_cpAttachmentFileEntryLocalService.deleteCPAttachmentFileEntry(
+			cpAttachmentFileEntry2);
 
 		Assert.assertNull(
 			_dlAppLocalService.fetchFileEntry(fileEntry3.getFileEntryId()));
