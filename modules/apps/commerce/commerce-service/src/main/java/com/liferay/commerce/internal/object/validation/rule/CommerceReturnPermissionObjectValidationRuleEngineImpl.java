@@ -8,8 +8,12 @@ package com.liferay.commerce.internal.object.validation.rule;
 import com.liferay.commerce.constants.CommerceActionKeys;
 import com.liferay.commerce.constants.CommerceConstants;
 import com.liferay.commerce.constants.CommerceReturnConstants;
+import com.liferay.commerce.model.CommerceOrder;
+import com.liferay.commerce.service.CommerceOrderLocalService;
 import com.liferay.object.validation.rule.ObjectValidationRuleEngine;
+import com.liferay.portal.kernel.security.permission.ActionKeys;
 import com.liferay.portal.kernel.security.permission.PermissionThreadLocal;
+import com.liferay.portal.kernel.security.permission.resource.ModelResourcePermission;
 import com.liferay.portal.kernel.security.permission.resource.PortletResourcePermission;
 import com.liferay.portal.kernel.util.GetterUtil;
 import com.liferay.portal.kernel.util.MapUtil;
@@ -49,7 +53,12 @@ public class CommerceReturnPermissionObjectValidationRuleEngineImpl
 			(Map<String, Object>)inputObjects.get("originalEntryDTO");
 
 		if (MapUtil.isEmpty(originalEntryDTO)) {
-			if (StringUtil.equalsIgnoreCase(
+			if (_hasCommerceOrderViewPermission(
+					GetterUtil.getLong(
+						properties.get(
+							"r_commerceOrderToCommerceReturns_" +
+								"commerceOrderId"))) &&
+				StringUtil.equalsIgnoreCase(
 					returnStatusMap.get("key"),
 					CommerceReturnConstants.RETURN_STATUS_DRAFT)) {
 
@@ -88,6 +97,30 @@ public class CommerceReturnPermissionObjectValidationRuleEngineImpl
 			PermissionThreadLocal.getPermissionChecker(), null,
 			CommerceActionKeys.MANAGE_RETURNS);
 	}
+
+	private boolean _hasCommerceOrderViewPermission(long commerceOrderId)
+		throws Exception {
+
+		CommerceOrder commerceOrder =
+			_commerceOrderLocalService.fetchCommerceOrder(commerceOrderId);
+
+		if (commerceOrder == null) {
+			return false;
+		}
+
+		return _commerceOrderModelResourcePermission.contains(
+			PermissionThreadLocal.getPermissionChecker(), commerceOrder,
+			ActionKeys.VIEW);
+	}
+
+	@Reference
+	private CommerceOrderLocalService _commerceOrderLocalService;
+
+	@Reference(
+		target = "(model.class.name=com.liferay.commerce.model.CommerceOrder)"
+	)
+	private ModelResourcePermission<CommerceOrder>
+		_commerceOrderModelResourcePermission;
 
 	@Reference(
 		target = "(resource.name=" + CommerceConstants.RESOURCE_NAME_COMMERCE_RETURN + ")"
