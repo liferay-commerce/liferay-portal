@@ -88,6 +88,14 @@ public class CommerceTermEntryServiceUtil {
 		return getService().getCommerceTermEntry(commerceTermEntryId);
 	}
 
+	public static CommerceTermEntry getOrAddEmptyCommerceTermEntry(
+			String externalReferenceCode, String type)
+		throws PortalException {
+
+		return getService().getOrAddEmptyCommerceTermEntry(
+			externalReferenceCode, type);
+	}
+
 	/**
 	 * Returns the OSGi service identifier.
 	 *
@@ -145,4 +153,4 @@ public class CommerceTermEntryServiceUtil {
 			CommerceTermEntryServiceUtil.class, CommerceTermEntryService.class);
 
 }
-// LIFERAY-SERVICE-BUILDER-HASH:101188878
+// LIFERAY-SERVICE-BUILDER-HASH:-552606316

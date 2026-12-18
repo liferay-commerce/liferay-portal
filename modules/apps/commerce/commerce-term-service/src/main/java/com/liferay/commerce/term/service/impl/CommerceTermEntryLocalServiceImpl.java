@@ -21,6 +21,7 @@ import com.liferay.commerce.term.model.CommerceTermEntryRelTable;
 import com.liferay.commerce.term.model.CommerceTermEntryTable;
 import com.liferay.commerce.term.service.CommerceTermEntryRelLocalService;
 import com.liferay.commerce.term.service.base.CommerceTermEntryLocalServiceBaseImpl;
+import com.liferay.exportimport.kernel.empty.model.EmptyModelManager;
 import com.liferay.petra.function.transform.TransformUtil;
 import com.liferay.petra.sql.dsl.Column;
 import com.liferay.petra.sql.dsl.DSLQueryFactoryUtil;
@@ -42,6 +43,7 @@ import com.liferay.portal.kernel.service.ServiceContext;
 import com.liferay.portal.kernel.service.UserLocalService;
 import com.liferay.portal.kernel.service.WorkflowInstanceLinkLocalService;
 import com.liferay.portal.kernel.systemevent.SystemEvent;
+import com.liferay.portal.kernel.util.CalendarFactoryUtil;
 import com.liferay.portal.kernel.util.Constants;
 import com.liferay.portal.kernel.util.FriendlyURLNormalizerUtil;
 import com.liferay.portal.kernel.util.LocaleUtil;
@@ -54,6 +56,8 @@ import com.liferay.portal.kernel.workflow.WorkflowHandlerRegistryUtil;
 import java.io.Serializable;
 
 import java.util.ArrayList;
+import java.util.Calendar;
+import java.util.Collections;
 import java.util.Date;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -134,7 +138,10 @@ public class CommerceTermEntryLocalServiceImpl
 
 		Date date = new Date();
 
-		if ((expirationDate == null) || expirationDate.after(date)) {
+		if (_emptyModelManager.isEmptyModel()) {
+			commerceTermEntry.setStatus(WorkflowConstants.STATUS_EMPTY);
+		}
+		else if ((expirationDate == null) || expirationDate.after(date)) {
 			commerceTermEntry.setStatus(WorkflowConstants.STATUS_DRAFT);
 		}
 		else {
@@ -157,6 +164,10 @@ public class CommerceTermEntryLocalServiceImpl
 
 		_resourceLocalService.addModelResources(
 			commerceTermEntry, serviceContext);
+
+		if (_emptyModelManager.isEmptyModel()) {
+			return commerceTermEntry;
+		}
 
 		// Workflow
 
@@ -289,6 +300,36 @@ public class CommerceTermEntryLocalServiceImpl
 	}
 
 	@Override
+	public CommerceTermEntry getOrAddEmptyCommerceTermEntry(
+			String externalReferenceCode, long companyId, long userId,
+			String type)
+		throws PortalException {
+
+		ServiceContext serviceContext = new ServiceContext();
+
+		serviceContext.setCompanyId(companyId);
+		serviceContext.setUserId(userId);
+
+		Calendar calendar = CalendarFactoryUtil.getCalendar();
+
+		return _emptyModelManager.getOrAddEmptyModel(
+			CommerceTermEntry.class, companyId,
+			() -> commerceTermEntryLocalService.addCommerceTermEntry(
+				externalReferenceCode, userId, false, null,
+				calendar.get(Calendar.MONTH), calendar.get(Calendar.DATE),
+				calendar.get(Calendar.YEAR), calendar.get(Calendar.HOUR_OF_DAY),
+				calendar.get(Calendar.MINUTE), 0, 0, 0, 0, 0, true,
+				Collections.singletonMap(
+					LocaleUtil.getSiteDefault(), externalReferenceCode),
+				externalReferenceCode, -counterLocalService.increment(), type,
+				null, serviceContext),
+			externalReferenceCode,
+			this::fetchCommerceTermEntryByExternalReferenceCode,
+			this::getCommerceTermEntryByExternalReferenceCode,
+			CommerceTermEntry.class.getName());
+	}
+
+	@Override
 	public List<CommerceTermEntry> getPaymentCommerceTermEntries(
 		long companyId, long commerceOrderTypeId,
 		long commercePaymentMethodGroupRelId) {
@@ -395,7 +436,16 @@ public class CommerceTermEntryLocalServiceImpl
 
 		Date date = new Date();
 
-		if ((expirationDate == null) || expirationDate.after(date)) {
+		if (commerceTermEntry.getStatus() == WorkflowConstants.STATUS_EMPTY) {
+			commerceTermEntry.setStatus(
+				_emptyModelManager.solveEmptyModel(
+					commerceTermEntry.getExternalReferenceCode(),
+					commerceTermEntry.getModelClassName(),
+					commerceTermEntry.getCompanyId(), 0,
+					commerceTermEntry.getStatus(),
+					() -> WorkflowConstants.STATUS_DRAFT));
+		}
+		else if ((expirationDate == null) || expirationDate.after(date)) {
 			commerceTermEntry.setStatus(WorkflowConstants.STATUS_DRAFT);
 		}
 		else {
@@ -805,6 +855,9 @@ public class CommerceTermEntryLocalServiceImpl
 
 	@Reference
 	private CommerceTermEntryRelLocalService _commerceTermEntryRelLocalService;
+
+	@Reference
+	private EmptyModelManager _emptyModelManager;
 
 	@Reference
 	private Portal _portal;

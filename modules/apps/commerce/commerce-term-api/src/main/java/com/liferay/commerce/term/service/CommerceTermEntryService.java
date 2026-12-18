@@ -78,6 +78,11 @@ public interface CommerceTermEntryService extends BaseService {
 	public CommerceTermEntry getCommerceTermEntry(long commerceTermEntryId)
 		throws PortalException;
 
+	@Transactional(propagation = Propagation.SUPPORTS, readOnly = true)
+	public CommerceTermEntry getOrAddEmptyCommerceTermEntry(
+			String externalReferenceCode, String type)
+		throws PortalException;
+
 	/**
 	 * Returns the OSGi service identifier.
 	 *
@@ -107,4 +112,4 @@ public interface CommerceTermEntryService extends BaseService {
 		throws PortalException;
 
 }
-// LIFERAY-SERVICE-BUILDER-HASH:1432493145
+// LIFERAY-SERVICE-BUILDER-HASH:1940460753
