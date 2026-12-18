@@ -28,6 +28,7 @@ import com.liferay.object.validation.rule.ObjectValidationRuleEngine;
 import com.liferay.portal.kernel.dao.orm.QueryUtil;
 import com.liferay.portal.kernel.model.ResourceConstants;
 import com.liferay.portal.kernel.model.Role;
+import com.liferay.portal.kernel.model.User;
 import com.liferay.portal.kernel.model.role.RoleConstants;
 import com.liferay.portal.kernel.security.permission.PermissionCheckerFactoryUtil;
 import com.liferay.portal.kernel.security.permission.PermissionThreadLocal;
@@ -38,6 +39,7 @@ import com.liferay.portal.kernel.test.util.RandomTestUtil;
 import com.liferay.portal.kernel.test.util.RoleTestUtil;
 import com.liferay.portal.kernel.test.util.ServiceContextTestUtil;
 import com.liferay.portal.kernel.test.util.TestPropsValues;
+import com.liferay.portal.kernel.test.util.UserTestUtil;
 import com.liferay.portal.kernel.util.GetterUtil;
 import com.liferay.portal.kernel.util.HashMapBuilder;
 import com.liferay.portal.kernel.util.StringUtil;
@@ -171,6 +173,24 @@ public class CommerceReturnPermissionObjectValidationRuleEngineImplTest
 		Assert.assertTrue(
 			_hasValidationCriteriaMet(
 				null, CommerceReturnConstants.RETURN_STATUS_AUTHORIZED));
+
+		_user2 = UserTestUtil.addUser();
+
+		PermissionThreadLocal.setPermissionChecker(
+			PermissionCheckerFactoryUtil.create(_user2));
+
+		Assert.assertFalse(
+			_hasValidationCriteriaMet(
+				null, CommerceReturnConstants.RETURN_STATUS_DRAFT));
+
+		_userLocalService.addRoleUser(_role.getRoleId(), _user2);
+
+		PermissionThreadLocal.setPermissionChecker(
+			PermissionCheckerFactoryUtil.create(_user2));
+
+		Assert.assertTrue(
+			_hasValidationCriteriaMet(
+				null, CommerceReturnConstants.RETURN_STATUS_DRAFT));
 	}
 
 	@Test
@@ -311,6 +331,9 @@ public class CommerceReturnPermissionObjectValidationRuleEngineImplTest
 		).put(
 			"properties",
 			HashMapBuilder.<String, Object>put(
+				"r_commerceOrderToCommerceReturns_commerceOrderId",
+				commerceOrder.getCommerceOrderId()
+			).put(
 				"returnStatus",
 				HashMapBuilder.<String, Object>put(
 					"key", returnStatus
@@ -375,6 +398,9 @@ public class CommerceReturnPermissionObjectValidationRuleEngineImplTest
 
 	@DeleteAfterTestRun
 	private Role _role;
+
+	@DeleteAfterTestRun
+	private User _user2;
 
 	@Inject
 	private UserLocalService _userLocalService;

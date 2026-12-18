@@ -5,7 +5,9 @@
 
 package com.liferay.commerce.internal.object.validation.rule.test;
 
+import com.liferay.account.model.AccountEntry;
 import com.liferay.arquillian.extension.junit.bridge.junit.Arquillian;
+import com.liferay.commerce.account.test.util.CommerceAccountTestUtil;
 import com.liferay.commerce.constants.CommerceActionKeys;
 import com.liferay.commerce.constants.CommerceConstants;
 import com.liferay.commerce.constants.CommerceOrderConstants;
@@ -13,13 +15,16 @@ import com.liferay.commerce.constants.CommerceReturnConstants;
 import com.liferay.commerce.constants.CommerceShipmentConstants;
 import com.liferay.commerce.inventory.model.CommerceInventoryWarehouse;
 import com.liferay.commerce.inventory.service.CommerceInventoryWarehouseLocalService;
+import com.liferay.commerce.model.CommerceOrder;
 import com.liferay.commerce.model.CommerceOrderItem;
 import com.liferay.commerce.model.CommerceShipment;
 import com.liferay.commerce.order.engine.CommerceOrderEngine;
 import com.liferay.commerce.service.CommerceOrderLocalService;
 import com.liferay.commerce.service.CommerceShipmentItemLocalService;
 import com.liferay.commerce.service.CommerceShipmentLocalService;
+import com.liferay.commerce.test.util.CommerceTestUtil;
 import com.liferay.object.constants.ObjectEntryFolderConstants;
+import com.liferay.object.entry.util.ObjectEntryThreadLocal;
 import com.liferay.object.model.ObjectDefinition;
 import com.liferay.object.model.ObjectEntry;
 import com.liferay.object.service.ObjectDefinitionLocalService;
@@ -28,6 +33,7 @@ import com.liferay.object.validation.rule.ObjectValidationRuleEngine;
 import com.liferay.portal.kernel.dao.orm.QueryUtil;
 import com.liferay.portal.kernel.model.ResourceConstants;
 import com.liferay.portal.kernel.model.Role;
+import com.liferay.portal.kernel.model.User;
 import com.liferay.portal.kernel.model.role.RoleConstants;
 import com.liferay.portal.kernel.security.permission.PermissionCheckerFactoryUtil;
 import com.liferay.portal.kernel.security.permission.PermissionThreadLocal;
@@ -38,6 +44,7 @@ import com.liferay.portal.kernel.test.util.RandomTestUtil;
 import com.liferay.portal.kernel.test.util.RoleTestUtil;
 import com.liferay.portal.kernel.test.util.ServiceContextTestUtil;
 import com.liferay.portal.kernel.test.util.TestPropsValues;
+import com.liferay.portal.kernel.test.util.UserTestUtil;
 import com.liferay.portal.kernel.util.GetterUtil;
 import com.liferay.portal.kernel.util.HashMapBuilder;
 import com.liferay.portal.kernel.util.StringUtil;
@@ -136,7 +143,7 @@ public class CommerceReturnItemPermissionObjectValidationRuleEngineImplTest
 			}
 		}
 
-		_objectEntry = _objectEntryLocalService.addObjectEntry(
+		_objectEntry1 = _objectEntryLocalService.addObjectEntry(
 			0, commerceReturnObjectDefinition.getUserId(),
 			commerceReturnObjectDefinition.getObjectDefinitionId(),
 			ObjectEntryFolderConstants.PARENT_OBJECT_ENTRY_FOLDER_ID_DEFAULT,
@@ -166,6 +173,20 @@ public class CommerceReturnItemPermissionObjectValidationRuleEngineImplTest
 			PermissionCheckerFactoryUtil.create(user));
 
 		Assert.assertTrue(_hasValidationCriteriaMet("authorized", 1));
+
+		_user2 = UserTestUtil.addUser();
+
+		PermissionThreadLocal.setPermissionChecker(
+			PermissionCheckerFactoryUtil.create(_user2));
+
+		Assert.assertFalse(_hasValidationCriteriaMet(null, null));
+
+		_userLocalService.addRoleUser(_role.getRoleId(), _user2);
+
+		PermissionThreadLocal.setPermissionChecker(
+			PermissionCheckerFactoryUtil.create(_user2));
+
+		Assert.assertTrue(_hasValidationCriteriaMet(null, null));
 	}
 
 	@Test
@@ -186,7 +207,7 @@ public class CommerceReturnItemPermissionObjectValidationRuleEngineImplTest
 					).put(
 						"r_commerceReturnToCommerceReturnItems_l_" +
 							"commerceReturnId",
-						_objectEntry.getObjectEntryId()
+						_objectEntry1.getObjectEntryId()
 					).build()
 				).build()
 			).put(
@@ -200,7 +221,7 @@ public class CommerceReturnItemPermissionObjectValidationRuleEngineImplTest
 					).put(
 						"r_commerceReturnToCommerceReturnItems_l_" +
 							"commerceReturnId",
-						_objectEntry.getObjectEntryId()
+						_objectEntry1.getObjectEntryId()
 					).build()
 				).build()
 			).build(),
@@ -226,7 +247,7 @@ public class CommerceReturnItemPermissionObjectValidationRuleEngineImplTest
 					).put(
 						"r_commerceReturnToCommerceReturnItems_l_" +
 							"commerceReturnId",
-						_objectEntry.getObjectEntryId()
+						_objectEntry1.getObjectEntryId()
 					).build()
 				).build()
 			).put(
@@ -240,7 +261,7 @@ public class CommerceReturnItemPermissionObjectValidationRuleEngineImplTest
 					).put(
 						"r_commerceReturnToCommerceReturnItems_l_" +
 							"commerceReturnId",
-						_objectEntry.getObjectEntryId()
+						_objectEntry1.getObjectEntryId()
 					).build()
 				).build()
 			).build(),
@@ -250,8 +271,8 @@ public class CommerceReturnItemPermissionObjectValidationRuleEngineImplTest
 			GetterUtil.getBoolean(results.get("validationCriteriaMet")));
 
 		_objectEntryLocalService.updateObjectEntry(
-			_objectEntry.getUserId(), _objectEntry.getObjectEntryId(),
-			_objectEntry.getObjectEntryFolderId(),
+			_objectEntry1.getUserId(), _objectEntry1.getObjectEntryId(),
+			_objectEntry1.getObjectEntryFolderId(),
 			HashMapBuilder.<String, Serializable>put(
 				"r_accountToCommerceReturns_accountEntryId",
 				accountEntry.getAccountEntryId()
@@ -262,6 +283,70 @@ public class CommerceReturnItemPermissionObjectValidationRuleEngineImplTest
 				"returnStatus", CommerceReturnConstants.RETURN_STATUS_PENDING
 			).build(),
 			ServiceContextTestUtil.getServiceContext());
+	}
+
+	@Test
+	public void testUpdateCommerceReturnId() throws Exception {
+		_user2 = UserTestUtil.addUser();
+
+		_accountEntry2 = CommerceAccountTestUtil.addBusinessAccountEntry(
+			_user2.getUserId(), RandomTestUtil.randomString(),
+			RandomTestUtil.randomString() + "@liferay.com",
+			RandomTestUtil.randomString(), new long[] {_user2.getUserId()},
+			null, serviceContext);
+
+		_commerceOrder2 = CommerceTestUtil.addB2BCommerceOrder(
+			group.getGroupId(), _user2.getUserId(),
+			_accountEntry2.getAccountEntryId(),
+			commerceCurrency.getCommerceCurrencyId());
+
+		boolean skipObjectValidationRules =
+			ObjectEntryThreadLocal.isSkipObjectValidationRules();
+
+		ObjectEntryThreadLocal.setSkipObjectValidationRules(true);
+
+		try {
+			_objectEntry2 = _objectEntryLocalService.addObjectEntry(
+				0, _user2.getUserId(), _objectEntry1.getObjectDefinitionId(),
+				ObjectEntryFolderConstants.
+					PARENT_OBJECT_ENTRY_FOLDER_ID_DEFAULT,
+				null,
+				HashMapBuilder.<String, Serializable>put(
+					"r_accountToCommerceReturns_accountEntryId",
+					_accountEntry2.getAccountEntryId()
+				).put(
+					"r_commerceOrderToCommerceReturns_commerceOrderId",
+					_commerceOrder2.getCommerceOrderId()
+				).build(),
+				ServiceContextTestUtil.getServiceContext());
+		}
+		finally {
+			ObjectEntryThreadLocal.setSkipObjectValidationRules(
+				skipObjectValidationRules);
+		}
+
+		Assert.assertTrue(
+			_hasValidationCriteriaMet(
+				_objectEntry1.getObjectEntryId(),
+				_objectEntry2.getObjectEntryId()));
+
+		PermissionThreadLocal.setPermissionChecker(
+			PermissionCheckerFactoryUtil.create(_user2));
+
+		Assert.assertFalse(
+			_hasValidationCriteriaMet(
+				_objectEntry1.getObjectEntryId(),
+				_objectEntry2.getObjectEntryId()));
+
+		_userLocalService.addRoleUser(_role.getRoleId(), _user2);
+
+		PermissionThreadLocal.setPermissionChecker(
+			PermissionCheckerFactoryUtil.create(_user2));
+
+		Assert.assertTrue(
+			_hasValidationCriteriaMet(
+				_objectEntry1.getObjectEntryId(),
+				_objectEntry2.getObjectEntryId()));
 	}
 
 	@Test
@@ -276,7 +361,7 @@ public class CommerceReturnItemPermissionObjectValidationRuleEngineImplTest
 					HashMapBuilder.<String, Object>put(
 						"r_commerceReturnToCommerceReturnItems_l_" +
 							"commerceReturnId",
-						_objectEntry.getObjectEntryId()
+						_objectEntry1.getObjectEntryId()
 					).build()
 				).build()
 			).put(
@@ -288,7 +373,7 @@ public class CommerceReturnItemPermissionObjectValidationRuleEngineImplTest
 					HashMapBuilder.<String, Object>put(
 						"r_commerceReturnToCommerceReturnItems_l_" +
 							"commerceReturnId",
-						_objectEntry.getObjectEntryId()
+						_objectEntry1.getObjectEntryId()
 					).build()
 				).build()
 			).build(),
@@ -314,7 +399,7 @@ public class CommerceReturnItemPermissionObjectValidationRuleEngineImplTest
 					).put(
 						"r_commerceReturnToCommerceReturnItems_l_" +
 							"commerceReturnId",
-						_objectEntry.getObjectEntryId()
+						_objectEntry1.getObjectEntryId()
 					).build()
 				).build()
 			).put(
@@ -328,7 +413,7 @@ public class CommerceReturnItemPermissionObjectValidationRuleEngineImplTest
 					).put(
 						"r_commerceReturnToCommerceReturnItems_l_" +
 							"commerceReturnId",
-						_objectEntry.getObjectEntryId()
+						_objectEntry1.getObjectEntryId()
 					).build()
 				).build()
 			).build(),
@@ -338,8 +423,8 @@ public class CommerceReturnItemPermissionObjectValidationRuleEngineImplTest
 			GetterUtil.getBoolean(results.get("validationCriteriaMet")));
 
 		_objectEntryLocalService.updateObjectEntry(
-			_objectEntry.getUserId(), _objectEntry.getObjectEntryId(),
-			_objectEntry.getObjectEntryFolderId(),
+			_objectEntry1.getUserId(), _objectEntry1.getObjectEntryId(),
+			_objectEntry1.getObjectEntryFolderId(),
 			HashMapBuilder.<String, Serializable>put(
 				"r_accountToCommerceReturns_accountEntryId",
 				accountEntry.getAccountEntryId()
@@ -363,7 +448,7 @@ public class CommerceReturnItemPermissionObjectValidationRuleEngineImplTest
 					).put(
 						"r_commerceReturnToCommerceReturnItems_l_" +
 							"commerceReturnId",
-						_objectEntry.getObjectEntryId()
+						_objectEntry1.getObjectEntryId()
 					).build()
 				).build()
 			).put(
@@ -377,7 +462,7 @@ public class CommerceReturnItemPermissionObjectValidationRuleEngineImplTest
 					).put(
 						"r_commerceReturnToCommerceReturnItems_l_" +
 							"commerceReturnId",
-						_objectEntry.getObjectEntryId()
+						_objectEntry1.getObjectEntryId()
 					).build()
 				).build()
 			).build(),
@@ -401,7 +486,7 @@ public class CommerceReturnItemPermissionObjectValidationRuleEngineImplTest
 					HashMapBuilder.<String, Object>put(
 						"r_commerceReturnToCommerceReturnItems_l_" +
 							"commerceReturnId",
-						_objectEntry.getObjectEntryId()
+						_objectEntry1.getObjectEntryId()
 					).put(
 						"received", 1
 					).build()
@@ -415,7 +500,7 @@ public class CommerceReturnItemPermissionObjectValidationRuleEngineImplTest
 					HashMapBuilder.<String, Object>put(
 						"r_commerceReturnToCommerceReturnItems_l_" +
 							"commerceReturnId",
-						_objectEntry.getObjectEntryId()
+						_objectEntry1.getObjectEntryId()
 					).put(
 						"received", 0
 					).build()
@@ -441,7 +526,7 @@ public class CommerceReturnItemPermissionObjectValidationRuleEngineImplTest
 					HashMapBuilder.<String, Object>put(
 						"r_commerceReturnToCommerceReturnItems_l_" +
 							"commerceReturnId",
-						_objectEntry.getObjectEntryId()
+						_objectEntry1.getObjectEntryId()
 					).put(
 						"returnReason", "productDefect"
 					).build()
@@ -455,7 +540,7 @@ public class CommerceReturnItemPermissionObjectValidationRuleEngineImplTest
 					HashMapBuilder.<String, Object>put(
 						"r_commerceReturnToCommerceReturnItems_l_" +
 							"commerceReturnId",
-						_objectEntry.getObjectEntryId()
+						_objectEntry1.getObjectEntryId()
 					).put(
 						"returnReason", "changeOfMind"
 					).build()
@@ -467,8 +552,8 @@ public class CommerceReturnItemPermissionObjectValidationRuleEngineImplTest
 			GetterUtil.getBoolean(results.get("validationCriteriaMet")));
 
 		_objectEntryLocalService.updateObjectEntry(
-			_objectEntry.getUserId(), _objectEntry.getObjectEntryId(),
-			_objectEntry.getObjectEntryFolderId(),
+			_objectEntry1.getUserId(), _objectEntry1.getObjectEntryId(),
+			_objectEntry1.getObjectEntryFolderId(),
 			HashMapBuilder.<String, Serializable>put(
 				"r_accountToCommerceReturns_accountEntryId",
 				accountEntry.getAccountEntryId()
@@ -490,7 +575,7 @@ public class CommerceReturnItemPermissionObjectValidationRuleEngineImplTest
 					HashMapBuilder.<String, Object>put(
 						"r_commerceReturnToCommerceReturnItems_l_" +
 							"commerceReturnId",
-						_objectEntry.getObjectEntryId()
+						_objectEntry1.getObjectEntryId()
 					).put(
 						"returnReason", "changeOfMind"
 					).build()
@@ -504,7 +589,7 @@ public class CommerceReturnItemPermissionObjectValidationRuleEngineImplTest
 					HashMapBuilder.<String, Object>put(
 						"r_commerceReturnToCommerceReturnItems_l_" +
 							"commerceReturnId",
-						_objectEntry.getObjectEntryId()
+						_objectEntry1.getObjectEntryId()
 					).put(
 						"returnReason", "productDefect"
 					).build()
@@ -514,6 +599,42 @@ public class CommerceReturnItemPermissionObjectValidationRuleEngineImplTest
 
 		Assert.assertFalse(
 			GetterUtil.getBoolean(results.get("validationCriteriaMet")));
+	}
+
+	private boolean _hasValidationCriteriaMet(
+		long commerceReturnId, long originalCommerceReturnId) {
+
+		String externalReferenceCode = RandomTestUtil.randomString();
+
+		Map<String, Object> results = _objectValidationRuleEngine.execute(
+			HashMapBuilder.<String, Object>put(
+				"entryDTO",
+				HashMapBuilder.<String, Object>put(
+					"externalReferenceCode", externalReferenceCode
+				).put(
+					"properties",
+					HashMapBuilder.<String, Object>put(
+						"r_commerceReturnToCommerceReturnItems_l_" +
+							"commerceReturnId",
+						commerceReturnId
+					).build()
+				).build()
+			).put(
+				"originalEntryDTO",
+				HashMapBuilder.<String, Object>put(
+					"externalReferenceCode", externalReferenceCode
+				).put(
+					"properties",
+					HashMapBuilder.<String, Object>put(
+						"r_commerceReturnToCommerceReturnItems_l_" +
+							"commerceReturnId",
+						originalCommerceReturnId
+					).build()
+				).build()
+			).build(),
+			null);
+
+		return GetterUtil.getBoolean(results.get("validationCriteriaMet"));
 	}
 
 	private boolean _hasValidationCriteriaMet(String key, Object value) {
@@ -527,7 +648,7 @@ public class CommerceReturnItemPermissionObjectValidationRuleEngineImplTest
 					HashMapBuilder.<String, Object>put(
 						"r_commerceReturnToCommerceReturnItems_l_" +
 							"commerceReturnId",
-						_objectEntry.getObjectEntryId()
+						_objectEntry1.getObjectEntryId()
 					).put(
 						() -> key, value
 					).build()
@@ -538,9 +659,15 @@ public class CommerceReturnItemPermissionObjectValidationRuleEngineImplTest
 		return GetterUtil.getBoolean(results.get("validationCriteriaMet"));
 	}
 
+	@DeleteAfterTestRun
+	private AccountEntry _accountEntry2;
+
 	@Inject
 	private CommerceInventoryWarehouseLocalService
 		_commerceInventoryWarehouseLocalService;
+
+	@DeleteAfterTestRun
+	private CommerceOrder _commerceOrder2;
 
 	@Inject
 	private CommerceOrderEngine _commerceOrderEngine;
@@ -558,7 +685,10 @@ public class CommerceReturnItemPermissionObjectValidationRuleEngineImplTest
 	private ObjectDefinitionLocalService _objectDefinitionLocalService;
 
 	@DeleteAfterTestRun
-	private ObjectEntry _objectEntry;
+	private ObjectEntry _objectEntry1;
+
+	@DeleteAfterTestRun
+	private ObjectEntry _objectEntry2;
 
 	@Inject
 	private ObjectEntryLocalService _objectEntryLocalService;
@@ -570,6 +700,9 @@ public class CommerceReturnItemPermissionObjectValidationRuleEngineImplTest
 
 	@DeleteAfterTestRun
 	private Role _role;
+
+	@DeleteAfterTestRun
+	private User _user2;
 
 	@Inject
 	private UserLocalService _userLocalService;
