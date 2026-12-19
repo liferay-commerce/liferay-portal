@@ -327,9 +327,9 @@ export class ProductDetailsPage {
 		this.replacementsSearchBar = page
 			.getByTestId('managementToolbar')
 			.getByPlaceholder('Search');
-		this.replacementsSearchButton = page.getByRole('button', {
-			name: 'Search',
-		});
+		this.replacementsSearchButton = page
+			.getByTestId('managementToolbar')
+			.getByRole('button', {name: 'Search'});
 		this.replacementsTab = page.getByRole('tab', {name: 'Replacements'});
 		this.replacementsTableCell = (cellValue: string) =>
 			page.getByRole('cell', {name: cellValue});
