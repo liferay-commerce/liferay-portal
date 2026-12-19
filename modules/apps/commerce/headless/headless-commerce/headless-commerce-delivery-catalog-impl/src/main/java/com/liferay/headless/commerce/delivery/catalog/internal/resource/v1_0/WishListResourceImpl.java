@@ -140,7 +140,7 @@ public class WishListResourceImpl extends BaseWishListResourceImpl {
 
 		CommerceWishList commerceWishList =
 			_commerceWishListService.addCommerceWishList(
-				commerceChannel.getSiteGroupId(),
+				null, commerceChannel.getSiteGroupId(),
 				GetterUtil.getString(wishList.getName()),
 				GetterUtil.getBoolean(wishList.getDefaultWishList()));
 

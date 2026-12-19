@@ -40,6 +40,7 @@ import com.liferay.headless.commerce.admin.catalog.dto.v1_0.Sku;
 import com.liferay.headless.commerce.admin.catalog.dto.v1_0.SkuUnitOfMeasure;
 import com.liferay.headless.commerce.admin.catalog.dto.v1_0.SkuVirtualSettingsFileEntry;
 import com.liferay.headless.commerce.admin.catalog.dto.v1_0.Specification;
+import com.liferay.headless.commerce.admin.catalog.dto.v1_0.WishList;
 import com.liferay.headless.commerce.admin.catalog.resource.v1_0.AttachmentResource;
 import com.liferay.headless.commerce.admin.catalog.resource.v1_0.CatalogResource;
 import com.liferay.headless.commerce.admin.catalog.resource.v1_0.CategoryResource;
@@ -76,6 +77,7 @@ import com.liferay.headless.commerce.admin.catalog.resource.v1_0.SkuResource;
 import com.liferay.headless.commerce.admin.catalog.resource.v1_0.SkuUnitOfMeasureResource;
 import com.liferay.headless.commerce.admin.catalog.resource.v1_0.SkuVirtualSettingsFileEntryResource;
 import com.liferay.headless.commerce.admin.catalog.resource.v1_0.SpecificationResource;
+import com.liferay.headless.commerce.admin.catalog.resource.v1_0.WishListResource;
 import com.liferay.petra.function.UnsafeConsumer;
 import com.liferay.petra.function.UnsafeFunction;
 import com.liferay.portal.kernel.service.GroupLocalService;
@@ -404,6 +406,14 @@ public class Mutation {
 
 		_specificationResourceComponentServiceObjects =
 			specificationResourceComponentServiceObjects;
+	}
+
+	public static void setWishListResourceComponentServiceObjects(
+		ComponentServiceObjects<WishListResource>
+			wishListResourceComponentServiceObjects) {
+
+		_wishListResourceComponentServiceObjects =
+			wishListResourceComponentServiceObjects;
 	}
 
 	@GraphQLField(
@@ -3982,6 +3992,108 @@ public class Mutation {
 					externalReferenceCode, specification));
 	}
 
+	@GraphQLField(
+		description = "Deletes the wish list identified by ID, together with its items. Returns 404 when the wish list is not found."
+	)
+	public boolean deleteWishList(@GraphQLName("id") Long id) throws Exception {
+		_applyVoidComponentServiceObjects(
+			_wishListResourceComponentServiceObjects,
+			this::_populateResourceContext,
+			wishListResource -> wishListResource.deleteWishList(id));
+
+		return true;
+	}
+
+	@GraphQLField
+	public Response deleteWishListBatch(
+			@GraphQLName("callbackURL") String callbackURL,
+			@GraphQLName("object") Object object)
+		throws Exception {
+
+		return _applyComponentServiceObjects(
+			_wishListResourceComponentServiceObjects,
+			this::_populateResourceContext,
+			wishListResource -> wishListResource.deleteWishListBatch(
+				callbackURL, object));
+	}
+
+	@GraphQLField(
+		description = "Deletes the wish list identified by external reference code, together with its items. Returns 404 when the external reference code is not found."
+	)
+	public boolean deleteWishListByExternalReferenceCode(
+			@GraphQLName("externalReferenceCode") String externalReferenceCode)
+		throws Exception {
+
+		_applyVoidComponentServiceObjects(
+			_wishListResourceComponentServiceObjects,
+			this::_populateResourceContext,
+			wishListResource ->
+				wishListResource.deleteWishListByExternalReferenceCode(
+					externalReferenceCode));
+
+		return true;
+	}
+
+	@GraphQLField(
+		description = "Creates or updates a wish list. POST is upsert by external reference code -- creates a new wish list when the code is unknown, otherwise updates the existing one. The site is resolved from `siteExternalReferenceCode`, or from `siteId` when the code is not supplied; the owner is the calling user. Nested wish list items are added or updated; items missing from the payload are kept."
+	)
+	public WishList createWishList(@GraphQLName("wishList") WishList wishList)
+		throws Exception {
+
+		return _applyComponentServiceObjects(
+			_wishListResourceComponentServiceObjects,
+			this::_populateResourceContext,
+			wishListResource -> wishListResource.postWishList(wishList));
+	}
+
+	@GraphQLField
+	public Response createWishListBatch(
+			@GraphQLName("callbackURL") String callbackURL,
+			@GraphQLName("object") Object object)
+		throws Exception {
+
+		return _applyComponentServiceObjects(
+			_wishListResourceComponentServiceObjects,
+			this::_populateResourceContext,
+			wishListResource -> wishListResource.postWishListBatch(
+				callbackURL, object));
+	}
+
+	@GraphQLField
+	public Response createWishListsPageExportBatch(
+			@GraphQLName("search") String search,
+			@GraphQLName("filter") String filterString,
+			@GraphQLName("sort") String sortsString,
+			@GraphQLName("callbackURL") String callbackURL,
+			@GraphQLName("contentType") String contentType,
+			@GraphQLName("fieldNames") String fieldNames)
+		throws Exception {
+
+		return _applyComponentServiceObjects(
+			_wishListResourceComponentServiceObjects,
+			this::_populateResourceContext,
+			wishListResource -> wishListResource.postWishListsPageExportBatch(
+				search, _filterBiFunction.apply(wishListResource, filterString),
+				_sortsBiFunction.apply(wishListResource, sortsString),
+				callbackURL, contentType, fieldNames));
+	}
+
+	@GraphQLField(
+		description = "Creates or updates the wish list identified by external reference code, as POST does with the code taken from the path."
+	)
+	public WishList updateWishListByExternalReferenceCode(
+			@GraphQLName("externalReferenceCode") String externalReferenceCode,
+			@GraphQLName("wishList") WishList wishList)
+		throws Exception {
+
+		return _applyComponentServiceObjects(
+			_wishListResourceComponentServiceObjects,
+			this::_populateResourceContext,
+			wishListResource ->
+				wishListResource.putWishListByExternalReferenceCode(
+					externalReferenceCode, wishList));
+	}
+
 	private <T, R, E1 extends Throwable, E2 extends Throwable> R
 			_applyComponentServiceObjects(
 				ComponentServiceObjects<T> componentServiceObjects,
@@ -4811,6 +4923,25 @@ public class Mutation {
 			_vulcanBatchEngineImportTaskResource);
 	}
 
+	private void _populateResourceContext(WishListResource wishListResource)
+		throws Exception {
+
+		wishListResource.setContextAcceptLanguage(_acceptLanguage);
+		wishListResource.setContextCompany(_company);
+		wishListResource.setContextHttpServletRequest(_httpServletRequest);
+		wishListResource.setContextHttpServletResponse(_httpServletResponse);
+		wishListResource.setContextUriInfo(_uriInfo);
+		wishListResource.setContextUser(_user);
+		wishListResource.setGroupLocalService(_groupLocalService);
+		wishListResource.setRoleLocalService(_roleLocalService);
+
+		wishListResource.setVulcanBatchEngineExportTaskResource(
+			_vulcanBatchEngineExportTaskResource);
+
+		wishListResource.setVulcanBatchEngineImportTaskResource(
+			_vulcanBatchEngineImportTaskResource);
+	}
+
 	private static ComponentServiceObjects<AttachmentResource>
 		_attachmentResourceComponentServiceObjects;
 	private static ComponentServiceObjects<CatalogResource>
@@ -4889,6 +5020,8 @@ public class Mutation {
 		_skuVirtualSettingsFileEntryResourceComponentServiceObjects;
 	private static ComponentServiceObjects<SpecificationResource>
 		_specificationResourceComponentServiceObjects;
+	private static ComponentServiceObjects<WishListResource>
+		_wishListResourceComponentServiceObjects;
 
 	private AcceptLanguage _acceptLanguage;
 	private com.liferay.portal.kernel.model.Company _company;
@@ -4909,4 +5042,4 @@ public class Mutation {
 		_vulcanBatchEngineImportTaskResource;
 
 }
-// LIFERAY-REST-BUILDER-HASH:918071939
+// LIFERAY-REST-BUILDER-HASH:-1762330176
