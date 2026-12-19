@@ -7,7 +7,9 @@ package com.liferay.object.service.test;
 
 import com.liferay.account.constants.AccountConstants;
 import com.liferay.account.model.AccountEntry;
+import com.liferay.account.model.AccountEntryUserRel;
 import com.liferay.account.service.AccountEntryLocalService;
+import com.liferay.account.service.AccountEntryOrganizationRelLocalService;
 import com.liferay.account.service.AccountEntryUserRelLocalService;
 import com.liferay.arquillian.extension.junit.bridge.junit.Arquillian;
 import com.liferay.document.library.kernel.model.DLFileEntry;
@@ -60,6 +62,7 @@ import com.liferay.portal.kernel.json.JSONFactoryUtil;
 import com.liferay.portal.kernel.json.JSONObject;
 import com.liferay.portal.kernel.lazy.referencing.LazyReferencingThreadLocal;
 import com.liferay.portal.kernel.model.Group;
+import com.liferay.portal.kernel.model.Organization;
 import com.liferay.portal.kernel.model.ResourceConstants;
 import com.liferay.portal.kernel.model.Role;
 import com.liferay.portal.kernel.model.User;
@@ -73,6 +76,7 @@ import com.liferay.portal.kernel.security.permission.ActionKeys;
 import com.liferay.portal.kernel.security.permission.PermissionChecker;
 import com.liferay.portal.kernel.security.permission.PermissionCheckerFactoryUtil;
 import com.liferay.portal.kernel.security.permission.PermissionThreadLocal;
+import com.liferay.portal.kernel.service.OrganizationLocalService;
 import com.liferay.portal.kernel.service.ResourcePermissionLocalService;
 import com.liferay.portal.kernel.service.RoleLocalService;
 import com.liferay.portal.kernel.service.ServiceContext;
@@ -86,6 +90,7 @@ import com.liferay.portal.kernel.test.context.ContextUserReplace;
 import com.liferay.portal.kernel.test.rule.AggregateTestRule;
 import com.liferay.portal.kernel.test.rule.DeleteAfterTestRun;
 import com.liferay.portal.kernel.test.util.GroupTestUtil;
+import com.liferay.portal.kernel.test.util.OrganizationTestUtil;
 import com.liferay.portal.kernel.test.util.RandomTestUtil;
 import com.liferay.portal.kernel.test.util.RoleTestUtil;
 import com.liferay.portal.kernel.test.util.ServiceContextTestUtil;
@@ -1443,25 +1448,10 @@ public class ObjectEntryServiceTest {
 			_objectDefinitionLocalService.updateObjectDefinition(
 				_objectDefinition);
 
-		AccountEntry accountEntry = _accountEntryLocalService.addAccountEntry(
-			StringPool.BLANK, TestPropsValues.getUserId(),
-			AccountConstants.PARENT_ACCOUNT_ENTRY_ID_DEFAULT, "account", null,
-			null, null, null, null,
-			AccountConstants.ACCOUNT_ENTRY_TYPE_BUSINESS,
-			WorkflowConstants.STATUS_APPROVED,
-			ServiceContextTestUtil.getServiceContext());
+		AccountEntry accountEntry1 = _addAccountEntry(
+			TestPropsValues.getUserId());
 
-		ObjectEntry objectEntry1 = _objectEntryLocalService.addObjectEntry(
-			_group.getGroupId(), TestPropsValues.getUserId(),
-			_objectDefinition.getObjectDefinitionId(),
-			ObjectEntryFolderConstants.PARENT_OBJECT_ENTRY_FOLDER_ID_DEFAULT,
-			null,
-			HashMapBuilder.<String, Serializable>put(
-				"r_relationship_accountEntryId",
-				accountEntry.getAccountEntryId()
-			).build(),
-			ServiceContextTestUtil.getServiceContext(
-				TestPropsValues.getGroupId(), TestPropsValues.getUserId()));
+		ObjectEntry objectEntry1 = _addObjectEntry(accountEntry1);
 
 		_setUser(_user);
 
@@ -1482,7 +1472,7 @@ public class ObjectEntryServiceTest {
 
 		_objectEntryService.deleteObjectEntry(objectEntry1.getObjectEntryId());
 
-		_accountEntryLocalService.deleteAccountEntry(accountEntry);
+		_accountEntryLocalService.deleteAccountEntry(accountEntry1);
 
 		ObjectEntry objectEntry2 = _addObjectEntry(_adminUser);
 
@@ -1493,13 +1483,65 @@ public class ObjectEntryServiceTest {
 				" permission for ", _objectDefinition.getClassName(),
 				StringPool.SPACE, objectEntry2.getObjectEntryId()),
 			() -> _testDeleteObjectEntry(objectEntry2, _user));
-		AssertUtils.assertFailure(
-			PrincipalException.MustHavePermission.class,
-			StringBundler.concat(
-				"User ", _user.getUserId(), " must have ", ActionKeys.VIEW,
-				" permission for ", _objectDefinition.getClassName(),
-				StringPool.SPACE, objectEntry2.getObjectEntryId()),
-			() -> _testGetObjectEntry(objectEntry2, _user));
+
+		_assertGetObjectEntryFailure(objectEntry2);
+
+		AccountEntry accountEntry2 = _addAccountEntry(
+			TestPropsValues.getUserId());
+
+		ObjectEntry objectEntry3 = _addObjectEntry(accountEntry2);
+
+		_assertGetObjectEntryFailure(objectEntry3);
+
+		AccountEntryUserRel accountEntryUserRel =
+			_accountEntryUserRelLocalService.addAccountEntryUserRel(
+				accountEntry2.getAccountEntryId(), _user.getUserId());
+
+		_testGetObjectEntry(objectEntry3, _user);
+
+		_accountEntryUserRelLocalService.deleteAccountEntryUserRel(
+			accountEntryUserRel);
+
+		_assertGetObjectEntryFailure(objectEntry3);
+
+		Organization organization = OrganizationTestUtil.addOrganization();
+
+		_accountEntryOrganizationRelLocalService.addAccountEntryOrganizationRel(
+			accountEntry2.getAccountEntryId(),
+			organization.getOrganizationId());
+
+		_organizationLocalService.addUserOrganization(
+			_user.getUserId(), organization.getOrganizationId());
+
+		_testGetObjectEntry(objectEntry3, _user);
+
+		_organizationLocalService.deleteUserOrganization(
+			_user.getUserId(), organization.getOrganizationId());
+
+		_assertGetObjectEntryFailure(objectEntry3);
+
+		Organization suborganization = OrganizationTestUtil.addOrganization(
+			organization.getOrganizationId(), RandomTestUtil.randomString(),
+			false);
+
+		AccountEntry accountEntry3 = _addAccountEntry(
+			TestPropsValues.getUserId());
+
+		_accountEntryOrganizationRelLocalService.addAccountEntryOrganizationRel(
+			accountEntry3.getAccountEntryId(),
+			suborganization.getOrganizationId());
+
+		ObjectEntry objectEntry4 = _addObjectEntry(accountEntry3);
+
+		_assertGetObjectEntryFailure(objectEntry4);
+
+		_organizationLocalService.addUserOrganization(
+			_user.getUserId(), organization.getOrganizationId());
+
+		_testGetObjectEntry(objectEntry4, _user);
+
+		_testGetObjectEntry(
+			_addObjectEntry(_addAccountEntry(_user.getUserId())), _user);
 	}
 
 	@FeatureFlag("LPD-108620")
@@ -2085,6 +2127,16 @@ public class ObjectEntryServiceTest {
 		}
 	}
 
+	private AccountEntry _addAccountEntry(long userId) throws Exception {
+		return _accountEntryLocalService.addAccountEntry(
+			StringPool.BLANK, userId,
+			AccountConstants.PARENT_ACCOUNT_ENTRY_ID_DEFAULT,
+			RandomTestUtil.randomString(), null, null, null, null, null,
+			AccountConstants.ACCOUNT_ENTRY_TYPE_BUSINESS,
+			WorkflowConstants.STATUS_APPROVED,
+			ServiceContextTestUtil.getServiceContext());
+	}
+
 	private FileEntry _addFileEntry() throws Exception {
 		ServiceContext serviceContext =
 			ServiceContextTestUtil.getServiceContext(
@@ -2098,6 +2150,22 @@ public class ObjectEntryServiceTest {
 			DLFolderConstants.DEFAULT_PARENT_FOLDER_ID,
 			RandomTestUtil.randomString() + ".txt", ContentTypes.TEXT_PLAIN,
 			DLTestUtil.randomTextFileBytes(), null, null, null, serviceContext);
+	}
+
+	private ObjectEntry _addObjectEntry(AccountEntry accountEntry)
+		throws Exception {
+
+		return _objectEntryLocalService.addObjectEntry(
+			_group.getGroupId(), TestPropsValues.getUserId(),
+			_objectDefinition.getObjectDefinitionId(),
+			ObjectEntryFolderConstants.PARENT_OBJECT_ENTRY_FOLDER_ID_DEFAULT,
+			null,
+			HashMapBuilder.<String, Serializable>put(
+				"r_relationship_accountEntryId",
+				accountEntry.getAccountEntryId()
+			).build(),
+			ServiceContextTestUtil.getServiceContext(
+				TestPropsValues.getGroupId(), TestPropsValues.getUserId()));
 	}
 
 	private ObjectEntry _addObjectEntry(User user) throws Exception {
@@ -2124,6 +2192,16 @@ public class ObjectEntryServiceTest {
 			ResourceConstants.SCOPE_COMPANY,
 			String.valueOf(TestPropsValues.getCompanyId()),
 			guestRole.getRoleId(), ObjectActionKeys.ADD_OBJECT_ENTRY);
+	}
+
+	private void _assertGetObjectEntryFailure(ObjectEntry objectEntry) {
+		AssertUtils.assertFailure(
+			PrincipalException.MustHavePermission.class,
+			StringBundler.concat(
+				"User ", _user.getUserId(), " must have ", ActionKeys.VIEW,
+				" permission for ", _objectDefinition.getClassName(),
+				StringPool.SPACE, objectEntry.getObjectEntryId()),
+			() -> _testGetObjectEntry(objectEntry, _user));
 	}
 
 	private void _assertObjectEntriesCount(int count, int status) {
@@ -2434,6 +2512,10 @@ public class ObjectEntryServiceTest {
 	private AccountEntryLocalService _accountEntryLocalService;
 
 	@Inject
+	private AccountEntryOrganizationRelLocalService
+		_accountEntryOrganizationRelLocalService;
+
+	@Inject
 	private AccountEntryUserRelLocalService _accountEntryUserRelLocalService;
 
 	private User _adminUser;
@@ -2474,6 +2556,9 @@ public class ObjectEntryServiceTest {
 
 	@Inject
 	private ObjectRelationshipLocalService _objectRelationshipLocalService;
+
+	@Inject
+	private OrganizationLocalService _organizationLocalService;
 
 	private PermissionChecker _originalPermissionChecker;
 

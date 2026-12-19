@@ -6621,6 +6621,27 @@ public class DefaultObjectEntryManagerImplTest
 			_user.getUserId(), organization1.getOrganizationId());
 
 		_assertObjectEntriesSize1(0);
+
+		AccountEntry accountEntry3 = _addAccountEntry();
+
+		Organization organization3 = OrganizationTestUtil.addOrganization();
+
+		_addAccountEntryOrganizationRel(accountEntry3, organization3);
+
+		for (int i = 0; i < 300; i++) {
+			_addAccountEntryOrganizationRel(_addAccountEntry(), organization3);
+		}
+
+		try (ContextUserReplace contextUserReplace = new ContextUserReplace(
+				adminUser)) {
+
+			_addObjectEntry(accountEntry3);
+		}
+
+		_organizationLocalService.addUserOrganization(
+			_user.getUserId(), organization3.getOrganizationId());
+
+		_assertObjectEntriesSize1(1);
 	}
 
 	@Test
