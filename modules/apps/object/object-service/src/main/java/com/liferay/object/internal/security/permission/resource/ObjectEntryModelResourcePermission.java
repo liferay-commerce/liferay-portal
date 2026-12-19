@@ -7,8 +7,10 @@ package com.liferay.object.internal.security.permission.resource;
 
 import com.liferay.account.constants.AccountConstants;
 import com.liferay.account.model.AccountEntry;
+import com.liferay.account.model.AccountEntryOrganizationRelTable;
 import com.liferay.account.service.AccountEntryLocalService;
 import com.liferay.account.service.AccountEntryOrganizationRelLocalService;
+import com.liferay.account.service.AccountEntryUserRelLocalService;
 import com.liferay.depot.model.DepotEntry;
 import com.liferay.depot.model.DepotEntryGroupRel;
 import com.liferay.depot.service.DepotEntryGroupRelLocalService;
@@ -27,7 +29,7 @@ import com.liferay.object.service.ObjectDefinitionLocalService;
 import com.liferay.object.service.ObjectEntryLocalService;
 import com.liferay.object.service.ObjectFieldLocalService;
 import com.liferay.petra.lang.HashUtil;
-import com.liferay.portal.kernel.dao.orm.QueryUtil;
+import com.liferay.petra.sql.dsl.DSLQueryFactoryUtil;
 import com.liferay.portal.kernel.exception.NoSuchResourcePermissionException;
 import com.liferay.portal.kernel.exception.PortalException;
 import com.liferay.portal.kernel.log.Log;
@@ -73,6 +75,7 @@ public class ObjectEntryModelResourcePermission
 		AccountEntryLocalService accountEntryLocalService,
 		AccountEntryOrganizationRelLocalService
 			accountEntryOrganizationRelLocalService,
+		AccountEntryUserRelLocalService accountEntryUserRelLocalService,
 		DepotEntryGroupRelLocalService depotEntryGroupRelLocalService,
 		DepotEntryLocalService depotEntryLocalService,
 		GroupLocalService groupLocalService, String modelName,
@@ -89,6 +92,7 @@ public class ObjectEntryModelResourcePermission
 		_accountEntryLocalService = accountEntryLocalService;
 		_accountEntryOrganizationRelLocalService =
 			accountEntryOrganizationRelLocalService;
+		_accountEntryUserRelLocalService = accountEntryUserRelLocalService;
 		_depotEntryGroupRelLocalService = depotEntryGroupRelLocalService;
 		_depotEntryLocalService = depotEntryLocalService;
 		_groupLocalService = groupLocalService;
@@ -230,17 +234,8 @@ public class ObjectEntryModelResourcePermission
 			accountEntryId);
 
 		if (Objects.equals(actionId, ActionKeys.VIEW)) {
-			return ArrayUtil.contains(
-				ListUtil.toLongArray(
-					_accountEntryLocalService.getUserAccountEntries(
-						permissionChecker.getUserId(),
-						AccountConstants.PARENT_ACCOUNT_ENTRY_ID_DEFAULT, null,
-						AccountConstants.
-							ACCOUNT_ENTRY_TYPES_DEFAULT_ALLOWED_TYPES,
-						WorkflowConstants.STATUS_APPROVED, QueryUtil.ALL_POS,
-						QueryUtil.ALL_POS),
-					AccountEntry::getAccountEntryId),
-				accountEntryId);
+			return _isUserAccountEntry(
+				accountEntry, permissionChecker.getUserId());
 		}
 
 		return ObjectEntryPermissionUtil.hasAccountEntryPermission(
@@ -532,6 +527,49 @@ public class ObjectEntryModelResourcePermission
 		return false;
 	}
 
+	private boolean _isUserAccountEntry(
+		AccountEntry accountEntry, long userId) {
+
+		if ((accountEntry.getParentAccountEntryId() !=
+				AccountConstants.PARENT_ACCOUNT_ENTRY_ID_DEFAULT) ||
+			(accountEntry.getStatus() != WorkflowConstants.STATUS_APPROVED) ||
+			!ArrayUtil.contains(
+				AccountConstants.ACCOUNT_ENTRY_TYPES_DEFAULT_ALLOWED_TYPES,
+				accountEntry.getType())) {
+
+			return false;
+		}
+
+		if ((accountEntry.getUserId() == userId) ||
+			_accountEntryUserRelLocalService.hasAccountEntryUserRel(
+				accountEntry.getAccountEntryId(), userId)) {
+
+			return true;
+		}
+
+		int accountEntryOrganizationRelsCount =
+			_accountEntryOrganizationRelLocalService.dslQueryCount(
+				DSLQueryFactoryUtil.count(
+				).from(
+					AccountEntryOrganizationRelTable.INSTANCE
+				).where(
+					AccountEntryOrganizationRelTable.INSTANCE.accountEntryId.eq(
+						accountEntry.getAccountEntryId()
+					).and(
+						AccountEntryOrganizationRelTable.INSTANCE.
+							organizationId.in(
+								ObjectEntryPermissionUtil.
+									getUserOrganizationIdsDSLQuery(userId))
+					)
+				));
+
+		if (accountEntryOrganizationRelsCount > 0) {
+			return true;
+		}
+
+		return false;
+	}
+
 	private void _throwPrincipalException(
 			String actionId, ObjectEntry objectEntry,
 			PermissionChecker permissionChecker)
@@ -561,6 +599,8 @@ public class ObjectEntryModelResourcePermission
 	private final AccountEntryLocalService _accountEntryLocalService;
 	private final AccountEntryOrganizationRelLocalService
 		_accountEntryOrganizationRelLocalService;
+	private final AccountEntryUserRelLocalService
+		_accountEntryUserRelLocalService;
 	private final DepotEntryGroupRelLocalService
 		_depotEntryGroupRelLocalService;
 	private final DepotEntryLocalService _depotEntryLocalService;
