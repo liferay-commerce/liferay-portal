@@ -63,7 +63,6 @@ public class WishListItemDTOConverter
 		}
 
 		CPInstance cpInstance = commerceWishListItem.fetchCPInstance();
-
 		CommerceCatalog finalCommerceCatalog = commerceCatalog;
 
 		return new WishListItem() {
