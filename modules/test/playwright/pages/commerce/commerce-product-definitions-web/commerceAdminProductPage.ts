@@ -33,6 +33,8 @@ export class CommerceAdminProductPage extends CommerceDNDTablePage {
 	readonly modalMenuItem: (catalogName: string) => Locator;
 	readonly modalPlaceHolder: Locator;
 	readonly modalSubmitButton: Locator;
+	readonly nameSortButton: Locator;
+	readonly paginationText: (text: string) => Locator;
 	readonly productSkuTableRowLink: (sku: string) => Locator;
 	readonly productSkuVirtualFileEntryCancelButton: Locator;
 	readonly productSkuVirtualFileEntrySaveButton: Locator;
@@ -114,6 +116,11 @@ export class CommerceAdminProductPage extends CommerceDNDTablePage {
 			exact: true,
 			name: 'Submit',
 		});
+		this.nameSortButton = this.table.getByRole('button', {
+			exact: true,
+			name: 'Sort by Name',
+		});
+		this.paginationText = (text: string) => page.getByText(text);
 		this.productSkuTableRowLink = (sku: string) =>
 			page.getByRole('link', {name: sku});
 		this.productSkuVirtualFileEntryCancelButton = page
@@ -253,6 +260,23 @@ export class CommerceAdminProductPage extends CommerceDNDTablePage {
 			await this.managementToolbarSearchInput.fill(productName);
 			await this.managementToolbarSearchInput.press('Enter');
 			await this.productsTableRowLink(productName).click();
+		}).toPass();
+	}
+
+	async sortProductsByName() {
+		await expect(async () => {
+			await this.goto();
+			await this.table.waitFor({state: 'visible', timeout: 10000});
+
+			await Promise.all([
+				this.page.waitForResponse(
+					(response) =>
+						response.url().includes('/products?') &&
+						response.url().includes('sort=name'),
+					{timeout: 10000}
+				),
+				this.nameSortButton.click({timeout: 10000}),
+			]);
 		}).toPass();
 	}
 
