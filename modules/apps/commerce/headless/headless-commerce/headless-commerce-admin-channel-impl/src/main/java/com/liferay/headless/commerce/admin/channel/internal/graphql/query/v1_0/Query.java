@@ -13,6 +13,8 @@ import com.liferay.headless.commerce.admin.channel.dto.v1_0.ChannelAccount;
 import com.liferay.headless.commerce.admin.channel.dto.v1_0.ChannelSite;
 import com.liferay.headless.commerce.admin.channel.dto.v1_0.DefaultCategoryDisplayPage;
 import com.liferay.headless.commerce.admin.channel.dto.v1_0.DefaultProductDisplayPage;
+import com.liferay.headless.commerce.admin.channel.dto.v1_0.NotificationQueueEntry;
+import com.liferay.headless.commerce.admin.channel.dto.v1_0.NotificationTemplate;
 import com.liferay.headless.commerce.admin.channel.dto.v1_0.OrderType;
 import com.liferay.headless.commerce.admin.channel.dto.v1_0.PaymentMethodGroupRelOrderType;
 import com.liferay.headless.commerce.admin.channel.dto.v1_0.PaymentMethodGroupRelTerm;
@@ -30,6 +32,8 @@ import com.liferay.headless.commerce.admin.channel.resource.v1_0.ChannelResource
 import com.liferay.headless.commerce.admin.channel.resource.v1_0.ChannelSiteResource;
 import com.liferay.headless.commerce.admin.channel.resource.v1_0.DefaultCategoryDisplayPageResource;
 import com.liferay.headless.commerce.admin.channel.resource.v1_0.DefaultProductDisplayPageResource;
+import com.liferay.headless.commerce.admin.channel.resource.v1_0.NotificationQueueEntryResource;
+import com.liferay.headless.commerce.admin.channel.resource.v1_0.NotificationTemplateResource;
 import com.liferay.headless.commerce.admin.channel.resource.v1_0.OrderTypeResource;
 import com.liferay.headless.commerce.admin.channel.resource.v1_0.PaymentMethodGroupRelOrderTypeResource;
 import com.liferay.headless.commerce.admin.channel.resource.v1_0.PaymentMethodGroupRelTermResource;
@@ -135,6 +139,22 @@ public class Query {
 
 		_defaultProductDisplayPageResourceComponentServiceObjects =
 			defaultProductDisplayPageResourceComponentServiceObjects;
+	}
+
+	public static void setNotificationQueueEntryResourceComponentServiceObjects(
+		ComponentServiceObjects<NotificationQueueEntryResource>
+			notificationQueueEntryResourceComponentServiceObjects) {
+
+		_notificationQueueEntryResourceComponentServiceObjects =
+			notificationQueueEntryResourceComponentServiceObjects;
+	}
+
+	public static void setNotificationTemplateResourceComponentServiceObjects(
+		ComponentServiceObjects<NotificationTemplateResource>
+			notificationTemplateResourceComponentServiceObjects) {
+
+		_notificationTemplateResourceComponentServiceObjects =
+			notificationTemplateResourceComponentServiceObjects;
 	}
 
 	public static void setOrderTypeResourceComponentServiceObjects(
@@ -663,6 +683,165 @@ public class Query {
 	/**
 	 * Invoke this method with the command line:
 	 *
+	 * curl -H 'Content-Type: text/plain; charset=utf-8' -X 'POST' 'http://localhost:8080/o/graphql' -d $'{"query": "query {notificationQueueEntries(filter: ___, page: ___, pageSize: ___, search: ___, sorts: ___){items {__}, page, pageSize, totalCount}}"}' -u 'test@liferay.com:test'
+	 */
+	@GraphQLField(
+		description = "Returns a page of the notification queue entries of the current company, searched through the index. Callers who are not company administrators only see the entries of the channels where they can view the notification queue. List query support -- filterable fields -- dateCreated, dateModified, externalReferenceCode; sortable fields -- dateCreated, dateModified."
+	)
+	public NotificationQueueEntryPage notificationQueueEntries(
+			@GraphQLName("search") String search,
+			@GraphQLName("filter") String filterString,
+			@GraphQLName("pageSize") int pageSize,
+			@GraphQLName("page") int page,
+			@GraphQLName("sort") String sortsString)
+		throws Exception {
+
+		return _applyComponentServiceObjects(
+			_notificationQueueEntryResourceComponentServiceObjects,
+			this::_populateResourceContext,
+			notificationQueueEntryResource -> new NotificationQueueEntryPage(
+				notificationQueueEntryResource.getNotificationQueueEntriesPage(
+					search,
+					_filterBiFunction.apply(
+						notificationQueueEntryResource, filterString),
+					Pagination.of(page, pageSize),
+					_sortsBiFunction.apply(
+						notificationQueueEntryResource, sortsString))));
+	}
+
+	/**
+	 * Invoke this method with the command line:
+	 *
+	 * curl -H 'Content-Type: text/plain; charset=utf-8' -X 'POST' 'http://localhost:8080/o/graphql' -d $'{"query": "query {notificationQueueEntry(id: ___){bcc, body, cc, channelExternalReferenceCode, channelId, classExternalReferenceCode, className, creator, dateCreated, dateModified, externalReferenceCode, from, fromName, id, notificationTemplateExternalReferenceCode, notificationTemplateId, priority, sent, sentDate, subject, to, toName}}"}' -u 'test@liferay.com:test'
+	 */
+	@GraphQLField(
+		description = "Returns the notification queue entry identified by ID. Returns 404 when the ID is not found."
+	)
+	public NotificationQueueEntry notificationQueueEntry(
+			@GraphQLName("id") Long id)
+		throws Exception {
+
+		return _applyComponentServiceObjects(
+			_notificationQueueEntryResourceComponentServiceObjects,
+			this::_populateResourceContext,
+			notificationQueueEntryResource ->
+				notificationQueueEntryResource.getNotificationQueueEntry(id));
+	}
+
+	/**
+	 * Invoke this method with the command line:
+	 *
+	 * curl -H 'Content-Type: text/plain; charset=utf-8' -X 'POST' 'http://localhost:8080/o/graphql' -d $'{"query": "query {notificationQueueEntryByExternalReferenceCode(externalReferenceCode: ___){bcc, body, cc, channelExternalReferenceCode, channelId, classExternalReferenceCode, className, creator, dateCreated, dateModified, externalReferenceCode, from, fromName, id, notificationTemplateExternalReferenceCode, notificationTemplateId, priority, sent, sentDate, subject, to, toName}}"}' -u 'test@liferay.com:test'
+	 */
+	@GraphQLField(
+		description = "Returns the notification queue entry identified by external reference code. Returns 404 when the external reference code is not found."
+	)
+	public NotificationQueueEntry notificationQueueEntryByExternalReferenceCode(
+			@GraphQLName("externalReferenceCode") String externalReferenceCode)
+		throws Exception {
+
+		return _applyComponentServiceObjects(
+			_notificationQueueEntryResourceComponentServiceObjects,
+			this::_populateResourceContext,
+			notificationQueueEntryResource ->
+				notificationQueueEntryResource.
+					getNotificationQueueEntryByExternalReferenceCode(
+						externalReferenceCode));
+	}
+
+	/**
+	 * Invoke this method with the command line:
+	 *
+	 * curl -H 'Content-Type: text/plain; charset=utf-8' -X 'POST' 'http://localhost:8080/o/graphql' -d $'{"query": "query {notificationTemplate(id: ___){bcc, body, cc, channelExternalReferenceCode, channelId, creator, dateCreated, dateModified, description, enabled, externalReferenceCode, from, fromName, id, name, notificationTemplateAccountGroups, permissions, subject, to, type}}"}' -u 'test@liferay.com:test'
+	 */
+	@GraphQLField(
+		description = "Returns the notification template identified by ID. Returns 404 when the ID is not found."
+	)
+	public NotificationTemplate notificationTemplate(@GraphQLName("id") Long id)
+		throws Exception {
+
+		return _applyComponentServiceObjects(
+			_notificationTemplateResourceComponentServiceObjects,
+			this::_populateResourceContext,
+			notificationTemplateResource ->
+				notificationTemplateResource.getNotificationTemplate(id));
+	}
+
+	/**
+	 * Invoke this method with the command line:
+	 *
+	 * curl -H 'Content-Type: text/plain; charset=utf-8' -X 'POST' 'http://localhost:8080/o/graphql' -d $'{"query": "query {notificationTemplateByExternalReferenceCode(externalReferenceCode: ___){bcc, body, cc, channelExternalReferenceCode, channelId, creator, dateCreated, dateModified, description, enabled, externalReferenceCode, from, fromName, id, name, notificationTemplateAccountGroups, permissions, subject, to, type}}"}' -u 'test@liferay.com:test'
+	 */
+	@GraphQLField(
+		description = "Returns the notification template identified by external reference code. Returns 404 when the external reference code is not found."
+	)
+	public NotificationTemplate notificationTemplateByExternalReferenceCode(
+			@GraphQLName("externalReferenceCode") String externalReferenceCode)
+		throws Exception {
+
+		return _applyComponentServiceObjects(
+			_notificationTemplateResourceComponentServiceObjects,
+			this::_populateResourceContext,
+			notificationTemplateResource ->
+				notificationTemplateResource.
+					getNotificationTemplateByExternalReferenceCode(
+						externalReferenceCode));
+	}
+
+	/**
+	 * Invoke this method with the command line:
+	 *
+	 * curl -H 'Content-Type: text/plain; charset=utf-8' -X 'POST' 'http://localhost:8080/o/graphql' -d $'{"query": "query {notificationTemplatePermissions(notificationTemplateId: ___, roleNames: ___){items {__}, page, pageSize, totalCount}}"}' -u 'test@liferay.com:test'
+	 */
+	@GraphQLField(
+		description = "Lists the role permissions granted on the notification template identified by ID. Requires the PERMISSIONS action on the notification template."
+	)
+	public NotificationTemplatePage notificationTemplatePermissions(
+			@GraphQLName("notificationTemplateId") Long notificationTemplateId,
+			@GraphQLName("roleNames") String roleNames)
+		throws Exception {
+
+		return _applyComponentServiceObjects(
+			_notificationTemplateResourceComponentServiceObjects,
+			this::_populateResourceContext,
+			notificationTemplateResource -> new NotificationTemplatePage(
+				notificationTemplateResource.
+					getNotificationTemplatePermissionsPage(
+						notificationTemplateId, roleNames)));
+	}
+
+	/**
+	 * Invoke this method with the command line:
+	 *
+	 * curl -H 'Content-Type: text/plain; charset=utf-8' -X 'POST' 'http://localhost:8080/o/graphql' -d $'{"query": "query {notificationTemplates(filter: ___, page: ___, pageSize: ___, search: ___, sorts: ___){items {__}, page, pageSize, totalCount}}"}' -u 'test@liferay.com:test'
+	 */
+	@GraphQLField(
+		description = "Returns a page of the notification templates of the current company that the caller can view, searched through the index. List query support -- filterable fields -- dateCreated, dateModified, externalReferenceCode, name; sortable fields -- dateCreated, dateModified, name."
+	)
+	public NotificationTemplatePage notificationTemplates(
+			@GraphQLName("search") String search,
+			@GraphQLName("filter") String filterString,
+			@GraphQLName("pageSize") int pageSize,
+			@GraphQLName("page") int page,
+			@GraphQLName("sort") String sortsString)
+		throws Exception {
+
+		return _applyComponentServiceObjects(
+			_notificationTemplateResourceComponentServiceObjects,
+			this::_populateResourceContext,
+			notificationTemplateResource -> new NotificationTemplatePage(
+				notificationTemplateResource.getNotificationTemplatesPage(
+					search,
+					_filterBiFunction.apply(
+						notificationTemplateResource, filterString),
+					Pagination.of(page, pageSize),
+					_sortsBiFunction.apply(
+						notificationTemplateResource, sortsString))));
+	}
+
+	/**
+	 * Invoke this method with the command line:
+	 *
 	 * curl -H 'Content-Type: text/plain; charset=utf-8' -X 'POST' 'http://localhost:8080/o/graphql' -d $'{"query": "query {paymentMethodGroupRelOrderTypeOrderType(paymentMethodGroupRelOrderTypeId: ___){id, name}}"}' -u 'test@liferay.com:test'
 	 */
 	@GraphQLField(
@@ -1109,11 +1288,13 @@ public class Query {
 				shippingFixedOptionTermId));
 	}
 
-	@GraphQLTypeExtension(ChannelAccount.class)
+	@GraphQLTypeExtension(NotificationTemplate.class)
 	public class GetChannelTypeExtension {
 
-		public GetChannelTypeExtension(ChannelAccount channelAccount) {
-			_channelAccount = channelAccount;
+		public GetChannelTypeExtension(
+			NotificationTemplate notificationTemplate) {
+
+			_notificationTemplate = notificationTemplate;
 		}
 
 		@GraphQLField(
@@ -1124,20 +1305,20 @@ public class Query {
 				_channelResourceComponentServiceObjects,
 				Query.this::_populateResourceContext,
 				channelResource -> channelResource.getChannel(
-					_channelAccount.getChannelId()));
+					_notificationTemplate.getChannelId()));
 		}
 
-		private ChannelAccount _channelAccount;
+		private NotificationTemplate _notificationTemplate;
 
 	}
 
-	@GraphQLTypeExtension(ShippingMethod.class)
+	@GraphQLTypeExtension(NotificationQueueEntry.class)
 	public class GetChannelByExternalReferenceCodeTypeExtension {
 
 		public GetChannelByExternalReferenceCodeTypeExtension(
-			ShippingMethod shippingMethod) {
+			NotificationQueueEntry notificationQueueEntry) {
 
-			_shippingMethod = shippingMethod;
+			_notificationQueueEntry = notificationQueueEntry;
 		}
 
 		@GraphQLField(
@@ -1149,10 +1330,10 @@ public class Query {
 				Query.this::_populateResourceContext,
 				channelResource ->
 					channelResource.getChannelByExternalReferenceCode(
-						_shippingMethod.getExternalReferenceCode()));
+						_notificationQueueEntry.getExternalReferenceCode()));
 		}
 
-		private ShippingMethod _shippingMethod;
+		private NotificationQueueEntry _notificationQueueEntry;
 
 	}
 
@@ -1179,6 +1360,64 @@ public class Query {
 					channelSiteResource.getChannelAvailableSitesPage(
 						_channel.getId(), search,
 						Pagination.of(page, pageSize))));
+		}
+
+		private Channel _channel;
+
+	}
+
+	@GraphQLTypeExtension(Channel.class)
+	public class GetNotificationQueueEntryByExternalReferenceCodeTypeExtension {
+
+		public GetNotificationQueueEntryByExternalReferenceCodeTypeExtension(
+			Channel channel) {
+
+			_channel = channel;
+		}
+
+		@GraphQLField(
+			description = "Returns the notification queue entry identified by external reference code. Returns 404 when the external reference code is not found."
+		)
+		public NotificationQueueEntry
+				notificationQueueEntryByExternalReferenceCode()
+			throws Exception {
+
+			return _applyComponentServiceObjects(
+				_notificationQueueEntryResourceComponentServiceObjects,
+				Query.this::_populateResourceContext,
+				notificationQueueEntryResource ->
+					notificationQueueEntryResource.
+						getNotificationQueueEntryByExternalReferenceCode(
+							_channel.getExternalReferenceCode()));
+		}
+
+		private Channel _channel;
+
+	}
+
+	@GraphQLTypeExtension(Channel.class)
+	public class GetNotificationTemplateByExternalReferenceCodeTypeExtension {
+
+		public GetNotificationTemplateByExternalReferenceCodeTypeExtension(
+			Channel channel) {
+
+			_channel = channel;
+		}
+
+		@GraphQLField(
+			description = "Returns the notification template identified by external reference code. Returns 404 when the external reference code is not found."
+		)
+		public NotificationTemplate
+				notificationTemplateByExternalReferenceCode()
+			throws Exception {
+
+			return _applyComponentServiceObjects(
+				_notificationTemplateResourceComponentServiceObjects,
+				Query.this::_populateResourceContext,
+				notificationTemplateResource ->
+					notificationTemplateResource.
+						getNotificationTemplateByExternalReferenceCode(
+							_channel.getExternalReferenceCode()));
 		}
 
 		private Channel _channel;
@@ -1805,6 +2044,72 @@ public class Query {
 
 	}
 
+	@GraphQLName("NotificationQueueEntryPage")
+	public class NotificationQueueEntryPage {
+
+		public NotificationQueueEntryPage(Page notificationQueueEntryPage) {
+			actions = notificationQueueEntryPage.getActions();
+
+			items = notificationQueueEntryPage.getItems();
+			lastPage = notificationQueueEntryPage.getLastPage();
+			page = notificationQueueEntryPage.getPage();
+			pageSize = notificationQueueEntryPage.getPageSize();
+			totalCount = notificationQueueEntryPage.getTotalCount();
+		}
+
+		@GraphQLField
+		protected Map<String, Map<String, String>> actions;
+
+		@GraphQLField
+		protected java.util.Collection<NotificationQueueEntry> items;
+
+		@GraphQLField
+		protected long lastPage;
+
+		@GraphQLField
+		protected long page;
+
+		@GraphQLField
+		protected long pageSize;
+
+		@GraphQLField
+		protected long totalCount;
+
+	}
+
+	@GraphQLName("NotificationTemplatePage")
+	public class NotificationTemplatePage {
+
+		public NotificationTemplatePage(Page notificationTemplatePage) {
+			actions = notificationTemplatePage.getActions();
+
+			items = notificationTemplatePage.getItems();
+			lastPage = notificationTemplatePage.getLastPage();
+			page = notificationTemplatePage.getPage();
+			pageSize = notificationTemplatePage.getPageSize();
+			totalCount = notificationTemplatePage.getTotalCount();
+		}
+
+		@GraphQLField
+		protected Map<String, Map<String, String>> actions;
+
+		@GraphQLField
+		protected java.util.Collection<NotificationTemplate> items;
+
+		@GraphQLField
+		protected long lastPage;
+
+		@GraphQLField
+		protected long page;
+
+		@GraphQLField
+		protected long pageSize;
+
+		@GraphQLField
+		protected long totalCount;
+
+	}
+
 	@GraphQLName("OrderTypePage")
 	public class OrderTypePage {
 
@@ -2286,6 +2591,47 @@ public class Query {
 			_roleLocalService);
 	}
 
+	private void _populateResourceContext(
+			NotificationQueueEntryResource notificationQueueEntryResource)
+		throws Exception {
+
+		notificationQueueEntryResource.setContextAcceptLanguage(
+			_acceptLanguage);
+		notificationQueueEntryResource.setContextCompany(_company);
+		notificationQueueEntryResource.setContextHttpServletRequest(
+			_httpServletRequest);
+		notificationQueueEntryResource.setContextHttpServletResponse(
+			_httpServletResponse);
+		notificationQueueEntryResource.setContextUriInfo(_uriInfo);
+		notificationQueueEntryResource.setContextUser(_user);
+		notificationQueueEntryResource.setGroupLocalService(_groupLocalService);
+		notificationQueueEntryResource.setResourceActionLocalService(
+			_resourceActionLocalService);
+		notificationQueueEntryResource.setResourcePermissionLocalService(
+			_resourcePermissionLocalService);
+		notificationQueueEntryResource.setRoleLocalService(_roleLocalService);
+	}
+
+	private void _populateResourceContext(
+			NotificationTemplateResource notificationTemplateResource)
+		throws Exception {
+
+		notificationTemplateResource.setContextAcceptLanguage(_acceptLanguage);
+		notificationTemplateResource.setContextCompany(_company);
+		notificationTemplateResource.setContextHttpServletRequest(
+			_httpServletRequest);
+		notificationTemplateResource.setContextHttpServletResponse(
+			_httpServletResponse);
+		notificationTemplateResource.setContextUriInfo(_uriInfo);
+		notificationTemplateResource.setContextUser(_user);
+		notificationTemplateResource.setGroupLocalService(_groupLocalService);
+		notificationTemplateResource.setResourceActionLocalService(
+			_resourceActionLocalService);
+		notificationTemplateResource.setResourcePermissionLocalService(
+			_resourcePermissionLocalService);
+		notificationTemplateResource.setRoleLocalService(_roleLocalService);
+	}
+
 	private void _populateResourceContext(OrderTypeResource orderTypeResource)
 		throws Exception {
 
@@ -2486,6 +2832,10 @@ public class Query {
 		_defaultCategoryDisplayPageResourceComponentServiceObjects;
 	private static ComponentServiceObjects<DefaultProductDisplayPageResource>
 		_defaultProductDisplayPageResourceComponentServiceObjects;
+	private static ComponentServiceObjects<NotificationQueueEntryResource>
+		_notificationQueueEntryResourceComponentServiceObjects;
+	private static ComponentServiceObjects<NotificationTemplateResource>
+		_notificationTemplateResourceComponentServiceObjects;
 	private static ComponentServiceObjects<OrderTypeResource>
 		_orderTypeResourceComponentServiceObjects;
 	private static ComponentServiceObjects
@@ -2523,4 +2873,4 @@ public class Query {
 	private com.liferay.portal.kernel.model.User _user;
 
 }
-// LIFERAY-REST-BUILDER-HASH:673421806
+// LIFERAY-REST-BUILDER-HASH:-1962764443
