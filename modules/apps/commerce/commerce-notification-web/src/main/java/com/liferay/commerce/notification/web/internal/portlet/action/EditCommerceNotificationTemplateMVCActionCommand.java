@@ -162,9 +162,9 @@ public class EditCommerceNotificationTemplateMVCActionCommand
 			commerceNotificationTemplate =
 				_commerceNotificationTemplateService.
 					addCommerceNotificationTemplate(
-						commerceChannel.getGroupId(), name, description, from,
-						fromNameMap, to, cc, bcc, type, enabled, subjectMap,
-						bodyMap, serviceContext);
+						null, commerceChannel.getGroupId(), name, description,
+						from, fromNameMap, to, cc, bcc, type, enabled,
+						subjectMap, bodyMap, serviceContext);
 		}
 		else {
 			commerceNotificationTemplate =
