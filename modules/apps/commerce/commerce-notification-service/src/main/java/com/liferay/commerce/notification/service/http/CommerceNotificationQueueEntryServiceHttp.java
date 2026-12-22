@@ -43,6 +43,56 @@ import com.liferay.portal.kernel.util.MethodKey;
 @Deprecated
 public class CommerceNotificationQueueEntryServiceHttp {
 
+	public static
+		com.liferay.commerce.notification.model.CommerceNotificationQueueEntry
+				addCommerceNotificationQueueEntry(
+					HttpPrincipal httpPrincipal, String externalReferenceCode,
+					long groupId, String className, long classPK,
+					long commerceNotificationTemplateId, String from,
+					String fromName, String to, String toName, String cc,
+					String bcc, String subject, String body, double priority)
+			throws com.liferay.portal.kernel.exception.PortalException {
+
+		try {
+			MethodKey methodKey = new MethodKey(
+				CommerceNotificationQueueEntryServiceUtil.class,
+				"addCommerceNotificationQueueEntry",
+				_addCommerceNotificationQueueEntryParameterTypes0);
+
+			MethodHandler methodHandler = new MethodHandler(
+				methodKey, externalReferenceCode, groupId, className, classPK,
+				commerceNotificationTemplateId, from, fromName, to, toName, cc,
+				bcc, subject, body, priority);
+
+			Object returnObj = null;
+
+			try {
+				returnObj = TunnelUtil.invoke(httpPrincipal, methodHandler);
+			}
+			catch (Exception exception) {
+				if (exception instanceof
+						com.liferay.portal.kernel.exception.PortalException) {
+
+					throw (com.liferay.portal.kernel.exception.PortalException)
+						exception;
+				}
+
+				throw new com.liferay.portal.kernel.exception.SystemException(
+					exception);
+			}
+
+			return (com.liferay.commerce.notification.model.
+				CommerceNotificationQueueEntry)returnObj;
+		}
+		catch (com.liferay.portal.kernel.exception.SystemException
+					systemException) {
+
+			_log.error(systemException, systemException);
+
+			throw systemException;
+		}
+	}
+
 	public static void deleteCommerceNotificationQueueEntry(
 			HttpPrincipal httpPrincipal, long commerceNotificationQueueEntryId)
 		throws com.liferay.portal.kernel.exception.PortalException {
@@ -51,7 +101,7 @@ public class CommerceNotificationQueueEntryServiceHttp {
 			MethodKey methodKey = new MethodKey(
 				CommerceNotificationQueueEntryServiceUtil.class,
 				"deleteCommerceNotificationQueueEntry",
-				_deleteCommerceNotificationQueueEntryParameterTypes0);
+				_deleteCommerceNotificationQueueEntryParameterTypes1);
 
 			MethodHandler methodHandler = new MethodHandler(
 				methodKey, commerceNotificationQueueEntryId);
@@ -80,6 +130,51 @@ public class CommerceNotificationQueueEntryServiceHttp {
 		}
 	}
 
+	public static
+		com.liferay.commerce.notification.model.CommerceNotificationQueueEntry
+				fetchCommerceNotificationQueueEntryByExternalReferenceCode(
+					HttpPrincipal httpPrincipal, String externalReferenceCode,
+					long companyId)
+			throws com.liferay.portal.kernel.exception.PortalException {
+
+		try {
+			MethodKey methodKey = new MethodKey(
+				CommerceNotificationQueueEntryServiceUtil.class,
+				"fetchCommerceNotificationQueueEntryByExternalReferenceCode",
+				_fetchCommerceNotificationQueueEntryByExternalReferenceCodeParameterTypes2);
+
+			MethodHandler methodHandler = new MethodHandler(
+				methodKey, externalReferenceCode, companyId);
+
+			Object returnObj = null;
+
+			try {
+				returnObj = TunnelUtil.invoke(httpPrincipal, methodHandler);
+			}
+			catch (Exception exception) {
+				if (exception instanceof
+						com.liferay.portal.kernel.exception.PortalException) {
+
+					throw (com.liferay.portal.kernel.exception.PortalException)
+						exception;
+				}
+
+				throw new com.liferay.portal.kernel.exception.SystemException(
+					exception);
+			}
+
+			return (com.liferay.commerce.notification.model.
+				CommerceNotificationQueueEntry)returnObj;
+		}
+		catch (com.liferay.portal.kernel.exception.SystemException
+					systemException) {
+
+			_log.error(systemException, systemException);
+
+			throw systemException;
+		}
+	}
+
 	public static java.util.List
 		<com.liferay.commerce.notification.model.CommerceNotificationQueueEntry>
 				getCommerceNotificationQueueEntries(
@@ -94,7 +189,7 @@ public class CommerceNotificationQueueEntryServiceHttp {
 			MethodKey methodKey = new MethodKey(
 				CommerceNotificationQueueEntryServiceUtil.class,
 				"getCommerceNotificationQueueEntries",
-				_getCommerceNotificationQueueEntriesParameterTypes1);
+				_getCommerceNotificationQueueEntriesParameterTypes3);
 
 			MethodHandler methodHandler = new MethodHandler(
 				methodKey, groupId, start, end, orderByComparator);
@@ -137,7 +232,7 @@ public class CommerceNotificationQueueEntryServiceHttp {
 			MethodKey methodKey = new MethodKey(
 				CommerceNotificationQueueEntryServiceUtil.class,
 				"getCommerceNotificationQueueEntriesCount",
-				_getCommerceNotificationQueueEntriesCountParameterTypes2);
+				_getCommerceNotificationQueueEntriesCountParameterTypes4);
 
 			MethodHandler methodHandler = new MethodHandler(methodKey, groupId);
 
@@ -171,6 +266,51 @@ public class CommerceNotificationQueueEntryServiceHttp {
 
 	public static
 		com.liferay.commerce.notification.model.CommerceNotificationQueueEntry
+				getCommerceNotificationQueueEntry(
+					HttpPrincipal httpPrincipal,
+					long commerceNotificationQueueEntryId)
+			throws com.liferay.portal.kernel.exception.PortalException {
+
+		try {
+			MethodKey methodKey = new MethodKey(
+				CommerceNotificationQueueEntryServiceUtil.class,
+				"getCommerceNotificationQueueEntry",
+				_getCommerceNotificationQueueEntryParameterTypes5);
+
+			MethodHandler methodHandler = new MethodHandler(
+				methodKey, commerceNotificationQueueEntryId);
+
+			Object returnObj = null;
+
+			try {
+				returnObj = TunnelUtil.invoke(httpPrincipal, methodHandler);
+			}
+			catch (Exception exception) {
+				if (exception instanceof
+						com.liferay.portal.kernel.exception.PortalException) {
+
+					throw (com.liferay.portal.kernel.exception.PortalException)
+						exception;
+				}
+
+				throw new com.liferay.portal.kernel.exception.SystemException(
+					exception);
+			}
+
+			return (com.liferay.commerce.notification.model.
+				CommerceNotificationQueueEntry)returnObj;
+		}
+		catch (com.liferay.portal.kernel.exception.SystemException
+					systemException) {
+
+			_log.error(systemException, systemException);
+
+			throw systemException;
+		}
+	}
+
+	public static
+		com.liferay.commerce.notification.model.CommerceNotificationQueueEntry
 				resendCommerceNotificationQueueEntry(
 					HttpPrincipal httpPrincipal,
 					long commerceNotificationQueueEntryId)
@@ -180,10 +320,61 @@ public class CommerceNotificationQueueEntryServiceHttp {
 			MethodKey methodKey = new MethodKey(
 				CommerceNotificationQueueEntryServiceUtil.class,
 				"resendCommerceNotificationQueueEntry",
-				_resendCommerceNotificationQueueEntryParameterTypes3);
+				_resendCommerceNotificationQueueEntryParameterTypes6);
 
 			MethodHandler methodHandler = new MethodHandler(
 				methodKey, commerceNotificationQueueEntryId);
+
+			Object returnObj = null;
+
+			try {
+				returnObj = TunnelUtil.invoke(httpPrincipal, methodHandler);
+			}
+			catch (Exception exception) {
+				if (exception instanceof
+						com.liferay.portal.kernel.exception.PortalException) {
+
+					throw (com.liferay.portal.kernel.exception.PortalException)
+						exception;
+				}
+
+				throw new com.liferay.portal.kernel.exception.SystemException(
+					exception);
+			}
+
+			return (com.liferay.commerce.notification.model.
+				CommerceNotificationQueueEntry)returnObj;
+		}
+		catch (com.liferay.portal.kernel.exception.SystemException
+					systemException) {
+
+			_log.error(systemException, systemException);
+
+			throw systemException;
+		}
+	}
+
+	public static
+		com.liferay.commerce.notification.model.CommerceNotificationQueueEntry
+				updateCommerceNotificationQueueEntry(
+					HttpPrincipal httpPrincipal,
+					long commerceNotificationQueueEntryId,
+					long commerceNotificationTemplateId, String from,
+					String fromName, String to, String toName, String cc,
+					String bcc, String subject, String body, double priority,
+					boolean sent, java.util.Date sentDate)
+			throws com.liferay.portal.kernel.exception.PortalException {
+
+		try {
+			MethodKey methodKey = new MethodKey(
+				CommerceNotificationQueueEntryServiceUtil.class,
+				"updateCommerceNotificationQueueEntry",
+				_updateCommerceNotificationQueueEntryParameterTypes7);
+
+			MethodHandler methodHandler = new MethodHandler(
+				methodKey, commerceNotificationQueueEntryId,
+				commerceNotificationTemplateId, from, fromName, to, toName, cc,
+				bcc, subject, body, priority, sent, sentDate);
 
 			Object returnObj = null;
 
@@ -218,22 +409,41 @@ public class CommerceNotificationQueueEntryServiceHttp {
 		CommerceNotificationQueueEntryServiceHttp.class);
 
 	private static final Class<?>[]
-		_deleteCommerceNotificationQueueEntryParameterTypes0 = new Class[] {
+		_addCommerceNotificationQueueEntryParameterTypes0 = new Class[] {
+			String.class, long.class, String.class, long.class, long.class,
+			String.class, String.class, String.class, String.class,
+			String.class, String.class, String.class, String.class, double.class
+		};
+	private static final Class<?>[]
+		_deleteCommerceNotificationQueueEntryParameterTypes1 = new Class[] {
 			long.class
 		};
 	private static final Class<?>[]
-		_getCommerceNotificationQueueEntriesParameterTypes1 = new Class[] {
+		_fetchCommerceNotificationQueueEntryByExternalReferenceCodeParameterTypes2 =
+			new Class[] {String.class, long.class};
+	private static final Class<?>[]
+		_getCommerceNotificationQueueEntriesParameterTypes3 = new Class[] {
 			long.class, int.class, int.class,
 			com.liferay.portal.kernel.util.OrderByComparator.class
 		};
 	private static final Class<?>[]
-		_getCommerceNotificationQueueEntriesCountParameterTypes2 = new Class[] {
+		_getCommerceNotificationQueueEntriesCountParameterTypes4 = new Class[] {
 			long.class
 		};
 	private static final Class<?>[]
-		_resendCommerceNotificationQueueEntryParameterTypes3 = new Class[] {
+		_getCommerceNotificationQueueEntryParameterTypes5 = new Class[] {
 			long.class
+		};
+	private static final Class<?>[]
+		_resendCommerceNotificationQueueEntryParameterTypes6 = new Class[] {
+			long.class
+		};
+	private static final Class<?>[]
+		_updateCommerceNotificationQueueEntryParameterTypes7 = new Class[] {
+			long.class, long.class, String.class, String.class, String.class,
+			String.class, String.class, String.class, String.class,
+			String.class, double.class, boolean.class, java.util.Date.class
 		};
 
 }
-// LIFERAY-SERVICE-BUILDER-HASH:1292018833
+// LIFERAY-SERVICE-BUILDER-HASH:1540749061

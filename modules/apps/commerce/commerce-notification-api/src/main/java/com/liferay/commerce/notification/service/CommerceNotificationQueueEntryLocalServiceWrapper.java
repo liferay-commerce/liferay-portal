@@ -79,7 +79,8 @@ public class CommerceNotificationQueueEntryLocalServiceWrapper
 	public
 		com.liferay.commerce.notification.model.CommerceNotificationQueueEntry
 				addCommerceNotificationQueueEntry(
-					long userId, long groupId, String className, long classPK,
+					String externalReferenceCode, long userId, long groupId,
+					String className, long classPK,
 					long commerceNotificationTemplateId, String from,
 					String fromName, String to, String toName, String cc,
 					String bcc, String subject, String body, double priority)
@@ -87,7 +88,7 @@ public class CommerceNotificationQueueEntryLocalServiceWrapper
 
 		return _commerceNotificationQueueEntryLocalService.
 			addCommerceNotificationQueueEntry(
-				userId, groupId, className, classPK,
+				externalReferenceCode, userId, groupId, className, classPK,
 				commerceNotificationTemplateId, from, fromName, to, toName, cc,
 				bcc, subject, body, priority);
 	}
@@ -514,6 +515,24 @@ public class CommerceNotificationQueueEntryLocalServiceWrapper
 	@Override
 	public
 		com.liferay.commerce.notification.model.CommerceNotificationQueueEntry
+				updateCommerceNotificationQueueEntry(
+					long commerceNotificationQueueEntryId,
+					long commerceNotificationTemplateId, String from,
+					String fromName, String to, String toName, String cc,
+					String bcc, String subject, String body, double priority,
+					boolean sent, java.util.Date sentDate)
+			throws com.liferay.portal.kernel.exception.PortalException {
+
+		return _commerceNotificationQueueEntryLocalService.
+			updateCommerceNotificationQueueEntry(
+				commerceNotificationQueueEntryId,
+				commerceNotificationTemplateId, from, fromName, to, toName, cc,
+				bcc, subject, body, priority, sent, sentDate);
+	}
+
+	@Override
+	public
+		com.liferay.commerce.notification.model.CommerceNotificationQueueEntry
 				updateSent(long commerceNotificationQueueEntryId, boolean sent)
 			throws com.liferay.portal.kernel.exception.PortalException {
 
@@ -544,4 +563,4 @@ public class CommerceNotificationQueueEntryLocalServiceWrapper
 		_commerceNotificationQueueEntryLocalService;
 
 }
-// LIFERAY-SERVICE-BUILDER-HASH:-197105920
+// LIFERAY-SERVICE-BUILDER-HASH:1891930336
