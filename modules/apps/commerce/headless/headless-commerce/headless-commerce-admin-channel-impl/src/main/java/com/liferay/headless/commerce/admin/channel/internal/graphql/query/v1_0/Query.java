@@ -17,6 +17,7 @@ import com.liferay.headless.commerce.admin.channel.dto.v1_0.OrderType;
 import com.liferay.headless.commerce.admin.channel.dto.v1_0.PaymentMethodGroupRelOrderType;
 import com.liferay.headless.commerce.admin.channel.dto.v1_0.PaymentMethodGroupRelTerm;
 import com.liferay.headless.commerce.admin.channel.dto.v1_0.ProductDisplayPage;
+import com.liferay.headless.commerce.admin.channel.dto.v1_0.ShippingFixedOption;
 import com.liferay.headless.commerce.admin.channel.dto.v1_0.ShippingFixedOptionOrderType;
 import com.liferay.headless.commerce.admin.channel.dto.v1_0.ShippingFixedOptionTerm;
 import com.liferay.headless.commerce.admin.channel.dto.v1_0.ShippingMethod;
@@ -35,6 +36,7 @@ import com.liferay.headless.commerce.admin.channel.resource.v1_0.PaymentMethodGr
 import com.liferay.headless.commerce.admin.channel.resource.v1_0.PaymentMethodGroupRelTermResource;
 import com.liferay.headless.commerce.admin.channel.resource.v1_0.ProductDisplayPageResource;
 import com.liferay.headless.commerce.admin.channel.resource.v1_0.ShippingFixedOptionOrderTypeResource;
+import com.liferay.headless.commerce.admin.channel.resource.v1_0.ShippingFixedOptionResource;
 import com.liferay.headless.commerce.admin.channel.resource.v1_0.ShippingFixedOptionTermResource;
 import com.liferay.headless.commerce.admin.channel.resource.v1_0.ShippingMethodResource;
 import com.liferay.headless.commerce.admin.channel.resource.v1_0.TaxCategoryResource;
@@ -169,6 +171,14 @@ public class Query {
 
 		_productDisplayPageResourceComponentServiceObjects =
 			productDisplayPageResourceComponentServiceObjects;
+	}
+
+	public static void setShippingFixedOptionResourceComponentServiceObjects(
+		ComponentServiceObjects<ShippingFixedOptionResource>
+			shippingFixedOptionResourceComponentServiceObjects) {
+
+		_shippingFixedOptionResourceComponentServiceObjects =
+			shippingFixedOptionResourceComponentServiceObjects;
 	}
 
 	public static void
@@ -855,6 +865,50 @@ public class Query {
 	/**
 	 * Invoke this method with the command line:
 	 *
+	 * curl -H 'Content-Type: text/plain; charset=utf-8' -X 'POST' 'http://localhost:8080/o/graphql' -d $'{"query": "query {shippingFixedOptionByKey(key: ___){amount, description, id, key, name, priority, shippingFixedOptionOrderTypes, shippingFixedOptionRels, shippingFixedOptionTerms, shippingMethodExternalReferenceCode, shippingMethodId}}"}' -u 'test@liferay.com:test'
+	 */
+	@GraphQLField(
+		description = "Retrieves the shipping fixed option identified by its key, which is unique within the company, with its nested weight and address rules and its order type and term qualifiers. The channel of the shipping method needs the VIEW permission."
+	)
+	public ShippingFixedOption shippingFixedOptionByKey(
+			@GraphQLName("key") String key)
+		throws Exception {
+
+		return _applyComponentServiceObjects(
+			_shippingFixedOptionResourceComponentServiceObjects,
+			this::_populateResourceContext,
+			shippingFixedOptionResource ->
+				shippingFixedOptionResource.getShippingFixedOptionByKey(key));
+	}
+
+	/**
+	 * Invoke this method with the command line:
+	 *
+	 * curl -H 'Content-Type: text/plain; charset=utf-8' -X 'POST' 'http://localhost:8080/o/graphql' -d $'{"query": "query {shippingMethodByExternalReferenceCodeShippingFixedOptions(externalReferenceCode: ___, page: ___, pageSize: ___){items {__}, page, pageSize, totalCount}}"}' -u 'test@liferay.com:test'
+	 */
+	@GraphQLField(
+		description = "Lists the shipping fixed options of the shipping method identified by external reference code, ordered by priority, with their nested weight and address rules and their order type and term qualifiers. The channel of the shipping method needs the VIEW permission."
+	)
+	public ShippingFixedOptionPage
+			shippingMethodByExternalReferenceCodeShippingFixedOptions(
+				@GraphQLName("externalReferenceCode") String
+					externalReferenceCode,
+				@GraphQLName("pageSize") int pageSize,
+				@GraphQLName("page") int page)
+		throws Exception {
+
+		return _applyComponentServiceObjects(
+			_shippingFixedOptionResourceComponentServiceObjects,
+			this::_populateResourceContext,
+			shippingFixedOptionResource -> new ShippingFixedOptionPage(
+				shippingFixedOptionResource.
+					getShippingMethodByExternalReferenceCodeShippingFixedOptionsPage(
+						externalReferenceCode, Pagination.of(page, pageSize))));
+	}
+
+	/**
+	 * Invoke this method with the command line:
+	 *
 	 * curl -H 'Content-Type: text/plain; charset=utf-8' -X 'POST' 'http://localhost:8080/o/graphql' -d $'{"query": "query {shippingFixedOptionIdShippingFixedOptionOrderTypes(filter: ___, id: ___, page: ___, pageSize: ___, search: ___, sorts: ___){items {__}, page, pageSize, totalCount}}"}' -u 'test@liferay.com:test'
 	 */
 	@GraphQLField(
@@ -1507,6 +1561,39 @@ public class Query {
 
 	@GraphQLTypeExtension(Channel.class)
 	public class
+		GetShippingMethodByExternalReferenceCodeShippingFixedOptionsPageTypeExtension {
+
+		public GetShippingMethodByExternalReferenceCodeShippingFixedOptionsPageTypeExtension(
+			Channel channel) {
+
+			_channel = channel;
+		}
+
+		@GraphQLField(
+			description = "Lists the shipping fixed options of the shipping method identified by external reference code, ordered by priority, with their nested weight and address rules and their order type and term qualifiers. The channel of the shipping method needs the VIEW permission."
+		)
+		public ShippingFixedOptionPage
+				shippingMethodByExternalReferenceCodeShippingFixedOptions(
+					@GraphQLName("pageSize") int pageSize,
+					@GraphQLName("page") int page)
+			throws Exception {
+
+			return _applyComponentServiceObjects(
+				_shippingFixedOptionResourceComponentServiceObjects,
+				Query.this::_populateResourceContext,
+				shippingFixedOptionResource -> new ShippingFixedOptionPage(
+					shippingFixedOptionResource.
+						getShippingMethodByExternalReferenceCodeShippingFixedOptionsPage(
+							_channel.getExternalReferenceCode(),
+							Pagination.of(page, pageSize))));
+		}
+
+		private Channel _channel;
+
+	}
+
+	@GraphQLTypeExtension(Channel.class)
+	public class
 		GetChannelByExternalReferenceCodeShippingMethodsPageTypeExtension {
 
 		public GetChannelByExternalReferenceCodeShippingMethodsPageTypeExtension(
@@ -1926,6 +2013,39 @@ public class Query {
 
 		@GraphQLField
 		protected java.util.Collection<ProductDisplayPage> items;
+
+		@GraphQLField
+		protected long lastPage;
+
+		@GraphQLField
+		protected long page;
+
+		@GraphQLField
+		protected long pageSize;
+
+		@GraphQLField
+		protected long totalCount;
+
+	}
+
+	@GraphQLName("ShippingFixedOptionPage")
+	public class ShippingFixedOptionPage {
+
+		public ShippingFixedOptionPage(Page shippingFixedOptionPage) {
+			actions = shippingFixedOptionPage.getActions();
+
+			items = shippingFixedOptionPage.getItems();
+			lastPage = shippingFixedOptionPage.getLastPage();
+			page = shippingFixedOptionPage.getPage();
+			pageSize = shippingFixedOptionPage.getPageSize();
+			totalCount = shippingFixedOptionPage.getTotalCount();
+		}
+
+		@GraphQLField
+		protected Map<String, Map<String, String>> actions;
+
+		@GraphQLField
+		protected java.util.Collection<ShippingFixedOption> items;
 
 		@GraphQLField
 		protected long lastPage;
@@ -2371,6 +2491,26 @@ public class Query {
 	}
 
 	private void _populateResourceContext(
+			ShippingFixedOptionResource shippingFixedOptionResource)
+		throws Exception {
+
+		shippingFixedOptionResource.setContextAcceptLanguage(_acceptLanguage);
+		shippingFixedOptionResource.setContextCompany(_company);
+		shippingFixedOptionResource.setContextHttpServletRequest(
+			_httpServletRequest);
+		shippingFixedOptionResource.setContextHttpServletResponse(
+			_httpServletResponse);
+		shippingFixedOptionResource.setContextUriInfo(_uriInfo);
+		shippingFixedOptionResource.setContextUser(_user);
+		shippingFixedOptionResource.setGroupLocalService(_groupLocalService);
+		shippingFixedOptionResource.setResourceActionLocalService(
+			_resourceActionLocalService);
+		shippingFixedOptionResource.setResourcePermissionLocalService(
+			_resourcePermissionLocalService);
+		shippingFixedOptionResource.setRoleLocalService(_roleLocalService);
+	}
+
+	private void _populateResourceContext(
 			ShippingFixedOptionOrderTypeResource
 				shippingFixedOptionOrderTypeResource)
 		throws Exception {
@@ -2495,6 +2635,8 @@ public class Query {
 		_paymentMethodGroupRelTermResourceComponentServiceObjects;
 	private static ComponentServiceObjects<ProductDisplayPageResource>
 		_productDisplayPageResourceComponentServiceObjects;
+	private static ComponentServiceObjects<ShippingFixedOptionResource>
+		_shippingFixedOptionResourceComponentServiceObjects;
 	private static ComponentServiceObjects<ShippingFixedOptionOrderTypeResource>
 		_shippingFixedOptionOrderTypeResourceComponentServiceObjects;
 	private static ComponentServiceObjects<ShippingFixedOptionTermResource>
@@ -2523,4 +2665,4 @@ public class Query {
 	private com.liferay.portal.kernel.model.User _user;
 
 }
-// LIFERAY-REST-BUILDER-HASH:673421806
+// LIFERAY-REST-BUILDER-HASH:-1562350670

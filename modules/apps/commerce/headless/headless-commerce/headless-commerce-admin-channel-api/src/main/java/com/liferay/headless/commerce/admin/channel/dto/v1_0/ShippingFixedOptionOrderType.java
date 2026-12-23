@@ -21,7 +21,6 @@ import jakarta.annotation.Generated;
 
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.DecimalMin;
-import jakarta.validation.constraints.NotNull;
 
 import jakarta.xml.bind.annotation.XmlRootElement;
 
@@ -45,8 +44,7 @@ import java.util.function.Supplier;
 	value = "ShippingFixedOptionOrderType"
 )
 @io.swagger.v3.oas.annotations.media.Schema(
-	description = "Binding that restricts a fixed-rate shipping option to a specific OrderType; the option appears only when the order matches that type. Created on POST and removed on DELETE; no update operation.",
-	requiredProperties = {"shippingFixedOptionId", "orderTypeId"}
+	description = "Binding that restricts a fixed-rate shipping option to a specific OrderType; the option appears only when the order matches that type. Created on POST and removed on DELETE; no update operation."
 )
 @JsonFilter("Liferay.Vulcan")
 @XmlRootElement(name = "ShippingFixedOptionOrderType")
@@ -245,7 +243,6 @@ public class ShippingFixedOptionOrderType implements Serializable {
 
 	@GraphQLField(description = "Reference to the OrderType (FK identifier).")
 	@JsonProperty(access = JsonProperty.Access.READ_WRITE)
-	@NotNull
 	protected Long orderTypeId;
 
 	@JsonIgnore
@@ -340,7 +337,6 @@ public class ShippingFixedOptionOrderType implements Serializable {
 		description = "Reference to the ShippingFixedOption (FK identifier)."
 	)
 	@JsonProperty(access = JsonProperty.Access.READ_WRITE)
-	@NotNull
 	protected Long shippingFixedOptionId;
 
 	@JsonIgnore
@@ -638,4 +634,4 @@ public class ShippingFixedOptionOrderType implements Serializable {
 	private Map<String, Serializable> _extendedProperties;
 
 }
-// LIFERAY-REST-BUILDER-HASH:-2021334924
+// LIFERAY-REST-BUILDER-HASH:-1571013702

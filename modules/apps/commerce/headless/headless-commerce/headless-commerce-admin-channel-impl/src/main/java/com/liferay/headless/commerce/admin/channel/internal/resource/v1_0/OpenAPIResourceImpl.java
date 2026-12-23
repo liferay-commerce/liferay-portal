@@ -109,6 +109,8 @@ public class OpenAPIResourceImpl {
 
 			add(ProductDisplayPageResourceImpl.class);
 
+			add(ShippingFixedOptionResourceImpl.class);
+
 			add(ShippingFixedOptionOrderTypeResourceImpl.class);
 
 			add(ShippingFixedOptionTermResourceImpl.class);
@@ -124,4 +126,4 @@ public class OpenAPIResourceImpl {
 	};
 
 }
-// LIFERAY-REST-BUILDER-HASH:249452982
+// LIFERAY-REST-BUILDER-HASH:-919351443
