@@ -3436,8 +3436,8 @@ public class CommerceOrderLocalServiceImpl
 
 	private OrderByComparator<CommerceOrder> _toOrderByComparator(Sort sort) {
 		if (sort == null) {
-			sort = SortFactoryUtil.getSort(
-				CommerceOrder.class, Sort.LONG_TYPE, Field.CREATE_DATE, "DESC");
+			sort = SortFactoryUtil.create(
+				Field.CREATE_DATE, Sort.LONG_TYPE, true);
 		}
 		else {
 			sort.setType(Sort.LONG_TYPE);
