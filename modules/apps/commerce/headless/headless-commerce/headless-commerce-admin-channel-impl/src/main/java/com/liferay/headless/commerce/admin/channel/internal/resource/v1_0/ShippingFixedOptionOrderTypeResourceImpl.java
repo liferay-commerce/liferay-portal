@@ -17,6 +17,7 @@ import com.liferay.headless.commerce.admin.channel.resource.v1_0.ShippingFixedOp
 import com.liferay.portal.kernel.search.Sort;
 import com.liferay.portal.kernel.search.filter.Filter;
 import com.liferay.portal.kernel.security.permission.resource.ModelResourcePermission;
+import com.liferay.portal.kernel.util.GetterUtil;
 import com.liferay.portal.kernel.util.HashMapBuilder;
 import com.liferay.portal.vulcan.dto.converter.DTOConverter;
 import com.liferay.portal.vulcan.dto.converter.DTOConverterRegistry;
@@ -115,7 +116,9 @@ public class ShippingFixedOptionOrderTypeResourceImpl
 
 		CommerceOrderType commerceOrderType = null;
 
-		if (shippingFixedOptionOrderType.getOrderTypeId() > 0) {
+		if (GetterUtil.getLong(shippingFixedOptionOrderType.getOrderTypeId()) >
+				0) {
+
 			commerceOrderType = _commerceOrderTypeService.getCommerceOrderType(
 				shippingFixedOptionOrderType.getOrderTypeId());
 		}
