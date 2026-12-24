@@ -15,16 +15,20 @@ import com.liferay.commerce.wish.list.model.CommerceWishListItem;
 import com.liferay.commerce.wish.list.service.CommerceWishListItemLocalService;
 import com.liferay.commerce.wish.list.service.base.CommerceWishListLocalServiceBaseImpl;
 import com.liferay.commerce.wish.list.service.persistence.CommerceWishListItemPersistence;
+import com.liferay.petra.string.StringPool;
 import com.liferay.portal.aop.AopService;
 import com.liferay.portal.configuration.metatype.bnd.util.ConfigurableUtil;
 import com.liferay.portal.kernel.cache.thread.local.ThreadLocalCachable;
 import com.liferay.portal.kernel.dao.orm.QueryUtil;
 import com.liferay.portal.kernel.exception.PortalException;
+import com.liferay.portal.kernel.exception.SystemException;
 import com.liferay.portal.kernel.model.SystemEventConstants;
 import com.liferay.portal.kernel.model.User;
 import com.liferay.portal.kernel.model.UserConstants;
+import com.liferay.portal.kernel.search.Indexable;
+import com.liferay.portal.kernel.search.IndexableType;
+import com.liferay.portal.kernel.service.SystemEventLocalService;
 import com.liferay.portal.kernel.service.UserLocalService;
-import com.liferay.portal.kernel.systemevent.SystemEvent;
 import com.liferay.portal.kernel.util.OrderByComparator;
 import com.liferay.portal.kernel.util.Validator;
 
@@ -48,9 +52,11 @@ import org.osgi.service.component.annotations.Reference;
 public class CommerceWishListLocalServiceImpl
 	extends CommerceWishListLocalServiceBaseImpl {
 
+	@Indexable(type = IndexableType.REINDEX)
 	@Override
 	public CommerceWishList addCommerceWishList(
-			long userId, long groupId, String name, boolean defaultWishList)
+			String externalReferenceCode, long userId, long groupId,
+			String name, boolean defaultWishList)
 		throws PortalException {
 
 		User user = _userLocalService.getUser(userId);
@@ -66,6 +72,7 @@ public class CommerceWishListLocalServiceImpl
 		CommerceWishList commerceWishList = commerceWishListPersistence.create(
 			commerceWishListId);
 
+		commerceWishList.setExternalReferenceCode(externalReferenceCode);
 		commerceWishList.setGroupId(groupId);
 		commerceWishList.setCompanyId(user.getCompanyId());
 		commerceWishList.setUserId(user.getUserId());
@@ -77,7 +84,6 @@ public class CommerceWishListLocalServiceImpl
 	}
 
 	@Override
-	@SystemEvent(type = SystemEventConstants.TYPE_DELETE)
 	public CommerceWishList deleteCommerceWishList(
 			CommerceWishList commerceWishList)
 		throws PortalException {
@@ -86,12 +92,8 @@ public class CommerceWishListLocalServiceImpl
 			throw new RequiredCommerceWishListException();
 		}
 
-		commerceWishListPersistence.remove(commerceWishList);
-
-		_commerceWishListItemLocalService.deleteCommerceWishListItems(
-			commerceWishList.getCommerceWishListId());
-
-		return commerceWishList;
+		return commerceWishListLocalService.forceDeleteCommerceWishList(
+			commerceWishList);
 	}
 
 	@Override
@@ -196,8 +198,8 @@ public class CommerceWishListLocalServiceImpl
 		return commerceWishList;
 	}
 
+	@Indexable(type = IndexableType.DELETE)
 	@Override
-	@SystemEvent(type = SystemEventConstants.TYPE_DELETE)
 	public CommerceWishList forceDeleteCommerceWishList(
 		CommerceWishList commerceWishList) {
 
@@ -205,6 +207,19 @@ public class CommerceWishListLocalServiceImpl
 
 		_commerceWishListItemLocalService.deleteCommerceWishListItems(
 			commerceWishList.getCommerceWishListId());
+
+		try {
+			_systemEventLocalService.addSystemEvent(
+				commerceWishList.getCompanyId(),
+				commerceWishList.getExternalReferenceCode(),
+				CommerceWishList.class.getName(),
+				commerceWishList.getCommerceWishListId(),
+				commerceWishList.getUuid(), null,
+				SystemEventConstants.TYPE_DELETE, StringPool.BLANK);
+		}
+		catch (PortalException portalException) {
+			throw new SystemException(portalException);
+		}
 
 		return commerceWishList;
 	}
@@ -254,6 +269,7 @@ public class CommerceWishListLocalServiceImpl
 		return commerceWishList;
 	}
 
+	@Indexable(type = IndexableType.REINDEX)
 	@Override
 	public CommerceWishList updateCommerceWishList(
 			long commerceWishListId, String name, boolean defaultWishList)
@@ -377,6 +393,9 @@ public class CommerceWishListLocalServiceImpl
 
 	@Reference
 	private CommerceWishListItemPersistence _commerceWishListItemPersistence;
+
+	@Reference
+	private SystemEventLocalService _systemEventLocalService;
 
 	@Reference
 	private UserLocalService _userLocalService;

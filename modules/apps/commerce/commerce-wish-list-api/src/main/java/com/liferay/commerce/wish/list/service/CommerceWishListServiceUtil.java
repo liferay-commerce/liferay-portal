@@ -32,10 +32,12 @@ public class CommerceWishListServiceUtil {
 	 * Never modify this class directly. Add custom service methods to <code>com.liferay.commerce.wish.list.service.impl.CommerceWishListServiceImpl</code> and rerun ServiceBuilder to regenerate this class.
 	 */
 	public static CommerceWishList addCommerceWishList(
-			long groupId, String name, boolean defaultWishList)
+			String externalReferenceCode, long groupId, String name,
+			boolean defaultWishList)
 		throws PortalException {
 
-		return getService().addCommerceWishList(groupId, name, defaultWishList);
+		return getService().addCommerceWishList(
+			externalReferenceCode, groupId, name, defaultWishList);
 	}
 
 	public static void deleteCommerceWishList(long commerceWishListId)
@@ -51,6 +53,14 @@ public class CommerceWishListServiceUtil {
 
 		return getService().fetchCommerceWishList(
 			groupId, defaultWishList, orderByComparator);
+	}
+
+	public static CommerceWishList fetchCommerceWishListByExternalReferenceCode(
+			String externalReferenceCode, long companyId)
+		throws PortalException {
+
+		return getService().fetchCommerceWishListByExternalReferenceCode(
+			externalReferenceCode, companyId);
 	}
 
 	public static CommerceWishList getCommerceWishList(long commerceWishListId)
@@ -106,4 +116,4 @@ public class CommerceWishListServiceUtil {
 			CommerceWishListServiceUtil.class, CommerceWishListService.class);
 
 }
-// LIFERAY-SERVICE-BUILDER-HASH:-478871068
+// LIFERAY-SERVICE-BUILDER-HASH:-1729256728

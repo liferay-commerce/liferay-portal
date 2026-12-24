@@ -21,6 +21,7 @@ dependencies {
 	compileOnly project(":apps:commerce:commerce-product-type-simple")
 	compileOnly project(":apps:commerce:commerce-product-type-virtual-api")
 	compileOnly project(":apps:commerce:commerce-shop-by-diagram-api")
+	compileOnly project(":apps:commerce:commerce-wish-list-api")
 	compileOnly project(":apps:commerce:headless:headless-commerce-core-api")
 	compileOnly project(":apps:commerce:headless:headless-commerce:headless-commerce-admin-catalog-api")
 	compileOnly project(":apps:document-library:document-library-api")
