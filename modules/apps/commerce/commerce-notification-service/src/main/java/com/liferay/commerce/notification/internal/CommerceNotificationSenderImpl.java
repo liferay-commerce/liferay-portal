@@ -89,7 +89,7 @@ public class CommerceNotificationSenderImpl
 
 		_commerceNotificationQueueEntryLocalService.
 			addCommerceNotificationQueueEntry(
-				user.getUserId(), groupId,
+				null, user.getUserId(), groupId,
 				commerceNotificationType.getClassName(object),
 				commerceNotificationType.getClassPK(object),
 				commerceNotificationTemplate.
@@ -107,7 +107,7 @@ public class CommerceNotificationSenderImpl
 
 		_commerceNotificationQueueEntryLocalService.
 			addCommerceNotificationQueueEntry(
-				toUser.getUserId(), groupId,
+				null, toUser.getUserId(), groupId,
 				commerceNotificationType.getClassName(object),
 				commerceNotificationType.getClassPK(object),
 				commerceNotificationTemplate.

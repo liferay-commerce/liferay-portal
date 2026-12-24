@@ -16,13 +16,11 @@ import com.liferay.portal.kernel.dao.orm.Projection;
 import com.liferay.portal.kernel.exception.PortalException;
 import com.liferay.portal.kernel.exception.SystemException;
 import com.liferay.portal.kernel.model.PersistedModel;
-import com.liferay.portal.kernel.model.SystemEventConstants;
 import com.liferay.portal.kernel.search.Indexable;
 import com.liferay.portal.kernel.search.IndexableType;
 import com.liferay.portal.kernel.service.BaseLocalService;
 import com.liferay.portal.kernel.service.PersistedModelLocalService;
 import com.liferay.portal.kernel.service.ServiceContext;
-import com.liferay.portal.kernel.systemevent.SystemEvent;
 import com.liferay.portal.kernel.transaction.Isolation;
 import com.liferay.portal.kernel.transaction.Propagation;
 import com.liferay.portal.kernel.transaction.Transactional;
@@ -76,6 +74,7 @@ public interface CommerceNotificationTemplateLocalService
 	public CommerceNotificationTemplate addCommerceNotificationTemplate(
 		CommerceNotificationTemplate commerceNotificationTemplate);
 
+	@Indexable(type = IndexableType.REINDEX)
 	public CommerceNotificationTemplate addCommerceNotificationTemplate(
 			String externalReferenceCode, long userId, long groupId,
 			String name, String description, String from,
@@ -112,7 +111,6 @@ public interface CommerceNotificationTemplateLocalService
 	 * @throws PortalException
 	 */
 	@Indexable(type = IndexableType.DELETE)
-	@SystemEvent(type = SystemEventConstants.TYPE_DELETE)
 	public CommerceNotificationTemplate deleteCommerceNotificationTemplate(
 			CommerceNotificationTemplate commerceNotificationTemplate)
 		throws PortalException;
@@ -369,6 +367,7 @@ public interface CommerceNotificationTemplateLocalService
 	public CommerceNotificationTemplate updateCommerceNotificationTemplate(
 		CommerceNotificationTemplate commerceNotificationTemplate);
 
+	@Indexable(type = IndexableType.REINDEX)
 	public CommerceNotificationTemplate updateCommerceNotificationTemplate(
 			long commerceNotificationTemplateId, String name,
 			String description, String from, Map<Locale, String> fromNameMap,
@@ -378,4 +377,4 @@ public interface CommerceNotificationTemplateLocalService
 		throws PortalException;
 
 }
-// LIFERAY-SERVICE-BUILDER-HASH:105875675
+// LIFERAY-SERVICE-BUILDER-HASH:-2005268301

@@ -16,15 +16,18 @@ import com.liferay.commerce.notification.type.CommerceNotificationType;
 import com.liferay.commerce.notification.type.CommerceNotificationTypeRegistry;
 import com.liferay.expando.kernel.service.ExpandoRowLocalService;
 import com.liferay.exportimport.kernel.empty.model.EmptyModelManager;
+import com.liferay.petra.string.StringPool;
 import com.liferay.portal.aop.AopService;
 import com.liferay.portal.kernel.exception.PortalException;
 import com.liferay.portal.kernel.model.ResourceConstants;
 import com.liferay.portal.kernel.model.SystemEventConstants;
 import com.liferay.portal.kernel.model.User;
+import com.liferay.portal.kernel.search.Indexable;
+import com.liferay.portal.kernel.search.IndexableType;
 import com.liferay.portal.kernel.service.ResourceLocalService;
 import com.liferay.portal.kernel.service.ServiceContext;
+import com.liferay.portal.kernel.service.SystemEventLocalService;
 import com.liferay.portal.kernel.service.UserLocalService;
-import com.liferay.portal.kernel.systemevent.SystemEvent;
 import com.liferay.portal.kernel.util.Validator;
 import com.liferay.portal.kernel.workflow.WorkflowConstants;
 
@@ -47,6 +50,7 @@ import org.osgi.service.component.annotations.Reference;
 public class CommerceNotificationTemplateLocalServiceImpl
 	extends CommerceNotificationTemplateLocalServiceBaseImpl {
 
+	@Indexable(type = IndexableType.REINDEX)
 	@Override
 	public CommerceNotificationTemplate addCommerceNotificationTemplate(
 			String externalReferenceCode, long userId, long groupId,
@@ -111,8 +115,8 @@ public class CommerceNotificationTemplateLocalServiceImpl
 		return commerceNotificationTemplate;
 	}
 
+	@Indexable(type = IndexableType.DELETE)
 	@Override
-	@SystemEvent(type = SystemEventConstants.TYPE_DELETE)
 	public CommerceNotificationTemplate deleteCommerceNotificationTemplate(
 			CommerceNotificationTemplate commerceNotificationTemplate)
 		throws PortalException {
@@ -148,6 +152,16 @@ public class CommerceNotificationTemplateLocalServiceImpl
 
 		_expandoRowLocalService.deleteRows(
 			commerceNotificationTemplate.getCommerceNotificationTemplateId());
+
+		// System event
+
+		_systemEventLocalService.addSystemEvent(
+			commerceNotificationTemplate.getCompanyId(),
+			commerceNotificationTemplate.getExternalReferenceCode(),
+			CommerceNotificationTemplate.class.getName(),
+			commerceNotificationTemplate.getCommerceNotificationTemplateId(),
+			commerceNotificationTemplate.getUuid(), null,
+			SystemEventConstants.TYPE_DELETE, StringPool.BLANK);
 
 		return commerceNotificationTemplate;
 	}
@@ -216,6 +230,7 @@ public class CommerceNotificationTemplateLocalServiceImpl
 			CommerceNotificationTemplate.class.getName());
 	}
 
+	@Indexable(type = IndexableType.REINDEX)
 	@Override
 	public CommerceNotificationTemplate updateCommerceNotificationTemplate(
 			long commerceNotificationTemplateId, String name,
@@ -293,6 +308,9 @@ public class CommerceNotificationTemplateLocalServiceImpl
 
 	@Reference
 	private ResourceLocalService _resourceLocalService;
+
+	@Reference
+	private SystemEventLocalService _systemEventLocalService;
 
 	@Reference
 	private UserLocalService _userLocalService;

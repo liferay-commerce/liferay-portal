@@ -98,7 +98,7 @@ public class CommerceNotificationQueueEntryLocalServiceTest {
 
 		List<SystemEvent> systemEvents =
 			_systemEventLocalService.getSystemEvents(
-				commerceNotificationQueueEntry.getGroupId(),
+				0,
 				_portal.getClassNameId(
 					commerceNotificationQueueEntry.getModelClassName()),
 				commerceNotificationQueueEntry.getPrimaryKey(),

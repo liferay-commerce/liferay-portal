@@ -33,12 +33,36 @@ public class CommerceNotificationQueueEntryServiceUtil {
 	 *
 	 * Never modify this class directly. Add custom service methods to <code>com.liferay.commerce.notification.service.impl.CommerceNotificationQueueEntryServiceImpl</code> and rerun ServiceBuilder to regenerate this class.
 	 */
+	public static CommerceNotificationQueueEntry
+			addCommerceNotificationQueueEntry(
+				String externalReferenceCode, long groupId, String className,
+				long classPK, long commerceNotificationTemplateId, String from,
+				String fromName, String to, String toName, String cc,
+				String bcc, String subject, String body, double priority)
+		throws PortalException {
+
+		return getService().addCommerceNotificationQueueEntry(
+			externalReferenceCode, groupId, className, classPK,
+			commerceNotificationTemplateId, from, fromName, to, toName, cc, bcc,
+			subject, body, priority);
+	}
+
 	public static void deleteCommerceNotificationQueueEntry(
 			long commerceNotificationQueueEntryId)
 		throws PortalException {
 
 		getService().deleteCommerceNotificationQueueEntry(
 			commerceNotificationQueueEntryId);
+	}
+
+	public static CommerceNotificationQueueEntry
+			fetchCommerceNotificationQueueEntryByExternalReferenceCode(
+				String externalReferenceCode, long companyId)
+		throws PortalException {
+
+		return getService().
+			fetchCommerceNotificationQueueEntryByExternalReferenceCode(
+				externalReferenceCode, companyId);
 	}
 
 	public static List<CommerceNotificationQueueEntry>
@@ -56,6 +80,15 @@ public class CommerceNotificationQueueEntryServiceUtil {
 		throws PortalException {
 
 		return getService().getCommerceNotificationQueueEntriesCount(groupId);
+	}
+
+	public static CommerceNotificationQueueEntry
+			getCommerceNotificationQueueEntry(
+				long commerceNotificationQueueEntryId)
+		throws PortalException {
+
+		return getService().getCommerceNotificationQueueEntry(
+			commerceNotificationQueueEntryId);
 	}
 
 	/**
@@ -76,6 +109,21 @@ public class CommerceNotificationQueueEntryServiceUtil {
 			commerceNotificationQueueEntryId);
 	}
 
+	public static CommerceNotificationQueueEntry
+			updateCommerceNotificationQueueEntry(
+				long commerceNotificationQueueEntryId,
+				long commerceNotificationTemplateId, String from,
+				String fromName, String to, String toName, String cc,
+				String bcc, String subject, String body, double priority,
+				boolean sent, java.util.Date sentDate)
+		throws PortalException {
+
+		return getService().updateCommerceNotificationQueueEntry(
+			commerceNotificationQueueEntryId, commerceNotificationTemplateId,
+			from, fromName, to, toName, cc, bcc, subject, body, priority, sent,
+			sentDate);
+	}
+
 	public static CommerceNotificationQueueEntryService getService() {
 		return _serviceSnapshot.get();
 	}
@@ -86,4 +134,4 @@ public class CommerceNotificationQueueEntryServiceUtil {
 			CommerceNotificationQueueEntryService.class);
 
 }
-// LIFERAY-SERVICE-BUILDER-HASH:-1421283264
+// LIFERAY-SERVICE-BUILDER-HASH:1323949201

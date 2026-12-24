@@ -33,6 +33,7 @@
 		<permissions>
 			<supports>
 				<action-key>ADD_COMMERCE_CHANNEL</action-key>
+				<action-key>ADD_COMMERCE_NOTIFICATION_QUEUE_ENTRY</action-key>
 				<action-key>ADD_COMMERCE_NOTIFICATION_TEMPLATE</action-key>
 				<action-key>DELETE_COMMERCE_NOTIFICATION_QUEUE_ENTRY</action-key>
 				<action-key>PERMISSIONS</action-key>
@@ -46,6 +47,7 @@
 			<guest-defaults />
 			<guest-unsupported>
 				<action-key>ADD_COMMERCE_CHANNEL</action-key>
+				<action-key>ADD_COMMERCE_NOTIFICATION_QUEUE_ENTRY</action-key>
 				<action-key>ADD_COMMERCE_NOTIFICATION_TEMPLATE</action-key>
 				<action-key>DELETE_COMMERCE_NOTIFICATION_QUEUE_ENTRY</action-key>
 				<action-key>PERMISSIONS</action-key>

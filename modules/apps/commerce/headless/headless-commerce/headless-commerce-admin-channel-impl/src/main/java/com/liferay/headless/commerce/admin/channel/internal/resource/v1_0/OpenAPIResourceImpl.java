@@ -101,6 +101,10 @@ public class OpenAPIResourceImpl {
 
 			add(DefaultProductDisplayPageResourceImpl.class);
 
+			add(NotificationQueueEntryResourceImpl.class);
+
+			add(NotificationTemplateResourceImpl.class);
+
 			add(OrderTypeResourceImpl.class);
 
 			add(PaymentMethodGroupRelOrderTypeResourceImpl.class);
@@ -124,4 +128,4 @@ public class OpenAPIResourceImpl {
 	};
 
 }
-// LIFERAY-REST-BUILDER-HASH:249452982
+// LIFERAY-REST-BUILDER-HASH:853345183
