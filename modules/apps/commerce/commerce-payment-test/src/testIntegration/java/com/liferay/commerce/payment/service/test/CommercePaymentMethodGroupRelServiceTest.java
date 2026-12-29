@@ -8,9 +8,11 @@ package com.liferay.commerce.payment.service.test;
 import com.liferay.arquillian.extension.junit.bridge.junit.Arquillian;
 import com.liferay.commerce.currency.model.CommerceCurrency;
 import com.liferay.commerce.currency.test.util.CommerceCurrencyTestUtil;
+import com.liferay.commerce.model.CommerceOrderType;
 import com.liferay.commerce.payment.exception.NoSuchPaymentMethodGroupRelException;
 import com.liferay.commerce.payment.model.CommercePaymentMethodGroupRel;
 import com.liferay.commerce.payment.service.CommercePaymentMethodGroupRelLocalService;
+import com.liferay.commerce.payment.service.CommercePaymentMethodGroupRelQualifierLocalService;
 import com.liferay.commerce.payment.service.CommercePaymentMethodGroupRelService;
 import com.liferay.commerce.product.model.CommerceChannel;
 import com.liferay.commerce.test.util.CommerceTestUtil;
@@ -34,6 +36,8 @@ import com.liferay.portal.kernel.test.util.UserTestUtil;
 import com.liferay.portal.test.rule.Inject;
 import com.liferay.portal.test.rule.LiferayIntegrationTestRule;
 import com.liferay.portal.test.rule.PermissionCheckerMethodTestRule;
+
+import java.util.Collections;
 
 import org.junit.Assert;
 import org.junit.Before;
@@ -119,6 +123,30 @@ public class CommercePaymentMethodGroupRelServiceTest {
 			_commercePaymentMethodGroupRelService.
 				getCommerceAddressRestrictionsCount(
 					_commercePaymentMethodGroupRel2.
+						getCommercePaymentMethodGroupRelId()));
+	}
+
+	@Test
+	@TestInfo("LPD-123823")
+	public void testDeleteCommercePaymentMethodGroupRel() throws Exception {
+		_commercePaymentMethodGroupRelQualifierLocalService.
+			addCommercePaymentMethodGroupRelQualifier(
+				TestPropsValues.getUserId(), CommerceOrderType.class.getName(),
+				RandomTestUtil.randomLong(),
+				_commercePaymentMethodGroupRel1.
+					getCommercePaymentMethodGroupRelId());
+
+		_commercePaymentMethodGroupRelService.
+			deleteCommercePaymentMethodGroupRel(
+				_commercePaymentMethodGroupRel1.
+					getCommercePaymentMethodGroupRelId());
+
+		Assert.assertEquals(
+			Collections.emptyList(),
+			_commercePaymentMethodGroupRelQualifierLocalService.
+				getCommercePaymentMethodGroupRelQualifiers(
+					CommerceOrderType.class.getName(),
+					_commercePaymentMethodGroupRel1.
 						getCommercePaymentMethodGroupRelId()));
 	}
 
@@ -212,6 +240,10 @@ public class CommercePaymentMethodGroupRelServiceTest {
 	@Inject
 	private CommercePaymentMethodGroupRelLocalService
 		_commercePaymentMethodGroupRelLocalService;
+
+	@Inject
+	private CommercePaymentMethodGroupRelQualifierLocalService
+		_commercePaymentMethodGroupRelQualifierLocalService;
 
 	@Inject
 	private CommercePaymentMethodGroupRelService

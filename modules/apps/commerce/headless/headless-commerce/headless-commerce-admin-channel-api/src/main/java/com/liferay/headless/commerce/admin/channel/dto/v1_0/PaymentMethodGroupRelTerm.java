@@ -21,7 +21,6 @@ import jakarta.annotation.Generated;
 
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.DecimalMin;
-import jakarta.validation.constraints.NotNull;
 
 import jakarta.xml.bind.annotation.XmlRootElement;
 
@@ -45,8 +44,7 @@ import java.util.function.Supplier;
 	value = "PaymentMethodGroupRelTerm"
 )
 @io.swagger.v3.oas.annotations.media.Schema(
-	description = "Binding that enables a payment-method group for a specific commerce Term; controls which payment options apply when that term is in effect. Created on POST and removed on DELETE; no update operation.",
-	requiredProperties = {"paymentMethodGroupRelId", "termId"}
+	description = "Binding that enables a payment-method group for a specific commerce Term; controls which payment options apply when that term is in effect. Created on POST and removed on DELETE; no update operation."
 )
 @JsonFilter("Liferay.Vulcan")
 @XmlRootElement(name = "PaymentMethodGroupRelTerm")
@@ -151,7 +149,6 @@ public class PaymentMethodGroupRelTerm implements Serializable {
 		description = "Reference to the PaymentMethodGroupRel (FK identifier)."
 	)
 	@JsonProperty(access = JsonProperty.Access.READ_WRITE)
-	@NotNull
 	protected Long paymentMethodGroupRelId;
 
 	@JsonIgnore
@@ -340,7 +337,6 @@ public class PaymentMethodGroupRelTerm implements Serializable {
 
 	@GraphQLField(description = "Reference to the Term (FK identifier).")
 	@JsonProperty(access = JsonProperty.Access.READ_WRITE)
-	@NotNull
 	protected Long termId;
 
 	@JsonIgnore
@@ -572,4 +568,4 @@ public class PaymentMethodGroupRelTerm implements Serializable {
 	private Map<String, Serializable> _extendedProperties;
 
 }
-// LIFERAY-REST-BUILDER-HASH:266122581
+// LIFERAY-REST-BUILDER-HASH:-242911439

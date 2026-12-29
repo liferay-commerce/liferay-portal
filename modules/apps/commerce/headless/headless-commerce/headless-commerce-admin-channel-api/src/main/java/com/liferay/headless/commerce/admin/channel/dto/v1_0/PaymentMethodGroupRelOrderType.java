@@ -21,7 +21,6 @@ import jakarta.annotation.Generated;
 
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.DecimalMin;
-import jakarta.validation.constraints.NotNull;
 
 import jakarta.xml.bind.annotation.XmlRootElement;
 
@@ -45,8 +44,7 @@ import java.util.function.Supplier;
 	value = "PaymentMethodGroupRelOrderType"
 )
 @io.swagger.v3.oas.annotations.media.Schema(
-	description = "Binding that enables a payment-method group for a specific OrderType; controls which payment options appear at checkout for that order kind. Created on POST and removed on DELETE; no update operation.",
-	requiredProperties = {"paymentMethodGroupRelId", "orderTypeId"}
+	description = "Binding that enables a payment-method group for a specific OrderType; controls which payment options appear at checkout for that order kind. Created on POST and removed on DELETE; no update operation."
 )
 @JsonFilter("Liferay.Vulcan")
 @XmlRootElement(name = "PaymentMethodGroupRelOrderType")
@@ -245,7 +243,6 @@ public class PaymentMethodGroupRelOrderType implements Serializable {
 
 	@GraphQLField(description = "Reference to the OrderType (FK identifier).")
 	@JsonProperty(access = JsonProperty.Access.READ_WRITE)
-	@NotNull
 	protected Long orderTypeId;
 
 	@JsonIgnore
@@ -293,7 +290,6 @@ public class PaymentMethodGroupRelOrderType implements Serializable {
 		description = "Reference to the PaymentMethodGroupRel (FK identifier)."
 	)
 	@JsonProperty(access = JsonProperty.Access.READ_WRITE)
-	@NotNull
 	protected Long paymentMethodGroupRelId;
 
 	@JsonIgnore
@@ -639,4 +635,4 @@ public class PaymentMethodGroupRelOrderType implements Serializable {
 	private Map<String, Serializable> _extendedProperties;
 
 }
-// LIFERAY-REST-BUILDER-HASH:35037990
+// LIFERAY-REST-BUILDER-HASH:-1295330118

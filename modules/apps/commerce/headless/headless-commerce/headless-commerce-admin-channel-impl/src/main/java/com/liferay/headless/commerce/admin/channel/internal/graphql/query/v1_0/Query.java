@@ -14,6 +14,7 @@ import com.liferay.headless.commerce.admin.channel.dto.v1_0.ChannelSite;
 import com.liferay.headless.commerce.admin.channel.dto.v1_0.DefaultCategoryDisplayPage;
 import com.liferay.headless.commerce.admin.channel.dto.v1_0.DefaultProductDisplayPage;
 import com.liferay.headless.commerce.admin.channel.dto.v1_0.OrderType;
+import com.liferay.headless.commerce.admin.channel.dto.v1_0.PaymentMethodGroupRel;
 import com.liferay.headless.commerce.admin.channel.dto.v1_0.PaymentMethodGroupRelOrderType;
 import com.liferay.headless.commerce.admin.channel.dto.v1_0.PaymentMethodGroupRelTerm;
 import com.liferay.headless.commerce.admin.channel.dto.v1_0.ProductDisplayPage;
@@ -32,6 +33,7 @@ import com.liferay.headless.commerce.admin.channel.resource.v1_0.DefaultCategory
 import com.liferay.headless.commerce.admin.channel.resource.v1_0.DefaultProductDisplayPageResource;
 import com.liferay.headless.commerce.admin.channel.resource.v1_0.OrderTypeResource;
 import com.liferay.headless.commerce.admin.channel.resource.v1_0.PaymentMethodGroupRelOrderTypeResource;
+import com.liferay.headless.commerce.admin.channel.resource.v1_0.PaymentMethodGroupRelResource;
 import com.liferay.headless.commerce.admin.channel.resource.v1_0.PaymentMethodGroupRelTermResource;
 import com.liferay.headless.commerce.admin.channel.resource.v1_0.ProductDisplayPageResource;
 import com.liferay.headless.commerce.admin.channel.resource.v1_0.ShippingFixedOptionOrderTypeResource;
@@ -143,6 +145,14 @@ public class Query {
 
 		_orderTypeResourceComponentServiceObjects =
 			orderTypeResourceComponentServiceObjects;
+	}
+
+	public static void setPaymentMethodGroupRelResourceComponentServiceObjects(
+		ComponentServiceObjects<PaymentMethodGroupRelResource>
+			paymentMethodGroupRelResourceComponentServiceObjects) {
+
+		_paymentMethodGroupRelResourceComponentServiceObjects =
+			paymentMethodGroupRelResourceComponentServiceObjects;
 	}
 
 	public static void
@@ -705,6 +715,79 @@ public class Query {
 	/**
 	 * Invoke this method with the command line:
 	 *
+	 * curl -H 'Content-Type: text/plain; charset=utf-8' -X 'POST' 'http://localhost:8080/o/graphql' -d $'{"query": "query {channelByExternalReferenceCodePaymentMethodGroupRel(externalReferenceCode: ___, paymentIntegrationKey: ___){active, description, id, name, paymentIntegrationKey, paymentMethodGroupRelOrderTypes, paymentMethodGroupRelTerms, priority, typeSettings}}"}' -u 'test@liferay.com:test'
+	 */
+	@GraphQLField(
+		description = "Retrieves the payment method that the channel, identified by external reference code, has for the payment integration key. The channel needs the UPDATE permission."
+	)
+	public PaymentMethodGroupRel
+			channelByExternalReferenceCodePaymentMethodGroupRel(
+				@GraphQLName("externalReferenceCode") String
+					externalReferenceCode,
+				@GraphQLName("paymentIntegrationKey") String
+					paymentIntegrationKey)
+		throws Exception {
+
+		return _applyComponentServiceObjects(
+			_paymentMethodGroupRelResourceComponentServiceObjects,
+			this::_populateResourceContext,
+			paymentMethodGroupRelResource ->
+				paymentMethodGroupRelResource.
+					getChannelByExternalReferenceCodePaymentMethodGroupRel(
+						externalReferenceCode, paymentIntegrationKey));
+	}
+
+	/**
+	 * Invoke this method with the command line:
+	 *
+	 * curl -H 'Content-Type: text/plain; charset=utf-8' -X 'POST' 'http://localhost:8080/o/graphql' -d $'{"query": "query {channelByExternalReferenceCodePaymentMethodGroupRels(externalReferenceCode: ___, page: ___, pageSize: ___){items {__}, page, pageSize, totalCount}}"}' -u 'test@liferay.com:test'
+	 */
+	@GraphQLField(
+		description = "Lists the payment methods of the channel identified by external reference code, sorted by priority. The channel needs the UPDATE permission. The page and pageSize parameters paginate the result."
+	)
+	public PaymentMethodGroupRelPage
+			channelByExternalReferenceCodePaymentMethodGroupRels(
+				@GraphQLName("externalReferenceCode") String
+					externalReferenceCode,
+				@GraphQLName("pageSize") int pageSize,
+				@GraphQLName("page") int page)
+		throws Exception {
+
+		return _applyComponentServiceObjects(
+			_paymentMethodGroupRelResourceComponentServiceObjects,
+			this::_populateResourceContext,
+			paymentMethodGroupRelResource -> new PaymentMethodGroupRelPage(
+				paymentMethodGroupRelResource.
+					getChannelByExternalReferenceCodePaymentMethodGroupRelsPage(
+						externalReferenceCode, Pagination.of(page, pageSize))));
+	}
+
+	/**
+	 * Invoke this method with the command line:
+	 *
+	 * curl -H 'Content-Type: text/plain; charset=utf-8' -X 'POST' 'http://localhost:8080/o/graphql' -d $'{"query": "query {channelPaymentMethodGroupRels(channelId: ___, page: ___, pageSize: ___){items {__}, page, pageSize, totalCount}}"}' -u 'test@liferay.com:test'
+	 */
+	@GraphQLField(
+		description = "Lists the payment methods of the channel identified by ID, sorted by priority. The channel needs the UPDATE permission. The page and pageSize parameters paginate the result."
+	)
+	public PaymentMethodGroupRelPage channelPaymentMethodGroupRels(
+			@GraphQLName("channelId") Long channelId,
+			@GraphQLName("pageSize") int pageSize,
+			@GraphQLName("page") int page)
+		throws Exception {
+
+		return _applyComponentServiceObjects(
+			_paymentMethodGroupRelResourceComponentServiceObjects,
+			this::_populateResourceContext,
+			paymentMethodGroupRelResource -> new PaymentMethodGroupRelPage(
+				paymentMethodGroupRelResource.
+					getChannelPaymentMethodGroupRelsPage(
+						channelId, Pagination.of(page, pageSize))));
+	}
+
+	/**
+	 * Invoke this method with the command line:
+	 *
 	 * curl -H 'Content-Type: text/plain; charset=utf-8' -X 'POST' 'http://localhost:8080/o/graphql' -d $'{"query": "query {paymentMethodGroupRelIdPaymentMethodGroupRelOrderTypes(filter: ___, id: ___, page: ___, pageSize: ___, search: ___, sorts: ___){items {__}, page, pageSize, totalCount}}"}' -u 'test@liferay.com:test'
 	 */
 	@GraphQLField(
@@ -1186,6 +1269,36 @@ public class Query {
 	}
 
 	@GraphQLTypeExtension(Channel.class)
+	public class GetChannelPaymentMethodGroupRelsPageTypeExtension {
+
+		public GetChannelPaymentMethodGroupRelsPageTypeExtension(
+			Channel channel) {
+
+			_channel = channel;
+		}
+
+		@GraphQLField(
+			description = "Lists the payment methods of the channel identified by ID, sorted by priority. The channel needs the UPDATE permission. The page and pageSize parameters paginate the result."
+		)
+		public PaymentMethodGroupRelPage paymentMethodGroupRels(
+				@GraphQLName("pageSize") int pageSize,
+				@GraphQLName("page") int page)
+			throws Exception {
+
+			return _applyComponentServiceObjects(
+				_paymentMethodGroupRelResourceComponentServiceObjects,
+				Query.this::_populateResourceContext,
+				paymentMethodGroupRelResource -> new PaymentMethodGroupRelPage(
+					paymentMethodGroupRelResource.
+						getChannelPaymentMethodGroupRelsPage(
+							_channel.getId(), Pagination.of(page, pageSize))));
+		}
+
+		private Channel _channel;
+
+	}
+
+	@GraphQLTypeExtension(Channel.class)
 	public class GetChannelShippingMethodsPageTypeExtension {
 
 		public GetChannelShippingMethodsPageTypeExtension(Channel channel) {
@@ -1467,6 +1580,39 @@ public class Query {
 
 	@GraphQLTypeExtension(Channel.class)
 	public class
+		GetChannelByExternalReferenceCodePaymentMethodGroupRelsPageTypeExtension {
+
+		public GetChannelByExternalReferenceCodePaymentMethodGroupRelsPageTypeExtension(
+			Channel channel) {
+
+			_channel = channel;
+		}
+
+		@GraphQLField(
+			description = "Lists the payment methods of the channel identified by external reference code, sorted by priority. The channel needs the UPDATE permission. The page and pageSize parameters paginate the result."
+		)
+		public PaymentMethodGroupRelPage
+				byExternalReferenceCodePaymentMethodGroupRels(
+					@GraphQLName("pageSize") int pageSize,
+					@GraphQLName("page") int page)
+			throws Exception {
+
+			return _applyComponentServiceObjects(
+				_paymentMethodGroupRelResourceComponentServiceObjects,
+				Query.this::_populateResourceContext,
+				paymentMethodGroupRelResource -> new PaymentMethodGroupRelPage(
+					paymentMethodGroupRelResource.
+						getChannelByExternalReferenceCodePaymentMethodGroupRelsPage(
+							_channel.getExternalReferenceCode(),
+							Pagination.of(page, pageSize))));
+		}
+
+		private Channel _channel;
+
+	}
+
+	@GraphQLTypeExtension(Channel.class)
+	public class
 		GetChannelByExternalReferenceCodeProductDisplayPagesPageTypeExtension {
 
 		public GetChannelByExternalReferenceCodeProductDisplayPagesPageTypeExtension(
@@ -1531,6 +1677,39 @@ public class Query {
 						getChannelByExternalReferenceCodeShippingMethodsPage(
 							_channel.getExternalReferenceCode(),
 							Pagination.of(page, pageSize))));
+		}
+
+		private Channel _channel;
+
+	}
+
+	@GraphQLTypeExtension(Channel.class)
+	public class
+		GetChannelByExternalReferenceCodePaymentMethodGroupRelTypeExtension {
+
+		public GetChannelByExternalReferenceCodePaymentMethodGroupRelTypeExtension(
+			Channel channel) {
+
+			_channel = channel;
+		}
+
+		@GraphQLField(
+			description = "Retrieves the payment method that the channel, identified by external reference code, has for the payment integration key. The channel needs the UPDATE permission."
+		)
+		public PaymentMethodGroupRel
+				byExternalReferenceCodePaymentMethodGroupRel(
+					@GraphQLName("paymentIntegrationKey") String
+						paymentIntegrationKey)
+			throws Exception {
+
+			return _applyComponentServiceObjects(
+				_paymentMethodGroupRelResourceComponentServiceObjects,
+				Query.this::_populateResourceContext,
+				paymentMethodGroupRelResource ->
+					paymentMethodGroupRelResource.
+						getChannelByExternalReferenceCodePaymentMethodGroupRel(
+							_channel.getExternalReferenceCode(),
+							paymentIntegrationKey));
 		}
 
 		private Channel _channel;
@@ -1823,6 +2002,39 @@ public class Query {
 
 		@GraphQLField
 		protected java.util.Collection<OrderType> items;
+
+		@GraphQLField
+		protected long lastPage;
+
+		@GraphQLField
+		protected long page;
+
+		@GraphQLField
+		protected long pageSize;
+
+		@GraphQLField
+		protected long totalCount;
+
+	}
+
+	@GraphQLName("PaymentMethodGroupRelPage")
+	public class PaymentMethodGroupRelPage {
+
+		public PaymentMethodGroupRelPage(Page paymentMethodGroupRelPage) {
+			actions = paymentMethodGroupRelPage.getActions();
+
+			items = paymentMethodGroupRelPage.getItems();
+			lastPage = paymentMethodGroupRelPage.getLastPage();
+			page = paymentMethodGroupRelPage.getPage();
+			pageSize = paymentMethodGroupRelPage.getPageSize();
+			totalCount = paymentMethodGroupRelPage.getTotalCount();
+		}
+
+		@GraphQLField
+		protected Map<String, Map<String, String>> actions;
+
+		@GraphQLField
+		protected java.util.Collection<PaymentMethodGroupRel> items;
 
 		@GraphQLField
 		protected long lastPage;
@@ -2304,6 +2516,26 @@ public class Query {
 	}
 
 	private void _populateResourceContext(
+			PaymentMethodGroupRelResource paymentMethodGroupRelResource)
+		throws Exception {
+
+		paymentMethodGroupRelResource.setContextAcceptLanguage(_acceptLanguage);
+		paymentMethodGroupRelResource.setContextCompany(_company);
+		paymentMethodGroupRelResource.setContextHttpServletRequest(
+			_httpServletRequest);
+		paymentMethodGroupRelResource.setContextHttpServletResponse(
+			_httpServletResponse);
+		paymentMethodGroupRelResource.setContextUriInfo(_uriInfo);
+		paymentMethodGroupRelResource.setContextUser(_user);
+		paymentMethodGroupRelResource.setGroupLocalService(_groupLocalService);
+		paymentMethodGroupRelResource.setResourceActionLocalService(
+			_resourceActionLocalService);
+		paymentMethodGroupRelResource.setResourcePermissionLocalService(
+			_resourcePermissionLocalService);
+		paymentMethodGroupRelResource.setRoleLocalService(_roleLocalService);
+	}
+
+	private void _populateResourceContext(
 			PaymentMethodGroupRelOrderTypeResource
 				paymentMethodGroupRelOrderTypeResource)
 		throws Exception {
@@ -2488,6 +2720,8 @@ public class Query {
 		_defaultProductDisplayPageResourceComponentServiceObjects;
 	private static ComponentServiceObjects<OrderTypeResource>
 		_orderTypeResourceComponentServiceObjects;
+	private static ComponentServiceObjects<PaymentMethodGroupRelResource>
+		_paymentMethodGroupRelResourceComponentServiceObjects;
 	private static ComponentServiceObjects
 		<PaymentMethodGroupRelOrderTypeResource>
 			_paymentMethodGroupRelOrderTypeResourceComponentServiceObjects;
@@ -2523,4 +2757,4 @@ public class Query {
 	private com.liferay.portal.kernel.model.User _user;
 
 }
-// LIFERAY-REST-BUILDER-HASH:673421806
+// LIFERAY-REST-BUILDER-HASH:1663555353

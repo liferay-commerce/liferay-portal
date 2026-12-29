@@ -11,6 +11,7 @@ import com.liferay.headless.commerce.admin.channel.dto.v1_0.Channel;
 import com.liferay.headless.commerce.admin.channel.dto.v1_0.ChannelAccount;
 import com.liferay.headless.commerce.admin.channel.dto.v1_0.DefaultCategoryDisplayPage;
 import com.liferay.headless.commerce.admin.channel.dto.v1_0.DefaultProductDisplayPage;
+import com.liferay.headless.commerce.admin.channel.dto.v1_0.PaymentMethodGroupRel;
 import com.liferay.headless.commerce.admin.channel.dto.v1_0.PaymentMethodGroupRelOrderType;
 import com.liferay.headless.commerce.admin.channel.dto.v1_0.PaymentMethodGroupRelTerm;
 import com.liferay.headless.commerce.admin.channel.dto.v1_0.ProductDisplayPage;
@@ -25,6 +26,7 @@ import com.liferay.headless.commerce.admin.channel.resource.v1_0.ChannelResource
 import com.liferay.headless.commerce.admin.channel.resource.v1_0.DefaultCategoryDisplayPageResource;
 import com.liferay.headless.commerce.admin.channel.resource.v1_0.DefaultProductDisplayPageResource;
 import com.liferay.headless.commerce.admin.channel.resource.v1_0.PaymentMethodGroupRelOrderTypeResource;
+import com.liferay.headless.commerce.admin.channel.resource.v1_0.PaymentMethodGroupRelResource;
 import com.liferay.headless.commerce.admin.channel.resource.v1_0.PaymentMethodGroupRelTermResource;
 import com.liferay.headless.commerce.admin.channel.resource.v1_0.ProductDisplayPageResource;
 import com.liferay.headless.commerce.admin.channel.resource.v1_0.ShippingFixedOptionOrderTypeResource;
@@ -109,6 +111,14 @@ public class Mutation {
 
 		_defaultProductDisplayPageResourceComponentServiceObjects =
 			defaultProductDisplayPageResourceComponentServiceObjects;
+	}
+
+	public static void setPaymentMethodGroupRelResourceComponentServiceObjects(
+		ComponentServiceObjects<PaymentMethodGroupRelResource>
+			paymentMethodGroupRelResourceComponentServiceObjects) {
+
+		_paymentMethodGroupRelResourceComponentServiceObjects =
+			paymentMethodGroupRelResourceComponentServiceObjects;
 	}
 
 	public static void
@@ -719,6 +729,141 @@ public class Mutation {
 				defaultProductDisplayPageResource.
 					postChannelIdDefaultProductDisplayPage(
 						id, defaultProductDisplayPage));
+	}
+
+	@GraphQLField(
+		description = "Deletes the payment method that the channel, identified by external reference code, has for the payment integration key, together with its order types, terms and address restrictions. The channel needs the UPDATE permission."
+	)
+	public boolean deleteChannelByExternalReferenceCodePaymentMethodGroupRel(
+			@GraphQLName("externalReferenceCode") String externalReferenceCode,
+			@GraphQLName("paymentIntegrationKey") String paymentIntegrationKey)
+		throws Exception {
+
+		_applyVoidComponentServiceObjects(
+			_paymentMethodGroupRelResourceComponentServiceObjects,
+			this::_populateResourceContext,
+			paymentMethodGroupRelResource ->
+				paymentMethodGroupRelResource.
+					deleteChannelByExternalReferenceCodePaymentMethodGroupRel(
+						externalReferenceCode, paymentIntegrationKey));
+
+		return true;
+	}
+
+	@GraphQLField(
+		description = "Partially updates the payment method that the channel, identified by external reference code, has for the payment integration key. Omitted fields are left unchanged, and the payment integration key cannot change. The channel needs the UPDATE permission. The order types and terms are replaced only when they are in the body, and an unknown external reference code returns 404."
+	)
+	public PaymentMethodGroupRel
+			patchChannelByExternalReferenceCodePaymentMethodGroupRel(
+				@GraphQLName("externalReferenceCode") String
+					externalReferenceCode,
+				@GraphQLName("paymentIntegrationKey") String
+					paymentIntegrationKey,
+				@GraphQLName("paymentMethodGroupRel") PaymentMethodGroupRel
+					paymentMethodGroupRel)
+		throws Exception {
+
+		return _applyComponentServiceObjects(
+			_paymentMethodGroupRelResourceComponentServiceObjects,
+			this::_populateResourceContext,
+			paymentMethodGroupRelResource ->
+				paymentMethodGroupRelResource.
+					patchChannelByExternalReferenceCodePaymentMethodGroupRel(
+						externalReferenceCode, paymentIntegrationKey,
+						paymentMethodGroupRel));
+	}
+
+	@GraphQLField(
+		description = "Creates or updates a payment method of the channel identified by external reference code. If the channel already has a payment method with the payment integration key in the body, it is updated. Otherwise a payment method is created. The channel needs the UPDATE permission. The order types and terms are replaced only when they are in the body, and an unknown external reference code returns 404."
+	)
+	public PaymentMethodGroupRel
+			createChannelByExternalReferenceCodePaymentMethodGroupRel(
+				@GraphQLName("externalReferenceCode") String
+					externalReferenceCode,
+				@GraphQLName("paymentMethodGroupRel") PaymentMethodGroupRel
+					paymentMethodGroupRel)
+		throws Exception {
+
+		return _applyComponentServiceObjects(
+			_paymentMethodGroupRelResourceComponentServiceObjects,
+			this::_populateResourceContext,
+			paymentMethodGroupRelResource ->
+				paymentMethodGroupRelResource.
+					postChannelByExternalReferenceCodePaymentMethodGroupRel(
+						externalReferenceCode, paymentMethodGroupRel));
+	}
+
+	@GraphQLField(
+		description = "Creates or updates a payment method of the channel identified by ID. If the channel already has a payment method with the payment integration key in the body, it is updated. Otherwise a payment method is created. The channel needs the UPDATE permission. The order types and terms are replaced only when they are in the body, and an unknown external reference code returns 404."
+	)
+	public PaymentMethodGroupRel createChannelPaymentMethodGroupRel(
+			@GraphQLName("channelId") Long channelId,
+			@GraphQLName("paymentMethodGroupRel") PaymentMethodGroupRel
+				paymentMethodGroupRel)
+		throws Exception {
+
+		return _applyComponentServiceObjects(
+			_paymentMethodGroupRelResourceComponentServiceObjects,
+			this::_populateResourceContext,
+			paymentMethodGroupRelResource ->
+				paymentMethodGroupRelResource.postChannelPaymentMethodGroupRel(
+					channelId, paymentMethodGroupRel));
+	}
+
+	@GraphQLField
+	public Response createChannelPaymentMethodGroupRelBatch(
+			@GraphQLName("channelId") Long channelId,
+			@GraphQLName("callbackURL") String callbackURL,
+			@GraphQLName("object") Object object)
+		throws Exception {
+
+		return _applyComponentServiceObjects(
+			_paymentMethodGroupRelResourceComponentServiceObjects,
+			this::_populateResourceContext,
+			paymentMethodGroupRelResource ->
+				paymentMethodGroupRelResource.
+					postChannelPaymentMethodGroupRelBatch(
+						channelId, callbackURL, object));
+	}
+
+	@GraphQLField
+	public Response createChannelPaymentMethodGroupRelsPageExportBatch(
+			@GraphQLName("channelId") Long channelId,
+			@GraphQLName("callbackURL") String callbackURL,
+			@GraphQLName("contentType") String contentType,
+			@GraphQLName("fieldNames") String fieldNames)
+		throws Exception {
+
+		return _applyComponentServiceObjects(
+			_paymentMethodGroupRelResourceComponentServiceObjects,
+			this::_populateResourceContext,
+			paymentMethodGroupRelResource ->
+				paymentMethodGroupRelResource.
+					postChannelPaymentMethodGroupRelsPageExportBatch(
+						channelId, callbackURL, contentType, fieldNames));
+	}
+
+	@GraphQLField(
+		description = "Replaces the payment method that the channel, identified by external reference code, has for the payment integration key, or creates it when the channel has none. Omitted fields are reset, except the type settings, order types and terms, which are left unchanged. The channel needs the UPDATE permission. The order types and terms are replaced only when they are in the body, and an unknown external reference code returns 404."
+	)
+	public PaymentMethodGroupRel
+			updateChannelByExternalReferenceCodePaymentMethodGroupRel(
+				@GraphQLName("externalReferenceCode") String
+					externalReferenceCode,
+				@GraphQLName("paymentIntegrationKey") String
+					paymentIntegrationKey,
+				@GraphQLName("paymentMethodGroupRel") PaymentMethodGroupRel
+					paymentMethodGroupRel)
+		throws Exception {
+
+		return _applyComponentServiceObjects(
+			_paymentMethodGroupRelResourceComponentServiceObjects,
+			this::_populateResourceContext,
+			paymentMethodGroupRelResource ->
+				paymentMethodGroupRelResource.
+					putChannelByExternalReferenceCodePaymentMethodGroupRel(
+						externalReferenceCode, paymentIntegrationKey,
+						paymentMethodGroupRel));
 	}
 
 	@GraphQLField(
@@ -1361,6 +1506,28 @@ public class Mutation {
 	}
 
 	private void _populateResourceContext(
+			PaymentMethodGroupRelResource paymentMethodGroupRelResource)
+		throws Exception {
+
+		paymentMethodGroupRelResource.setContextAcceptLanguage(_acceptLanguage);
+		paymentMethodGroupRelResource.setContextCompany(_company);
+		paymentMethodGroupRelResource.setContextHttpServletRequest(
+			_httpServletRequest);
+		paymentMethodGroupRelResource.setContextHttpServletResponse(
+			_httpServletResponse);
+		paymentMethodGroupRelResource.setContextUriInfo(_uriInfo);
+		paymentMethodGroupRelResource.setContextUser(_user);
+		paymentMethodGroupRelResource.setGroupLocalService(_groupLocalService);
+		paymentMethodGroupRelResource.setRoleLocalService(_roleLocalService);
+
+		paymentMethodGroupRelResource.setVulcanBatchEngineExportTaskResource(
+			_vulcanBatchEngineExportTaskResource);
+
+		paymentMethodGroupRelResource.setVulcanBatchEngineImportTaskResource(
+			_vulcanBatchEngineImportTaskResource);
+	}
+
+	private void _populateResourceContext(
 			PaymentMethodGroupRelOrderTypeResource
 				paymentMethodGroupRelOrderTypeResource)
 		throws Exception {
@@ -1543,6 +1710,8 @@ public class Mutation {
 		_defaultCategoryDisplayPageResourceComponentServiceObjects;
 	private static ComponentServiceObjects<DefaultProductDisplayPageResource>
 		_defaultProductDisplayPageResourceComponentServiceObjects;
+	private static ComponentServiceObjects<PaymentMethodGroupRelResource>
+		_paymentMethodGroupRelResourceComponentServiceObjects;
 	private static ComponentServiceObjects
 		<PaymentMethodGroupRelOrderTypeResource>
 			_paymentMethodGroupRelOrderTypeResourceComponentServiceObjects;
@@ -1578,4 +1747,4 @@ public class Mutation {
 		_vulcanBatchEngineImportTaskResource;
 
 }
-// LIFERAY-REST-BUILDER-HASH:-896408592
+// LIFERAY-REST-BUILDER-HASH:709991889

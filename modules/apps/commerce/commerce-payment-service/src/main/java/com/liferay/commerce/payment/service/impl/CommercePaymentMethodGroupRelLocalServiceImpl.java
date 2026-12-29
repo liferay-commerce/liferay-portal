@@ -10,6 +10,7 @@ import com.liferay.commerce.payment.exception.CommercePaymentMethodGroupRelEngin
 import com.liferay.commerce.payment.exception.CommercePaymentMethodGroupRelNameException;
 import com.liferay.commerce.payment.exception.NoSuchPaymentMethodGroupRelException;
 import com.liferay.commerce.payment.model.CommercePaymentMethodGroupRel;
+import com.liferay.commerce.payment.service.CommercePaymentMethodGroupRelQualifierLocalService;
 import com.liferay.commerce.payment.service.base.CommercePaymentMethodGroupRelLocalServiceBaseImpl;
 import com.liferay.commerce.product.service.CommerceChannelAccountEntryRelLocalService;
 import com.liferay.commerce.service.CommerceAddressRestrictionLocalService;
@@ -24,6 +25,7 @@ import com.liferay.portal.kernel.service.ResourceLocalService;
 import com.liferay.portal.kernel.service.UserLocalService;
 import com.liferay.portal.kernel.systemevent.SystemEvent;
 import com.liferay.portal.kernel.util.LocaleUtil;
+import com.liferay.portal.kernel.util.MapUtil;
 import com.liferay.portal.kernel.util.OrderByComparator;
 import com.liferay.portal.kernel.util.Validator;
 
@@ -168,6 +170,13 @@ public class CommercePaymentMethodGroupRelLocalServiceImpl
 		_commerceChannelAccountEntryRelLocalService.
 			deleteCommerceChannelAccountEntryRels(
 				CommercePaymentMethodGroupRel.class.getName(),
+				commercePaymentMethodGroupRel.
+					getCommercePaymentMethodGroupRelId());
+
+		// Commerce payment method group rel qualifiers
+
+		_commercePaymentMethodGroupRelQualifierLocalService.
+			deleteCommercePaymentMethodGroupRelQualifiers(
 				commercePaymentMethodGroupRel.
 					getCommercePaymentMethodGroupRelId());
 
@@ -349,6 +358,9 @@ public class CommercePaymentMethodGroupRelLocalServiceImpl
 			imageFile = null;
 		}
 
+		_validate(
+			nameMap, commercePaymentMethodGroupRel.getPaymentIntegrationKey());
+
 		commercePaymentMethodGroupRel.setNameMap(nameMap);
 		commercePaymentMethodGroupRel.setDescriptionMap(descriptionMap);
 
@@ -380,11 +392,9 @@ public class CommercePaymentMethodGroupRelLocalServiceImpl
 	private void _validate(Map<Locale, String> nameMap, String engineKey)
 		throws PortalException {
 
-		Locale locale = LocaleUtil.getSiteDefault();
+		if (MapUtil.isEmpty(nameMap) ||
+			Validator.isNull(nameMap.get(LocaleUtil.getSiteDefault()))) {
 
-		String name = nameMap.get(locale);
-
-		if (Validator.isNull(name)) {
 			throw new CommercePaymentMethodGroupRelNameException();
 		}
 
@@ -400,6 +410,10 @@ public class CommercePaymentMethodGroupRelLocalServiceImpl
 	@Reference
 	private CommerceChannelAccountEntryRelLocalService
 		_commerceChannelAccountEntryRelLocalService;
+
+	@Reference
+	private CommercePaymentMethodGroupRelQualifierLocalService
+		_commercePaymentMethodGroupRelQualifierLocalService;
 
 	@Reference
 	private ImageLocalService _imageLocalService;
