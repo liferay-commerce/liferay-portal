@@ -25,6 +25,7 @@ import com.liferay.portal.kernel.service.ResourceLocalService;
 import com.liferay.portal.kernel.service.UserLocalService;
 import com.liferay.portal.kernel.systemevent.SystemEvent;
 import com.liferay.portal.kernel.util.LocaleUtil;
+import com.liferay.portal.kernel.util.MapUtil;
 import com.liferay.portal.kernel.util.OrderByComparator;
 import com.liferay.portal.kernel.util.Validator;
 
@@ -357,6 +358,9 @@ public class CommercePaymentMethodGroupRelLocalServiceImpl
 			imageFile = null;
 		}
 
+		_validate(
+			nameMap, commercePaymentMethodGroupRel.getPaymentIntegrationKey());
+
 		commercePaymentMethodGroupRel.setNameMap(nameMap);
 		commercePaymentMethodGroupRel.setDescriptionMap(descriptionMap);
 
@@ -388,11 +392,9 @@ public class CommercePaymentMethodGroupRelLocalServiceImpl
 	private void _validate(Map<Locale, String> nameMap, String engineKey)
 		throws PortalException {
 
-		Locale locale = LocaleUtil.getSiteDefault();
+		if (MapUtil.isEmpty(nameMap) ||
+			Validator.isNull(nameMap.get(LocaleUtil.getSiteDefault()))) {
 
-		String name = nameMap.get(locale);
-
-		if (Validator.isNull(name)) {
 			throw new CommercePaymentMethodGroupRelNameException();
 		}
 
