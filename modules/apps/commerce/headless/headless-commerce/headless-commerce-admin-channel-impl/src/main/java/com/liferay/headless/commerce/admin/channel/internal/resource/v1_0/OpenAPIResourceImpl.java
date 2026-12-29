@@ -103,6 +103,8 @@ public class OpenAPIResourceImpl {
 
 			add(OrderTypeResourceImpl.class);
 
+			add(PaymentMethodGroupRelResourceImpl.class);
+
 			add(PaymentMethodGroupRelOrderTypeResourceImpl.class);
 
 			add(PaymentMethodGroupRelTermResourceImpl.class);
@@ -124,4 +126,4 @@ public class OpenAPIResourceImpl {
 	};
 
 }
-// LIFERAY-REST-BUILDER-HASH:249452982
+// LIFERAY-REST-BUILDER-HASH:735711099

@@ -17,6 +17,7 @@ import com.liferay.headless.commerce.admin.channel.internal.resource.v1_0.Defaul
 import com.liferay.headless.commerce.admin.channel.internal.resource.v1_0.DefaultProductDisplayPageResourceImpl;
 import com.liferay.headless.commerce.admin.channel.internal.resource.v1_0.OrderTypeResourceImpl;
 import com.liferay.headless.commerce.admin.channel.internal.resource.v1_0.PaymentMethodGroupRelOrderTypeResourceImpl;
+import com.liferay.headless.commerce.admin.channel.internal.resource.v1_0.PaymentMethodGroupRelResourceImpl;
 import com.liferay.headless.commerce.admin.channel.internal.resource.v1_0.PaymentMethodGroupRelTermResourceImpl;
 import com.liferay.headless.commerce.admin.channel.internal.resource.v1_0.ProductDisplayPageResourceImpl;
 import com.liferay.headless.commerce.admin.channel.internal.resource.v1_0.ShippingFixedOptionOrderTypeResourceImpl;
@@ -34,6 +35,7 @@ import com.liferay.headless.commerce.admin.channel.resource.v1_0.DefaultCategory
 import com.liferay.headless.commerce.admin.channel.resource.v1_0.DefaultProductDisplayPageResource;
 import com.liferay.headless.commerce.admin.channel.resource.v1_0.OrderTypeResource;
 import com.liferay.headless.commerce.admin.channel.resource.v1_0.PaymentMethodGroupRelOrderTypeResource;
+import com.liferay.headless.commerce.admin.channel.resource.v1_0.PaymentMethodGroupRelResource;
 import com.liferay.headless.commerce.admin.channel.resource.v1_0.PaymentMethodGroupRelTermResource;
 import com.liferay.headless.commerce.admin.channel.resource.v1_0.ProductDisplayPageResource;
 import com.liferay.headless.commerce.admin.channel.resource.v1_0.ShippingFixedOptionOrderTypeResource;
@@ -78,6 +80,8 @@ public class ServletDataImpl implements ServletData {
 			_defaultCategoryDisplayPageResourceComponentServiceObjects);
 		Mutation.setDefaultProductDisplayPageResourceComponentServiceObjects(
 			_defaultProductDisplayPageResourceComponentServiceObjects);
+		Mutation.setPaymentMethodGroupRelResourceComponentServiceObjects(
+			_paymentMethodGroupRelResourceComponentServiceObjects);
 		Mutation.
 			setPaymentMethodGroupRelOrderTypeResourceComponentServiceObjects(
 				_paymentMethodGroupRelOrderTypeResourceComponentServiceObjects);
@@ -112,6 +116,8 @@ public class ServletDataImpl implements ServletData {
 			_defaultProductDisplayPageResourceComponentServiceObjects);
 		Query.setOrderTypeResourceComponentServiceObjects(
 			_orderTypeResourceComponentServiceObjects);
+		Query.setPaymentMethodGroupRelResourceComponentServiceObjects(
+			_paymentMethodGroupRelResourceComponentServiceObjects);
 		Query.setPaymentMethodGroupRelOrderTypeResourceComponentServiceObjects(
 			_paymentMethodGroupRelOrderTypeResourceComponentServiceObjects);
 		Query.setPaymentMethodGroupRelTermResourceComponentServiceObjects(
@@ -322,6 +328,41 @@ public class ServletDataImpl implements ServletData {
 						new ObjectValuePair<>(
 							DefaultProductDisplayPageResourceImpl.class,
 							"postChannelIdDefaultProductDisplayPage"));
+					put(
+						"mutation#deleteChannelByExternalReferenceCodePaymentMethodGroupRel",
+						new ObjectValuePair<>(
+							PaymentMethodGroupRelResourceImpl.class,
+							"deleteChannelByExternalReferenceCodePaymentMethodGroupRel"));
+					put(
+						"mutation#patchChannelByExternalReferenceCodePaymentMethodGroupRel",
+						new ObjectValuePair<>(
+							PaymentMethodGroupRelResourceImpl.class,
+							"patchChannelByExternalReferenceCodePaymentMethodGroupRel"));
+					put(
+						"mutation#createChannelByExternalReferenceCodePaymentMethodGroupRel",
+						new ObjectValuePair<>(
+							PaymentMethodGroupRelResourceImpl.class,
+							"postChannelByExternalReferenceCodePaymentMethodGroupRel"));
+					put(
+						"mutation#createChannelPaymentMethodGroupRel",
+						new ObjectValuePair<>(
+							PaymentMethodGroupRelResourceImpl.class,
+							"postChannelPaymentMethodGroupRel"));
+					put(
+						"mutation#createChannelPaymentMethodGroupRelBatch",
+						new ObjectValuePair<>(
+							PaymentMethodGroupRelResourceImpl.class,
+							"postChannelPaymentMethodGroupRelBatch"));
+					put(
+						"mutation#createChannelPaymentMethodGroupRelsPageExportBatch",
+						new ObjectValuePair<>(
+							PaymentMethodGroupRelResourceImpl.class,
+							"postChannelPaymentMethodGroupRelsPageExportBatch"));
+					put(
+						"mutation#updateChannelByExternalReferenceCodePaymentMethodGroupRel",
+						new ObjectValuePair<>(
+							PaymentMethodGroupRelResourceImpl.class,
+							"putChannelByExternalReferenceCodePaymentMethodGroupRel"));
 					put(
 						"mutation#deletePaymentMethodGroupRelOrderType",
 						new ObjectValuePair<>(
@@ -565,6 +606,21 @@ public class ServletDataImpl implements ServletData {
 							OrderTypeResourceImpl.class,
 							"getShippingFixedOptionOrderTypeOrderType"));
 					put(
+						"query#channelByExternalReferenceCodePaymentMethodGroupRel",
+						new ObjectValuePair<>(
+							PaymentMethodGroupRelResourceImpl.class,
+							"getChannelByExternalReferenceCodePaymentMethodGroupRel"));
+					put(
+						"query#channelByExternalReferenceCodePaymentMethodGroupRels",
+						new ObjectValuePair<>(
+							PaymentMethodGroupRelResourceImpl.class,
+							"getChannelByExternalReferenceCodePaymentMethodGroupRelsPage"));
+					put(
+						"query#channelPaymentMethodGroupRels",
+						new ObjectValuePair<>(
+							PaymentMethodGroupRelResourceImpl.class,
+							"getChannelPaymentMethodGroupRelsPage"));
+					put(
 						"query#paymentMethodGroupRelIdPaymentMethodGroupRelOrderTypes",
 						new ObjectValuePair<>(
 							PaymentMethodGroupRelOrderTypeResourceImpl.class,
@@ -659,6 +715,11 @@ public class ServletDataImpl implements ServletData {
 							ChannelSiteResourceImpl.class,
 							"getChannelAvailableSitesPage"));
 					put(
+						"query#Channel.paymentMethodGroupRels",
+						new ObjectValuePair<>(
+							PaymentMethodGroupRelResourceImpl.class,
+							"getChannelPaymentMethodGroupRelsPage"));
+					put(
 						"query#Channel.shippingMethods",
 						new ObjectValuePair<>(
 							ShippingMethodResourceImpl.class,
@@ -704,6 +765,11 @@ public class ServletDataImpl implements ServletData {
 							DefaultProductDisplayPageResourceImpl.class,
 							"getChannelByExternalReferenceCodeDefaultProductDisplayPage"));
 					put(
+						"query#Channel.byExternalReferenceCodePaymentMethodGroupRels",
+						new ObjectValuePair<>(
+							PaymentMethodGroupRelResourceImpl.class,
+							"getChannelByExternalReferenceCodePaymentMethodGroupRelsPage"));
+					put(
 						"query#Channel.byExternalReferenceCodeProductDisplayPages",
 						new ObjectValuePair<>(
 							ProductDisplayPageResourceImpl.class,
@@ -713,6 +779,11 @@ public class ServletDataImpl implements ServletData {
 						new ObjectValuePair<>(
 							ShippingMethodResourceImpl.class,
 							"getChannelByExternalReferenceCodeShippingMethodsPage"));
+					put(
+						"query#Channel.byExternalReferenceCodePaymentMethodGroupRel",
+						new ObjectValuePair<>(
+							PaymentMethodGroupRelResourceImpl.class,
+							"getChannelByExternalReferenceCodePaymentMethodGroupRel"));
 				}
 			};
 
@@ -739,6 +810,10 @@ public class ServletDataImpl implements ServletData {
 	@Reference(scope = ReferenceScope.PROTOTYPE_REQUIRED)
 	private ComponentServiceObjects<DefaultProductDisplayPageResource>
 		_defaultProductDisplayPageResourceComponentServiceObjects;
+
+	@Reference(scope = ReferenceScope.PROTOTYPE_REQUIRED)
+	private ComponentServiceObjects<PaymentMethodGroupRelResource>
+		_paymentMethodGroupRelResourceComponentServiceObjects;
 
 	@Reference(scope = ReferenceScope.PROTOTYPE_REQUIRED)
 	private ComponentServiceObjects<PaymentMethodGroupRelOrderTypeResource>
@@ -785,4 +860,4 @@ public class ServletDataImpl implements ServletData {
 		_termResourceComponentServiceObjects;
 
 }
-// LIFERAY-REST-BUILDER-HASH:1118305110
+// LIFERAY-REST-BUILDER-HASH:1069130920
