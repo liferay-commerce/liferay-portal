@@ -13,6 +13,7 @@ import com.liferay.commerce.payment.service.CommercePaymentMethodGroupRelQualifi
 import com.liferay.commerce.payment.service.CommercePaymentMethodGroupRelService;
 import com.liferay.commerce.service.CommerceOrderTypeService;
 import com.liferay.headless.commerce.admin.channel.dto.v1_0.PaymentMethodGroupRelOrderType;
+import com.liferay.headless.commerce.admin.channel.internal.util.v1_0.PaymentMethodGroupRelOrderTypeUtil;
 import com.liferay.headless.commerce.admin.channel.resource.v1_0.PaymentMethodGroupRelOrderTypeResource;
 import com.liferay.portal.kernel.search.Sort;
 import com.liferay.portal.kernel.search.filter.Filter;
@@ -83,8 +84,10 @@ public class PaymentMethodGroupRelOrderTypeResourceImpl
 				PaymentMethodGroupRelOrderType paymentMethodGroupRelOrderType)
 		throws Exception {
 
-		CommerceOrderType commerceOrderType = _getCommerceOrderType(
-			paymentMethodGroupRelOrderType);
+		CommerceOrderType commerceOrderType =
+			PaymentMethodGroupRelOrderTypeUtil.getCommerceOrderType(
+				_commerceOrderTypeService, contextCompany.getCompanyId(),
+				paymentMethodGroupRelOrderType);
 
 		return _toPaymentMethodGroupRelOrderType(
 			_commercePaymentMethodGroupRelQualifierService.
@@ -107,28 +110,6 @@ public class PaymentMethodGroupRelOrderTypeResourceImpl
 				"deletePaymentMethodGroupRelOrderType",
 				_commercePaymentMethodGroupRelQualifierModelResourcePermission)
 		).build();
-	}
-
-	private CommerceOrderType _getCommerceOrderType(
-			PaymentMethodGroupRelOrderType paymentMethodGroupRelOrderType)
-		throws Exception {
-
-		CommerceOrderType commerceOrderType = null;
-
-		if (paymentMethodGroupRelOrderType.getOrderTypeId() > 0) {
-			commerceOrderType = _commerceOrderTypeService.getCommerceOrderType(
-				paymentMethodGroupRelOrderType.getOrderTypeId());
-		}
-		else {
-			commerceOrderType =
-				_commerceOrderTypeService.
-					fetchCommerceOrderTypeByExternalReferenceCode(
-						paymentMethodGroupRelOrderType.
-							getOrderTypeExternalReferenceCode(),
-						contextCompany.getCompanyId());
-		}
-
-		return commerceOrderType;
 	}
 
 	private PaymentMethodGroupRelOrderType _toPaymentMethodGroupRelOrderType(

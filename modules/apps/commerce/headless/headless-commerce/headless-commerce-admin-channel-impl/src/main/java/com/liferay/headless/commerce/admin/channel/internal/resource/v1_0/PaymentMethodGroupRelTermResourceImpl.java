@@ -13,6 +13,7 @@ import com.liferay.commerce.payment.service.CommercePaymentMethodGroupRelService
 import com.liferay.commerce.term.model.CommerceTermEntry;
 import com.liferay.commerce.term.service.CommerceTermEntryService;
 import com.liferay.headless.commerce.admin.channel.dto.v1_0.PaymentMethodGroupRelTerm;
+import com.liferay.headless.commerce.admin.channel.internal.util.v1_0.PaymentMethodGroupRelTermUtil;
 import com.liferay.headless.commerce.admin.channel.resource.v1_0.PaymentMethodGroupRelTermResource;
 import com.liferay.portal.kernel.search.Sort;
 import com.liferay.portal.kernel.search.filter.Filter;
@@ -82,8 +83,10 @@ public class PaymentMethodGroupRelTermResourceImpl
 				Long id, PaymentMethodGroupRelTerm paymentMethodGroupRelTerm)
 		throws Exception {
 
-		CommerceTermEntry commerceTermEntry = _getCommerceTermEntry(
-			paymentMethodGroupRelTerm);
+		CommerceTermEntry commerceTermEntry =
+			PaymentMethodGroupRelTermUtil.getCommerceTermEntry(
+				_commerceTermEntryService, contextCompany.getCompanyId(),
+				paymentMethodGroupRelTerm);
 
 		return _toPaymentMethodGroupRelTerm(
 			_commercePaymentMethodGroupRelQualifierService.
@@ -106,28 +109,6 @@ public class PaymentMethodGroupRelTermResourceImpl
 				"deletePaymentMethodGroupRelTerm",
 				_commercePaymentMethodGroupRelQualifierModelResourcePermission)
 		).build();
-	}
-
-	private CommerceTermEntry _getCommerceTermEntry(
-			PaymentMethodGroupRelTerm paymentMethodGroupRelTerm)
-		throws Exception {
-
-		CommerceTermEntry commerceTerm = null;
-
-		if (paymentMethodGroupRelTerm.getTermId() > 0) {
-			commerceTerm = _commerceTermEntryService.getCommerceTermEntry(
-				paymentMethodGroupRelTerm.getTermId());
-		}
-		else {
-			commerceTerm =
-				_commerceTermEntryService.
-					fetchCommerceTermEntryByExternalReferenceCode(
-						contextCompany.getCompanyId(),
-						paymentMethodGroupRelTerm.
-							getTermExternalReferenceCode());
-		}
-
-		return commerceTerm;
 	}
 
 	private PaymentMethodGroupRelTerm _toPaymentMethodGroupRelTerm(
