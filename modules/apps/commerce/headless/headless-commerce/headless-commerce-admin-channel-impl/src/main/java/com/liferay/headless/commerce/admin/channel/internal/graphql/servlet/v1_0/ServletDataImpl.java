@@ -20,6 +20,7 @@ import com.liferay.headless.commerce.admin.channel.internal.resource.v1_0.Paymen
 import com.liferay.headless.commerce.admin.channel.internal.resource.v1_0.PaymentMethodGroupRelTermResourceImpl;
 import com.liferay.headless.commerce.admin.channel.internal.resource.v1_0.ProductDisplayPageResourceImpl;
 import com.liferay.headless.commerce.admin.channel.internal.resource.v1_0.ShippingFixedOptionOrderTypeResourceImpl;
+import com.liferay.headless.commerce.admin.channel.internal.resource.v1_0.ShippingFixedOptionResourceImpl;
 import com.liferay.headless.commerce.admin.channel.internal.resource.v1_0.ShippingFixedOptionTermResourceImpl;
 import com.liferay.headless.commerce.admin.channel.internal.resource.v1_0.ShippingMethodResourceImpl;
 import com.liferay.headless.commerce.admin.channel.internal.resource.v1_0.TaxCategoryResourceImpl;
@@ -37,6 +38,7 @@ import com.liferay.headless.commerce.admin.channel.resource.v1_0.PaymentMethodGr
 import com.liferay.headless.commerce.admin.channel.resource.v1_0.PaymentMethodGroupRelTermResource;
 import com.liferay.headless.commerce.admin.channel.resource.v1_0.ProductDisplayPageResource;
 import com.liferay.headless.commerce.admin.channel.resource.v1_0.ShippingFixedOptionOrderTypeResource;
+import com.liferay.headless.commerce.admin.channel.resource.v1_0.ShippingFixedOptionResource;
 import com.liferay.headless.commerce.admin.channel.resource.v1_0.ShippingFixedOptionTermResource;
 import com.liferay.headless.commerce.admin.channel.resource.v1_0.ShippingMethodResource;
 import com.liferay.headless.commerce.admin.channel.resource.v1_0.TaxCategoryResource;
@@ -85,6 +87,8 @@ public class ServletDataImpl implements ServletData {
 			_paymentMethodGroupRelTermResourceComponentServiceObjects);
 		Mutation.setProductDisplayPageResourceComponentServiceObjects(
 			_productDisplayPageResourceComponentServiceObjects);
+		Mutation.setShippingFixedOptionResourceComponentServiceObjects(
+			_shippingFixedOptionResourceComponentServiceObjects);
 		Mutation.setShippingFixedOptionOrderTypeResourceComponentServiceObjects(
 			_shippingFixedOptionOrderTypeResourceComponentServiceObjects);
 		Mutation.setShippingFixedOptionTermResourceComponentServiceObjects(
@@ -118,6 +122,8 @@ public class ServletDataImpl implements ServletData {
 			_paymentMethodGroupRelTermResourceComponentServiceObjects);
 		Query.setProductDisplayPageResourceComponentServiceObjects(
 			_productDisplayPageResourceComponentServiceObjects);
+		Query.setShippingFixedOptionResourceComponentServiceObjects(
+			_shippingFixedOptionResourceComponentServiceObjects);
 		Query.setShippingFixedOptionOrderTypeResourceComponentServiceObjects(
 			_shippingFixedOptionOrderTypeResourceComponentServiceObjects);
 		Query.setShippingFixedOptionTermResourceComponentServiceObjects(
@@ -378,6 +384,26 @@ public class ServletDataImpl implements ServletData {
 							ProductDisplayPageResourceImpl.class,
 							"postChannelIdProductDisplayPage"));
 					put(
+						"mutation#deleteShippingFixedOptionByKey",
+						new ObjectValuePair<>(
+							ShippingFixedOptionResourceImpl.class,
+							"deleteShippingFixedOptionByKey"));
+					put(
+						"mutation#patchShippingFixedOptionByKey",
+						new ObjectValuePair<>(
+							ShippingFixedOptionResourceImpl.class,
+							"patchShippingFixedOptionByKey"));
+					put(
+						"mutation#createShippingMethodByExternalReferenceCodeShippingFixedOption",
+						new ObjectValuePair<>(
+							ShippingFixedOptionResourceImpl.class,
+							"postShippingMethodByExternalReferenceCodeShippingFixedOption"));
+					put(
+						"mutation#updateShippingFixedOptionByKey",
+						new ObjectValuePair<>(
+							ShippingFixedOptionResourceImpl.class,
+							"putShippingFixedOptionByKey"));
+					put(
 						"mutation#deleteShippingFixedOptionOrderType",
 						new ObjectValuePair<>(
 							ShippingFixedOptionOrderTypeResourceImpl.class,
@@ -590,6 +616,16 @@ public class ServletDataImpl implements ServletData {
 							ProductDisplayPageResourceImpl.class,
 							"getProductDisplayPage"));
 					put(
+						"query#shippingFixedOptionByKey",
+						new ObjectValuePair<>(
+							ShippingFixedOptionResourceImpl.class,
+							"getShippingFixedOptionByKey"));
+					put(
+						"query#shippingMethodByExternalReferenceCodeShippingFixedOptions",
+						new ObjectValuePair<>(
+							ShippingFixedOptionResourceImpl.class,
+							"getShippingMethodByExternalReferenceCodeShippingFixedOptionsPage"));
+					put(
 						"query#shippingFixedOptionIdShippingFixedOptionOrderTypes",
 						new ObjectValuePair<>(
 							ShippingFixedOptionOrderTypeResourceImpl.class,
@@ -709,6 +745,11 @@ public class ServletDataImpl implements ServletData {
 							ProductDisplayPageResourceImpl.class,
 							"getChannelByExternalReferenceCodeProductDisplayPagesPage"));
 					put(
+						"query#Channel.shippingMethodByExternalReferenceCodeShippingFixedOptions",
+						new ObjectValuePair<>(
+							ShippingFixedOptionResourceImpl.class,
+							"getShippingMethodByExternalReferenceCodeShippingFixedOptionsPage"));
+					put(
 						"query#Channel.byExternalReferenceCodeShippingMethods",
 						new ObjectValuePair<>(
 							ShippingMethodResourceImpl.class,
@@ -753,6 +794,10 @@ public class ServletDataImpl implements ServletData {
 		_productDisplayPageResourceComponentServiceObjects;
 
 	@Reference(scope = ReferenceScope.PROTOTYPE_REQUIRED)
+	private ComponentServiceObjects<ShippingFixedOptionResource>
+		_shippingFixedOptionResourceComponentServiceObjects;
+
+	@Reference(scope = ReferenceScope.PROTOTYPE_REQUIRED)
 	private ComponentServiceObjects<ShippingFixedOptionOrderTypeResource>
 		_shippingFixedOptionOrderTypeResourceComponentServiceObjects;
 
@@ -785,4 +830,4 @@ public class ServletDataImpl implements ServletData {
 		_termResourceComponentServiceObjects;
 
 }
-// LIFERAY-REST-BUILDER-HASH:1118305110
+// LIFERAY-REST-BUILDER-HASH:-1933444604

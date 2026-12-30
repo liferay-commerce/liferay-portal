@@ -97,6 +97,20 @@ components:
                 minimum: 0
                 type: integer
             style: simple
+        keyPathParam:
+            in: path
+            description:
+                Key of the shipping fixed option, unique within the company. Addresses the target resource on the `by-key` paths and stays stable across companies, so it is the natural key used on import.
+            explode: false
+            name: key
+            required: true
+            schema:
+                description:
+                    The resource key
+                example: standard-delivery
+                minLength: 1
+                type: string
+            style: simple
         nestedFieldsQueryParam:
             in: query
             description:
@@ -877,6 +891,87 @@ components:
                     minimum: 0
                     type: integer
             type: object
+        ShippingFixedOption:
+            description:
+                Fixed rate shipping option of a fixed or by-weight shipping method, identified by a key that is unique within the company. Carries its weight and address rules and its order type and term qualifiers as nested arrays.
+            properties:
+                amount:
+                    description:
+                        Shipping cost charged for the option, expressed in the currency of the channel.
+                    example: 9.99
+                    format: double
+                    type: number
+                description:
+                    additionalProperties:
+                        type: string
+                    description:
+                        Localized description. Map keys are locale codes; values are the translated strings.
+                    example:
+                        en_US: Standard Delivery
+                        hr_HR: Standardna dostava
+                        hu_HU: Normál szállítás
+                    type: object
+                id:
+                    description:
+                        Internal long ID of the shipping fixed option; read-only.
+                    example: 30130
+                    format: int64
+                    minimum: 0
+                    readOnly: true
+                    type: integer
+                key:
+                    description:
+                        Key of the shipping fixed option, unique within the company. Required on create; on the by-key paths the path parameter wins.
+                    example: standard-delivery
+                    type: string
+                name:
+                    additionalProperties:
+                        type: string
+                    description:
+                        Localized name. Map keys are locale codes; values are the translated strings.
+                    example:
+                        en_US: Standard Delivery
+                        hr_HR: Standardna dostava
+                        hu_HU: Normál szállítás
+                    type: object
+                priority:
+                    description:
+                        Sort weight among the options of the shipping method; lower values are listed first.
+                    example: 1.2
+                    format: double
+                    type: number
+                shippingFixedOptionOrderTypes:
+                    description:
+                        Order types the option is restricted to, each referenced by orderTypeExternalReferenceCode or orderTypeId. When supplied on write, the array replaces the existing set.
+                    items:
+                        $ref: "#/components/schemas/ShippingFixedOptionOrderType"
+                    type: array
+                shippingFixedOptionRels:
+                    description:
+                        Weight and address rules of the option, used by the by-weight engine. When supplied on write, the array replaces the existing set.
+                    items:
+                        $ref: "#/components/schemas/ShippingFixedOptionRel"
+                    type: array
+                shippingFixedOptionTerms:
+                    description:
+                        Terms the option is restricted to, each referenced by termExternalReferenceCode or termId. When supplied on write, the array replaces the existing set.
+                    items:
+                        $ref: "#/components/schemas/ShippingFixedOptionTerm"
+                    type: array
+                shippingMethodExternalReferenceCode:
+                    description:
+                        External reference code of the shipping method the option belongs to. Used to create the option on the by-key PUT; the path wins on the shipping method paths, and it cannot be changed afterward.
+                    example: AB-34098-789-N
+                    type: string
+                shippingMethodId:
+                    description:
+                        Internal long ID of the shipping method the option belongs to; read-only.
+                    example: 30130
+                    format: int64
+                    minimum: 0
+                    readOnly: true
+                    type: integer
+            type: object
         ShippingFixedOptionOrderType:
             description:
                 Binding that restricts a fixed-rate shipping option to a specific OrderType; the option appears only when the order matches that type. Created on POST and removed on DELETE; no update operation.
@@ -931,9 +1026,76 @@ components:
                     minimum: 0
                     readOnly: true
                     type: integer
-            required:
-                -   shippingFixedOptionId
-                -   orderTypeId
+            type: object
+        ShippingFixedOptionRel:
+            description:
+                Weight and address rule of a shipping fixed option, used by the by-weight engine to price an order shipped from a warehouse to a destination within a weight range.
+            properties:
+                countryISOCode:
+                    description:
+                        ISO 3166-1 alpha-2 code of the destination country; empty matches any country.
+                    example: US
+                    type: string
+                fixedPrice:
+                    description:
+                        Fixed price charged when the rule matches, in the currency of the channel.
+                    example: 5.5
+                    format: double
+                    type: number
+                id:
+                    description:
+                        Internal long ID of the rule; read-only.
+                    example: 30130
+                    format: int64
+                    minimum: 0
+                    readOnly: true
+                    type: integer
+                ratePercentage:
+                    description:
+                        Percentage of the order subtotal added to the price when the rule matches.
+                    example: 2.5
+                    format: double
+                    type: number
+                rateUnitWeightPrice:
+                    description:
+                        Price charged per unit of weight when the rule matches, in the currency of the channel.
+                    example: 1.25
+                    format: double
+                    type: number
+                regionISOCode:
+                    description:
+                        ISO code of the destination region within the country; empty matches any region.
+                    example: CA
+                    type: string
+                warehouseExternalReferenceCode:
+                    description:
+                        External reference code of the warehouse the order ships from; takes precedence over warehouseId. Empty matches any warehouse.
+                    example: AB-34098-789-N
+                    type: string
+                warehouseId:
+                    description:
+                        Internal long ID of the warehouse the order ships from; used when warehouseExternalReferenceCode is empty.
+                    example: 30130
+                    format: int64
+                    minimum: 0
+                    type: integer
+                weightFrom:
+                    description:
+                        Lower bound of the order weight range the rule matches.
+                    example: 0
+                    format: double
+                    type: number
+                weightTo:
+                    description:
+                        Upper bound of the order weight range the rule matches.
+                    example: 10
+                    format: double
+                    type: number
+                zip:
+                    description:
+                        Destination ZIP or postal code pattern; empty matches any code.
+                    example: "90210"
+                    type: string
             type: object
         ShippingFixedOptionTerm:
             description:
@@ -981,9 +1143,6 @@ components:
                     format: int64
                     minimum: 0
                     type: integer
-            required:
-                -   shippingFixedOptionId
-                -   termId
             type: object
         ShippingMethod:
             description:
@@ -5915,6 +6074,275 @@ paths:
             summary: Gets the term associated to the shipping fixed option object.
             tags:
                 -   Term
+    /shipping-fixed-options/by-key/{key}:
+        delete:
+            description:
+                Deletes the shipping fixed option identified by its key, which is unique within the company, together with its weight and address rules and its order type and term qualifiers. The channel of the shipping method needs the UPDATE permission.
+            parameters:
+                -   $ref: "#/components/parameters/keyPathParam"
+            responses:
+                204:
+                    content:
+                        application/json: {}
+                        application/xml: {}
+                401:
+                    content:
+                        application/json:
+                            schema:
+                                $ref: "#/components/schemas/Error"
+                        application/xml:
+                            schema:
+                                $ref: "#/components/schemas/Error"
+                    description:
+                        Authentication information is missing or invalid
+                403:
+                    content:
+                        application/json:
+                            schema:
+                                $ref: "#/components/schemas/Error"
+                        application/xml:
+                            schema:
+                                $ref: "#/components/schemas/Error"
+                    description:
+                        The authenticated user lacks permission for the requested action on this resource.
+                404:
+                    content:
+                        application/json:
+                            schema:
+                                $ref: "#/components/schemas/Error"
+                        application/xml:
+                            schema:
+                                $ref: "#/components/schemas/Error"
+                    description:
+                        The specified resource was not found
+                500:
+                    content:
+                        application/json:
+                            schema:
+                                $ref: "#/components/schemas/Error"
+                        application/xml:
+                            schema:
+                                $ref: "#/components/schemas/Error"
+                    description:
+                        Unexpected error
+            summary: Deletes a shipping fixed option by key.
+            tags:
+                -   ShippingFixedOption
+        get:
+            description:
+                Retrieves the shipping fixed option identified by its key, which is unique within the company, with its nested weight and address rules and its order type and term qualifiers. The channel of the shipping method needs the VIEW permission.
+            parameters:
+                -   $ref: "#/components/parameters/keyPathParam"
+            responses:
+                200:
+                    content:
+                        application/json:
+                            schema:
+                                $ref: "#/components/schemas/ShippingFixedOption"
+                        application/xml:
+                            schema:
+                                $ref: "#/components/schemas/ShippingFixedOption"
+                    description:
+                        Successful operation
+                401:
+                    content:
+                        application/json:
+                            schema:
+                                $ref: "#/components/schemas/Error"
+                        application/xml:
+                            schema:
+                                $ref: "#/components/schemas/Error"
+                    description:
+                        Authentication information is missing or invalid
+                403:
+                    content:
+                        application/json:
+                            schema:
+                                $ref: "#/components/schemas/Error"
+                        application/xml:
+                            schema:
+                                $ref: "#/components/schemas/Error"
+                    description:
+                        The authenticated user lacks permission for the requested action on this resource.
+                404:
+                    content:
+                        application/json:
+                            schema:
+                                $ref: "#/components/schemas/Error"
+                        application/xml:
+                            schema:
+                                $ref: "#/components/schemas/Error"
+                    description:
+                        The specified resource was not found
+                500:
+                    content:
+                        application/json:
+                            schema:
+                                $ref: "#/components/schemas/Error"
+                        application/xml:
+                            schema:
+                                $ref: "#/components/schemas/Error"
+                    description:
+                        Unexpected error
+            summary: Gets a shipping fixed option by key.
+            tags:
+                -   ShippingFixedOption
+        patch:
+            description:
+                Updates the shipping fixed option identified by its key using JSON Merge Patch, so only the supplied fields are modified. A supplied rule or qualifier array replaces the existing set; an omitted array leaves it unchanged. The shipping method cannot be changed. The channel of the shipping method needs the UPDATE permission.
+            parameters:
+                -   $ref: "#/components/parameters/keyPathParam"
+            requestBody:
+                content:
+                    application/json:
+                        schema:
+                            $ref: "#/components/schemas/ShippingFixedOption"
+                    application/xml:
+                        schema:
+                            $ref: "#/components/schemas/ShippingFixedOption"
+                required: true
+            responses:
+                200:
+                    content:
+                        application/json:
+                            schema:
+                                $ref: "#/components/schemas/ShippingFixedOption"
+                        application/xml:
+                            schema:
+                                $ref: "#/components/schemas/ShippingFixedOption"
+                    description:
+                        Successful operation
+                400:
+                    content:
+                        application/json:
+                            schema:
+                                $ref: "#/components/schemas/Error"
+                        application/xml:
+                            schema:
+                                $ref: "#/components/schemas/Error"
+                    description:
+                        The key is blank or already used by another shipping fixed option of the company, or a nested reference is invalid.
+                401:
+                    content:
+                        application/json:
+                            schema:
+                                $ref: "#/components/schemas/Error"
+                        application/xml:
+                            schema:
+                                $ref: "#/components/schemas/Error"
+                    description:
+                        Authentication information is missing or invalid
+                403:
+                    content:
+                        application/json:
+                            schema:
+                                $ref: "#/components/schemas/Error"
+                        application/xml:
+                            schema:
+                                $ref: "#/components/schemas/Error"
+                    description:
+                        The authenticated user lacks permission for the requested action on this resource.
+                404:
+                    content:
+                        application/json:
+                            schema:
+                                $ref: "#/components/schemas/Error"
+                        application/xml:
+                            schema:
+                                $ref: "#/components/schemas/Error"
+                    description:
+                        The specified resource was not found
+                500:
+                    content:
+                        application/json:
+                            schema:
+                                $ref: "#/components/schemas/Error"
+                        application/xml:
+                            schema:
+                                $ref: "#/components/schemas/Error"
+                    description:
+                        Unexpected error
+            summary: Updates a shipping fixed option by key.
+            tags:
+                -   ShippingFixedOption
+        put:
+            description:
+                Creates or replaces the shipping fixed option identified by its key. On create, the shipping method is resolved from shippingMethodExternalReferenceCode. A supplied rule or qualifier array replaces the existing set; an omitted array leaves it unchanged. The channel of the shipping method needs the UPDATE permission.
+            parameters:
+                -   $ref: "#/components/parameters/keyPathParam"
+            requestBody:
+                content:
+                    application/json:
+                        schema:
+                            $ref: "#/components/schemas/ShippingFixedOption"
+                    application/xml:
+                        schema:
+                            $ref: "#/components/schemas/ShippingFixedOption"
+                required: true
+            responses:
+                200:
+                    content:
+                        application/json:
+                            schema:
+                                $ref: "#/components/schemas/ShippingFixedOption"
+                        application/xml:
+                            schema:
+                                $ref: "#/components/schemas/ShippingFixedOption"
+                    description:
+                        Successful operation
+                400:
+                    content:
+                        application/json:
+                            schema:
+                                $ref: "#/components/schemas/Error"
+                        application/xml:
+                            schema:
+                                $ref: "#/components/schemas/Error"
+                    description:
+                        The key is blank or already used by another shipping fixed option of the company, or a nested reference is invalid.
+                401:
+                    content:
+                        application/json:
+                            schema:
+                                $ref: "#/components/schemas/Error"
+                        application/xml:
+                            schema:
+                                $ref: "#/components/schemas/Error"
+                    description:
+                        Authentication information is missing or invalid
+                403:
+                    content:
+                        application/json:
+                            schema:
+                                $ref: "#/components/schemas/Error"
+                        application/xml:
+                            schema:
+                                $ref: "#/components/schemas/Error"
+                    description:
+                        The authenticated user lacks permission for the requested action on this resource.
+                404:
+                    content:
+                        application/json:
+                            schema:
+                                $ref: "#/components/schemas/Error"
+                        application/xml:
+                            schema:
+                                $ref: "#/components/schemas/Error"
+                    description:
+                        The specified resource was not found
+                500:
+                    content:
+                        application/json:
+                            schema:
+                                $ref: "#/components/schemas/Error"
+                        application/xml:
+                            schema:
+                                $ref: "#/components/schemas/Error"
+                    description:
+                        Unexpected error
+            summary: Creates or replaces a shipping fixed option by key.
+            tags:
+                -   ShippingFixedOption
     /shipping-fixed-options/{id}/shipping-fixed-option-order-types:
         get:
             description:
@@ -6396,6 +6824,150 @@ paths:
             summary: Updates a shipping method by external reference code.
             tags:
                 -   ShippingMethod
+    /shipping-methods/by-externalReferenceCode/{externalReferenceCode}/shipping-fixed-options:
+        get:
+            description:
+                Lists the shipping fixed options of the shipping method identified by external reference code, ordered by priority, with their nested weight and address rules and their order type and term qualifiers. The channel of the shipping method needs the VIEW permission.
+            parameters:
+                -   $ref: "#/components/parameters/externalReferenceCodePathParam"
+                -   $ref: "#/components/parameters/pageQueryParam"
+                -   $ref: "#/components/parameters/pageSizeQueryParam"
+            responses:
+                200:
+                    content:
+                        application/json:
+                            schema:
+                                items:
+                                    $ref: "#/components/schemas/ShippingFixedOption"
+                                type: array
+                        application/xml:
+                            schema:
+                                items:
+                                    $ref: "#/components/schemas/ShippingFixedOption"
+                                type: array
+                    description:
+                        Successful operation
+                401:
+                    content:
+                        application/json:
+                            schema:
+                                $ref: "#/components/schemas/Error"
+                        application/xml:
+                            schema:
+                                $ref: "#/components/schemas/Error"
+                    description:
+                        Authentication information is missing or invalid
+                403:
+                    content:
+                        application/json:
+                            schema:
+                                $ref: "#/components/schemas/Error"
+                        application/xml:
+                            schema:
+                                $ref: "#/components/schemas/Error"
+                    description:
+                        The authenticated user lacks permission for the requested action on this resource.
+                404:
+                    content:
+                        application/json:
+                            schema:
+                                $ref: "#/components/schemas/Error"
+                        application/xml:
+                            schema:
+                                $ref: "#/components/schemas/Error"
+                    description:
+                        The specified resource was not found
+                500:
+                    content:
+                        application/json:
+                            schema:
+                                $ref: "#/components/schemas/Error"
+                        application/xml:
+                            schema:
+                                $ref: "#/components/schemas/Error"
+                    description:
+                        Unexpected error
+            summary: Gets a list of the shipping fixed options of a shipping method by external reference code.
+            tags:
+                -   ShippingFixedOption
+        post:
+            description:
+                Creates a shipping fixed option under the shipping method identified by external reference code, or updates the existing fixed option of that shipping method with the same key. The nested weight and address rules and the order type and term qualifiers reference their targets by external reference code or ISO code. The channel of the shipping method needs the UPDATE permission.
+            parameters:
+                -   $ref: "#/components/parameters/externalReferenceCodePathParam"
+            requestBody:
+                content:
+                    application/json:
+                        schema:
+                            $ref: "#/components/schemas/ShippingFixedOption"
+                    application/xml:
+                        schema:
+                            $ref: "#/components/schemas/ShippingFixedOption"
+                required: true
+            responses:
+                200:
+                    content:
+                        application/json:
+                            schema:
+                                $ref: "#/components/schemas/ShippingFixedOption"
+                        application/xml:
+                            schema:
+                                $ref: "#/components/schemas/ShippingFixedOption"
+                    description:
+                        Successful operation
+                400:
+                    content:
+                        application/json:
+                            schema:
+                                $ref: "#/components/schemas/Error"
+                        application/xml:
+                            schema:
+                                $ref: "#/components/schemas/Error"
+                    description:
+                        The key is blank or already used by another shipping fixed option of the company, or a nested reference is invalid.
+                401:
+                    content:
+                        application/json:
+                            schema:
+                                $ref: "#/components/schemas/Error"
+                        application/xml:
+                            schema:
+                                $ref: "#/components/schemas/Error"
+                    description:
+                        Authentication information is missing or invalid
+                403:
+                    content:
+                        application/json:
+                            schema:
+                                $ref: "#/components/schemas/Error"
+                        application/xml:
+                            schema:
+                                $ref: "#/components/schemas/Error"
+                    description:
+                        The authenticated user lacks permission for the requested action on this resource.
+                404:
+                    content:
+                        application/json:
+                            schema:
+                                $ref: "#/components/schemas/Error"
+                        application/xml:
+                            schema:
+                                $ref: "#/components/schemas/Error"
+                    description:
+                        The specified resource was not found
+                500:
+                    content:
+                        application/json:
+                            schema:
+                                $ref: "#/components/schemas/Error"
+                        application/xml:
+                            schema:
+                                $ref: "#/components/schemas/Error"
+                    description:
+                        Unexpected error
+            summary: Creates or updates a shipping fixed option of a shipping method by external reference code.
+            tags:
+                -   ShippingFixedOption
     /tax-categories:
         get:
             description:
@@ -6915,6 +7487,9 @@ tags:
     -   description:
             Mappings of products to SEO-friendly display pages within a channel.
         name: ProductDisplayPage
+    -   description:
+            Fixed rate shipping options of a shipping method, addressed by a key that is unique within the company, with their weight and address rules and qualifiers nested.
+        name: ShippingFixedOption
     -   description:
             Bindings that restrict a fixed-rate shipping option to a specific OrderType.
         name: ShippingFixedOptionOrderType

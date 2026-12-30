@@ -14,6 +14,7 @@ import com.liferay.headless.commerce.admin.channel.dto.v1_0.DefaultProductDispla
 import com.liferay.headless.commerce.admin.channel.dto.v1_0.PaymentMethodGroupRelOrderType;
 import com.liferay.headless.commerce.admin.channel.dto.v1_0.PaymentMethodGroupRelTerm;
 import com.liferay.headless.commerce.admin.channel.dto.v1_0.ProductDisplayPage;
+import com.liferay.headless.commerce.admin.channel.dto.v1_0.ShippingFixedOption;
 import com.liferay.headless.commerce.admin.channel.dto.v1_0.ShippingFixedOptionOrderType;
 import com.liferay.headless.commerce.admin.channel.dto.v1_0.ShippingFixedOptionTerm;
 import com.liferay.headless.commerce.admin.channel.dto.v1_0.ShippingMethod;
@@ -28,6 +29,7 @@ import com.liferay.headless.commerce.admin.channel.resource.v1_0.PaymentMethodGr
 import com.liferay.headless.commerce.admin.channel.resource.v1_0.PaymentMethodGroupRelTermResource;
 import com.liferay.headless.commerce.admin.channel.resource.v1_0.ProductDisplayPageResource;
 import com.liferay.headless.commerce.admin.channel.resource.v1_0.ShippingFixedOptionOrderTypeResource;
+import com.liferay.headless.commerce.admin.channel.resource.v1_0.ShippingFixedOptionResource;
 import com.liferay.headless.commerce.admin.channel.resource.v1_0.ShippingFixedOptionTermResource;
 import com.liferay.headless.commerce.admin.channel.resource.v1_0.ShippingMethodResource;
 import com.liferay.headless.commerce.admin.channel.resource.v1_0.TaxCategoryResource;
@@ -135,6 +137,14 @@ public class Mutation {
 
 		_productDisplayPageResourceComponentServiceObjects =
 			productDisplayPageResourceComponentServiceObjects;
+	}
+
+	public static void setShippingFixedOptionResourceComponentServiceObjects(
+		ComponentServiceObjects<ShippingFixedOptionResource>
+			shippingFixedOptionResourceComponentServiceObjects) {
+
+		_shippingFixedOptionResourceComponentServiceObjects =
+			shippingFixedOptionResourceComponentServiceObjects;
 	}
 
 	public static void
@@ -911,6 +921,77 @@ public class Mutation {
 	}
 
 	@GraphQLField(
+		description = "Deletes the shipping fixed option identified by its key, which is unique within the company, together with its weight and address rules and its order type and term qualifiers. The channel of the shipping method needs the UPDATE permission."
+	)
+	public boolean deleteShippingFixedOptionByKey(
+			@GraphQLName("key") String key)
+		throws Exception {
+
+		_applyVoidComponentServiceObjects(
+			_shippingFixedOptionResourceComponentServiceObjects,
+			this::_populateResourceContext,
+			shippingFixedOptionResource ->
+				shippingFixedOptionResource.deleteShippingFixedOptionByKey(
+					key));
+
+		return true;
+	}
+
+	@GraphQLField(
+		description = "Updates the shipping fixed option identified by its key using JSON Merge Patch, so only the supplied fields are modified. A supplied rule or qualifier array replaces the existing set; an omitted array leaves it unchanged. The shipping method cannot be changed. The channel of the shipping method needs the UPDATE permission."
+	)
+	public ShippingFixedOption patchShippingFixedOptionByKey(
+			@GraphQLName("key") String key,
+			@GraphQLName("shippingFixedOption") ShippingFixedOption
+				shippingFixedOption)
+		throws Exception {
+
+		return _applyComponentServiceObjects(
+			_shippingFixedOptionResourceComponentServiceObjects,
+			this::_populateResourceContext,
+			shippingFixedOptionResource ->
+				shippingFixedOptionResource.patchShippingFixedOptionByKey(
+					key, shippingFixedOption));
+	}
+
+	@GraphQLField(
+		description = "Creates a shipping fixed option under the shipping method identified by external reference code, or updates the existing fixed option of that shipping method with the same key. The nested weight and address rules and the order type and term qualifiers reference their targets by external reference code or ISO code. The channel of the shipping method needs the UPDATE permission."
+	)
+	public ShippingFixedOption
+			createShippingMethodByExternalReferenceCodeShippingFixedOption(
+				@GraphQLName("externalReferenceCode") String
+					externalReferenceCode,
+				@GraphQLName("shippingFixedOption") ShippingFixedOption
+					shippingFixedOption)
+		throws Exception {
+
+		return _applyComponentServiceObjects(
+			_shippingFixedOptionResourceComponentServiceObjects,
+			this::_populateResourceContext,
+			shippingFixedOptionResource ->
+				shippingFixedOptionResource.
+					postShippingMethodByExternalReferenceCodeShippingFixedOption(
+						externalReferenceCode, shippingFixedOption));
+	}
+
+	@GraphQLField(
+		description = "Creates or replaces the shipping fixed option identified by its key. On create, the shipping method is resolved from shippingMethodExternalReferenceCode. A supplied rule or qualifier array replaces the existing set; an omitted array leaves it unchanged. The channel of the shipping method needs the UPDATE permission."
+	)
+	public ShippingFixedOption updateShippingFixedOptionByKey(
+			@GraphQLName("key") String key,
+			@GraphQLName("shippingFixedOption") ShippingFixedOption
+				shippingFixedOption)
+		throws Exception {
+
+		return _applyComponentServiceObjects(
+			_shippingFixedOptionResourceComponentServiceObjects,
+			this::_populateResourceContext,
+			shippingFixedOptionResource ->
+				shippingFixedOptionResource.putShippingFixedOptionByKey(
+					key, shippingFixedOption));
+	}
+
+	@GraphQLField(
 		description = "Deletes the fixed-shipping-option-to-order-type relation by its internal ID. Idempotent. A follow-up call on an entity that has already been deleted returns 404. Calls CommerceShippingFixedOptionQualifierService.deleteCommerceShippingFixedOptionQualifier. Validation -- NoSuchShippingFixedOptionQualifierException -> 404 when qualifier ID not found."
 	)
 	public boolean deleteShippingFixedOptionOrderType(
@@ -1438,6 +1519,28 @@ public class Mutation {
 	}
 
 	private void _populateResourceContext(
+			ShippingFixedOptionResource shippingFixedOptionResource)
+		throws Exception {
+
+		shippingFixedOptionResource.setContextAcceptLanguage(_acceptLanguage);
+		shippingFixedOptionResource.setContextCompany(_company);
+		shippingFixedOptionResource.setContextHttpServletRequest(
+			_httpServletRequest);
+		shippingFixedOptionResource.setContextHttpServletResponse(
+			_httpServletResponse);
+		shippingFixedOptionResource.setContextUriInfo(_uriInfo);
+		shippingFixedOptionResource.setContextUser(_user);
+		shippingFixedOptionResource.setGroupLocalService(_groupLocalService);
+		shippingFixedOptionResource.setRoleLocalService(_roleLocalService);
+
+		shippingFixedOptionResource.setVulcanBatchEngineExportTaskResource(
+			_vulcanBatchEngineExportTaskResource);
+
+		shippingFixedOptionResource.setVulcanBatchEngineImportTaskResource(
+			_vulcanBatchEngineImportTaskResource);
+	}
+
+	private void _populateResourceContext(
 			ShippingFixedOptionOrderTypeResource
 				shippingFixedOptionOrderTypeResource)
 		throws Exception {
@@ -1550,6 +1653,8 @@ public class Mutation {
 		_paymentMethodGroupRelTermResourceComponentServiceObjects;
 	private static ComponentServiceObjects<ProductDisplayPageResource>
 		_productDisplayPageResourceComponentServiceObjects;
+	private static ComponentServiceObjects<ShippingFixedOptionResource>
+		_shippingFixedOptionResourceComponentServiceObjects;
 	private static ComponentServiceObjects<ShippingFixedOptionOrderTypeResource>
 		_shippingFixedOptionOrderTypeResourceComponentServiceObjects;
 	private static ComponentServiceObjects<ShippingFixedOptionTermResource>
@@ -1578,4 +1683,4 @@ public class Mutation {
 		_vulcanBatchEngineImportTaskResource;
 
 }
-// LIFERAY-REST-BUILDER-HASH:-896408592
+// LIFERAY-REST-BUILDER-HASH:1708917658
