@@ -56,7 +56,7 @@
 			<div class="lfr-user-action">
 				<portlet:actionURL name="updateSocialRequest" var="confirmURL">
 					<portlet:param name="redirect" value="<%= currentURL %>" />
-					<portlet:param name="requestId" value="<%= String.valueOf(socialRequest.getRequestId()) %>" />
+					<portlet:param name="socialRequestId" value="<%= String.valueOf(socialRequest.getRequestId()) %>" />
 					<portlet:param name="status" value="<%= String.valueOf(SocialRequestConstants.STATUS_CONFIRM) %>" />
 				</portlet:actionURL>
 
@@ -66,7 +66,7 @@
 
 				<portlet:actionURL name="updateSocialRequest" var="ignoreURL">
 					<portlet:param name="redirect" value="<%= currentURL %>" />
-					<portlet:param name="requestId" value="<%= String.valueOf(socialRequest.getRequestId()) %>" />
+					<portlet:param name="socialRequestId" value="<%= String.valueOf(socialRequest.getRequestId()) %>" />
 					<portlet:param name="status" value="<%= String.valueOf(SocialRequestConstants.STATUS_IGNORE) %>" />
 				</portlet:actionURL>
 

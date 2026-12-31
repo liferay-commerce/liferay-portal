@@ -77,6 +77,7 @@ import com.liferay.portal.kernel.util.OrderByComparator;
 import com.liferay.portal.kernel.util.ParamUtil;
 import com.liferay.portal.kernel.util.Portal;
 import com.liferay.portal.kernel.util.StringUtil;
+import com.liferay.portal.kernel.util.Validator;
 import com.liferay.portal.kernel.util.WebKeys;
 import com.liferay.portal.kernel.util.comparator.UserLastNameComparator;
 import com.liferay.portal.kernel.workflow.WorkflowConstants;
@@ -719,6 +720,8 @@ public class ContactsCenterPortlet extends MVCPortlet {
 			actionRequest, "socialRequestId");
 		int status = ParamUtil.getInteger(actionRequest, "status");
 
+		String redirect = getRedirect(actionRequest, actionResponse);
+
 		JSONObject jsonObject = jsonFactory.createJSONObject();
 
 		try {
@@ -757,7 +760,17 @@ public class ContactsCenterPortlet extends MVCPortlet {
 				_log.debug(exception);
 			}
 
+			if (Validator.isNotNull(redirect)) {
+				SessionErrors.add(actionRequest, exception.getClass());
+			}
+
 			jsonObject.put("success", Boolean.FALSE);
+		}
+
+		if (Validator.isNotNull(redirect)) {
+			actionResponse.sendRedirect(redirect);
+
+			return;
 		}
 
 		writeJSON(actionRequest, actionResponse, jsonObject);

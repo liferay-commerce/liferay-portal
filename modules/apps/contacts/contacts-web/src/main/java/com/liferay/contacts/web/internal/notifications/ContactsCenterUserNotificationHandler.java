@@ -101,8 +101,6 @@ public class ContactsCenterUserNotificationHandler
 					liferayPortletResponse, ContactsPortletKeys.CONTACTS_CENTER
 				).setActionName(
 					"updateSocialRequest"
-				).setRedirect(
-					serviceContext.getLayoutFullURL()
 				).setParameter(
 					"socialRequestId", socialRequestId
 				).setParameter(
@@ -118,8 +116,6 @@ public class ContactsCenterUserNotificationHandler
 					liferayPortletResponse, ContactsPortletKeys.CONTACTS_CENTER
 				).setActionName(
 					"updateSocialRequest"
-				).setRedirect(
-					serviceContext.getLayoutFullURL()
 				).setParameter(
 					"socialRequestId", socialRequestId
 				).setParameter(
