@@ -11,6 +11,7 @@ import {dataApiHelpersTest} from '../../../fixtures/dataApiHelpersTest';
 import {featureFlagsTest} from '../../../fixtures/featureFlagsTest';
 import {isolatedSiteTest} from '../../../fixtures/isolatedSiteTest';
 import {loginTest} from '../../../fixtures/loginTest';
+import {notificationsPagesTest} from '../../../fixtures/notificationsPagesTest';
 import {getRandomInt} from '../../../utils/getRandomInt';
 import getRandomString from '../../../utils/getRandomString';
 import {performLoginViaApi, userData} from '../../../utils/performLogin';
@@ -23,7 +24,94 @@ export const test = mergeTests(
 		'LPS-178052': {enabled: true},
 	}),
 	isolatedSiteTest,
-	loginTest()
+	loginTest(),
+	notificationsPagesTest
+);
+
+test(
+	'Connection request can be ignored and confirmed',
+	{tag: '@LPD-124669'},
+	async ({apiHelpers, contactsCenterPage, notificationsPage, page, site}) => {
+		await contactsCenterPage.createPage(apiHelpers, site.id, {
+			title: 'contacts-center',
+		});
+
+		const userAccount =
+			await apiHelpers.headlessAdminUser.postUserAccount();
+
+		userData[userAccount.alternateName] = {
+			name: userAccount.givenName,
+			password: 'test',
+			surname: userAccount.familyName,
+		};
+
+		const sendConnectionRequest = async () => {
+			await performLoginViaApi({
+				page,
+				screenName: userAccount.alternateName,
+			});
+
+			await contactsCenterPage.goTo(site.name);
+
+			await contactsCenterPage.contactListItem('Test, Test').click();
+			await Promise.all([
+				page.waitForResponse((response) =>
+					response.url().includes('requestSocialRelation')
+				),
+				contactsCenterPage.connectButton.click(),
+			]);
+
+			await performLoginViaApi({page, screenName: 'test'});
+		};
+
+		const noRequestsMessage = page.getByText(
+			'You have no pending request.'
+		);
+
+		await test.step('Ignore a request from its notification', async () => {
+			await sendConnectionRequest();
+
+			await notificationsPage.goto();
+
+			await page.getByRole('link', {name: /^Requests List/}).click();
+
+			await contactsCenterPage.ignoreLink.click();
+
+			await expect(contactsCenterPage.ignoreLink).toBeHidden();
+
+			await contactsCenterPage.goToConnectionRequests(site.name);
+
+			await expect(noRequestsMessage).toBeVisible();
+		});
+
+		await test.step('Ignore a request from the request list', async () => {
+			await sendConnectionRequest();
+
+			await contactsCenterPage.goToConnectionRequests(site.name);
+
+			await contactsCenterPage.ignoreLink.click();
+
+			await expect(noRequestsMessage).toBeVisible();
+		});
+
+		await test.step('Confirm a request from the request list', async () => {
+			await sendConnectionRequest();
+
+			await contactsCenterPage.goToConnectionRequests(site.name);
+
+			await contactsCenterPage.confirmLink.click();
+
+			await expect(noRequestsMessage).toBeVisible();
+
+			await contactsCenterPage.goTo(site.name, 'type_12');
+
+			await expect(
+				contactsCenterPage.contactListItem(
+					`${userAccount.familyName}, ${userAccount.givenName}`
+				)
+			).toBeVisible();
+		});
+	}
 );
 
 test(

@@ -13,6 +13,7 @@ import getRandomString from '../../utils/getRandomString';
 export class ContactsCenterPage {
 	readonly addContactButton: Locator;
 	readonly allUsersCount: Locator;
+	readonly confirmLink: Locator;
 	readonly connectButton: Locator;
 	readonly connectionRequestTitle: Locator;
 	readonly connectionsCount: Locator;
@@ -23,6 +24,7 @@ export class ContactsCenterPage {
 	readonly emailAddressInput: Locator;
 	readonly followersCount: Locator;
 	readonly followingCount: Locator;
+	readonly ignoreLink: Locator;
 	readonly myContactsCount: Locator;
 	readonly nameInput: Locator;
 	readonly page: Page;
@@ -36,6 +38,10 @@ export class ContactsCenterPage {
 			name: 'Add Contact',
 		});
 		this.allUsersCount = page.getByText(/View (all \d+ users|one user)/);
+		this.confirmLink = page.getByRole('link', {
+			exact: true,
+			name: 'Confirm',
+		});
 		this.connectButton = page.getByRole('button', {
 			exact: true,
 			name: 'Connect',
@@ -55,6 +61,7 @@ export class ContactsCenterPage {
 		this.emailAddressInput = page.getByLabel('Email Address');
 		this.followersCount = page.getByText(/You have \d+ followers?\./);
 		this.followingCount = page.getByText(/You are following \d+ people\./);
+		this.ignoreLink = page.getByRole('link', {exact: true, name: 'Ignore'});
 		this.myContactsCount = page.getByText(
 			/View (my \d+ contacts|one contact)\./
 		);
