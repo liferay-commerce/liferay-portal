@@ -10,11 +10,17 @@ import com.liferay.commerce.term.constants.CommerceTermEntryConstants;
 import com.liferay.commerce.term.exception.CommerceTermEntryNameException;
 import com.liferay.commerce.term.exception.CommerceTermEntryPriorityException;
 import com.liferay.commerce.term.exception.CommerceTermEntryTypeException;
+import com.liferay.commerce.term.exception.NoSuchTermEntryException;
+import com.liferay.commerce.term.model.CommerceTermEntry;
 import com.liferay.commerce.term.service.CommerceTermEntryLocalService;
+import com.liferay.petra.lang.SafeCloseable;
+import com.liferay.petra.string.StringBundler;
+import com.liferay.portal.kernel.lazy.referencing.LazyReferencingThreadLocal;
 import com.liferay.portal.kernel.model.Group;
 import com.liferay.portal.kernel.model.User;
 import com.liferay.portal.kernel.service.ServiceContext;
 import com.liferay.portal.kernel.service.ServiceContextThreadLocal;
+import com.liferay.portal.kernel.test.AssertUtils;
 import com.liferay.portal.kernel.test.rule.AggregateTestRule;
 import com.liferay.portal.kernel.test.util.GroupTestUtil;
 import com.liferay.portal.kernel.test.util.RandomTestUtil;
@@ -22,12 +28,16 @@ import com.liferay.portal.kernel.test.util.ServiceContextTestUtil;
 import com.liferay.portal.kernel.test.util.TestPropsValues;
 import com.liferay.portal.kernel.test.util.UserTestUtil;
 import com.liferay.portal.kernel.util.CalendarFactoryUtil;
+import com.liferay.portal.kernel.util.LocaleUtil;
+import com.liferay.portal.kernel.util.StringUtil;
+import com.liferay.portal.kernel.workflow.WorkflowConstants;
 import com.liferay.portal.test.rule.Inject;
 import com.liferay.portal.test.rule.LiferayIntegrationTestRule;
 import com.liferay.portal.test.rule.PermissionCheckerMethodTestRule;
 
 import java.util.Calendar;
 
+import org.junit.Assert;
 import org.junit.Before;
 import org.junit.ClassRule;
 import org.junit.Rule;
@@ -136,6 +146,91 @@ public class CommerceTermEntryLocalServiceImplTest {
 			RandomTestUtil.randomString(), priority,
 			CommerceTermEntryConstants.TYPE_PAYMENT_TERMS, null,
 			_serviceContext);
+	}
+
+	@Test
+	public void testGetOrAddEmptyCommerceTermEntry() throws Exception {
+		String externalReferenceCode = RandomTestUtil.randomString();
+
+		AssertUtils.assertFailure(
+			NoSuchTermEntryException.class,
+			StringBundler.concat(
+				"No CommerceTermEntry exists with the key ",
+				"{externalReferenceCode=", externalReferenceCode,
+				", companyId=", _user.getCompanyId(), "}"),
+			() -> _commerceTermEntryLocalService.getOrAddEmptyCommerceTermEntry(
+				externalReferenceCode, _user.getCompanyId(), _user.getUserId(),
+				CommerceTermEntryConstants.TYPE_PAYMENT_TERMS));
+
+		try (SafeCloseable safeCloseable =
+				LazyReferencingThreadLocal.setEnabledWithSafeCloseable(true)) {
+
+			CommerceTermEntry commerceTermEntry1 =
+				_commerceTermEntryLocalService.getOrAddEmptyCommerceTermEntry(
+					externalReferenceCode, _user.getCompanyId(),
+					_user.getUserId(),
+					CommerceTermEntryConstants.TYPE_PAYMENT_TERMS);
+
+			Assert.assertEquals(
+				externalReferenceCode,
+				commerceTermEntry1.getExternalReferenceCode());
+			Assert.assertEquals(
+				externalReferenceCode,
+				commerceTermEntry1.getLabel(
+					LocaleUtil.toLanguageId(LocaleUtil.getSiteDefault())));
+			Assert.assertEquals(
+				WorkflowConstants.STATUS_EMPTY, commerceTermEntry1.getStatus());
+			Assert.assertEquals(
+				CommerceTermEntryConstants.TYPE_PAYMENT_TERMS,
+				commerceTermEntry1.getType());
+			Assert.assertFalse(commerceTermEntry1.isActive());
+			Assert.assertEquals(
+				commerceTermEntry1,
+				_commerceTermEntryLocalService.getOrAddEmptyCommerceTermEntry(
+					externalReferenceCode, _user.getCompanyId(),
+					_user.getUserId(),
+					CommerceTermEntryConstants.TYPE_PAYMENT_TERMS));
+
+			CommerceTermEntry commerceTermEntry2 =
+				_commerceTermEntryLocalService.getOrAddEmptyCommerceTermEntry(
+					RandomTestUtil.randomString(), _user.getCompanyId(),
+					_user.getUserId(),
+					CommerceTermEntryConstants.TYPE_PAYMENT_TERMS);
+
+			Assert.assertEquals(
+				WorkflowConstants.STATUS_EMPTY, commerceTermEntry2.getStatus());
+
+			String name = StringUtil.toLowerCase(RandomTestUtil.randomString());
+			double priority = RandomTestUtil.randomDouble();
+
+			commerceTermEntry1 =
+				_commerceTermEntryLocalService.updateCommerceTermEntry(
+					_user.getUserId(),
+					commerceTermEntry1.getCommerceTermEntryId(), true,
+					RandomTestUtil.randomLocaleStringMap(),
+					_calendar.get(Calendar.MONTH),
+					_calendar.get(Calendar.DAY_OF_MONTH),
+					_calendar.get(Calendar.YEAR),
+					_calendar.get(Calendar.HOUR_OF_DAY),
+					_calendar.get(Calendar.MINUTE), 0, 0, 0, 0, 0, true,
+					RandomTestUtil.randomLocaleStringMap(), name, priority,
+					null, _serviceContext);
+
+			Assert.assertEquals(name, commerceTermEntry1.getName());
+			Assert.assertEquals(priority, commerceTermEntry1.getPriority(), 0);
+			Assert.assertEquals(
+				WorkflowConstants.STATUS_APPROVED,
+				commerceTermEntry1.getStatus());
+			Assert.assertTrue(commerceTermEntry1.isActive());
+
+			AssertUtils.assertFailure(
+				CommerceTermEntryNameException.class, null,
+				() ->
+					_commerceTermEntryLocalService.
+						getOrAddEmptyCommerceTermEntry(
+							name, _user.getCompanyId(), _user.getUserId(),
+							CommerceTermEntryConstants.TYPE_PAYMENT_TERMS));
+		}
 	}
 
 	private Calendar _calendar;

@@ -470,6 +470,17 @@ public class CommerceTermEntryLocalServiceWrapper
 			getIndexableActionableDynamicQuery();
 	}
 
+	@Override
+	public com.liferay.commerce.term.model.CommerceTermEntry
+			getOrAddEmptyCommerceTermEntry(
+				String externalReferenceCode, long companyId, long userId,
+				String type)
+		throws com.liferay.portal.kernel.exception.PortalException {
+
+		return _commerceTermEntryLocalService.getOrAddEmptyCommerceTermEntry(
+			externalReferenceCode, companyId, userId, type);
+	}
+
 	/**
 	 * Returns the OSGi service identifier.
 	 *
@@ -623,4 +634,4 @@ public class CommerceTermEntryLocalServiceWrapper
 	private CommerceTermEntryLocalService _commerceTermEntryLocalService;
 
 }
-// LIFERAY-SERVICE-BUILDER-HASH:2000836840
+// LIFERAY-SERVICE-BUILDER-HASH:1472366155

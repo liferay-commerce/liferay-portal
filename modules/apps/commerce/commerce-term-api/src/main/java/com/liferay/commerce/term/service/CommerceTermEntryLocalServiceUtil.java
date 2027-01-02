@@ -407,6 +407,15 @@ public class CommerceTermEntryLocalServiceUtil {
 		return getService().getIndexableActionableDynamicQuery();
 	}
 
+	public static CommerceTermEntry getOrAddEmptyCommerceTermEntry(
+			String externalReferenceCode, long companyId, long userId,
+			String type)
+		throws PortalException {
+
+		return getService().getOrAddEmptyCommerceTermEntry(
+			externalReferenceCode, companyId, userId, type);
+	}
+
 	/**
 	 * Returns the OSGi service identifier.
 	 *
@@ -527,4 +536,4 @@ public class CommerceTermEntryLocalServiceUtil {
 			CommerceTermEntryLocalService.class);
 
 }
-// LIFERAY-SERVICE-BUILDER-HASH:-1887137890
+// LIFERAY-SERVICE-BUILDER-HASH:-207673836

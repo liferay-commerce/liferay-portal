@@ -331,6 +331,12 @@ public interface CommerceTermEntryLocalService
 	@Transactional(propagation = Propagation.SUPPORTS, readOnly = true)
 	public IndexableActionableDynamicQuery getIndexableActionableDynamicQuery();
 
+	@Transactional(propagation = Propagation.SUPPORTS, readOnly = true)
+	public CommerceTermEntry getOrAddEmptyCommerceTermEntry(
+			String externalReferenceCode, long companyId, long userId,
+			String type)
+		throws PortalException;
+
 	/**
 	 * Returns the OSGi service identifier.
 	 *
@@ -404,4 +410,4 @@ public interface CommerceTermEntryLocalService
 		throws PortalException;
 
 }
-// LIFERAY-SERVICE-BUILDER-HASH:-1987985223
+// LIFERAY-SERVICE-BUILDER-HASH:-1084260251

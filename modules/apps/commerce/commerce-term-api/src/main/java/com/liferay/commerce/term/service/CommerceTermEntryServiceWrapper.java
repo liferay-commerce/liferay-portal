@@ -98,6 +98,16 @@ public class CommerceTermEntryServiceWrapper
 			commerceTermEntryId);
 	}
 
+	@Override
+	public com.liferay.commerce.term.model.CommerceTermEntry
+			getOrAddEmptyCommerceTermEntry(
+				String externalReferenceCode, String type)
+		throws com.liferay.portal.kernel.exception.PortalException {
+
+		return _commerceTermEntryService.getOrAddEmptyCommerceTermEntry(
+			externalReferenceCode, type);
+	}
+
 	/**
 	 * Returns the OSGi service identifier.
 	 *
@@ -169,4 +179,4 @@ public class CommerceTermEntryServiceWrapper
 	private CommerceTermEntryService _commerceTermEntryService;
 
 }
-// LIFERAY-SERVICE-BUILDER-HASH:852276338
+// LIFERAY-SERVICE-BUILDER-HASH:275425630

@@ -307,6 +307,49 @@ public class CommerceTermEntryServiceHttp {
 		}
 	}
 
+	public static com.liferay.commerce.term.model.CommerceTermEntry
+			getOrAddEmptyCommerceTermEntry(
+				HttpPrincipal httpPrincipal, String externalReferenceCode,
+				String type)
+		throws com.liferay.portal.kernel.exception.PortalException {
+
+		try {
+			MethodKey methodKey = new MethodKey(
+				CommerceTermEntryServiceUtil.class,
+				"getOrAddEmptyCommerceTermEntry",
+				_getOrAddEmptyCommerceTermEntryParameterTypes6);
+
+			MethodHandler methodHandler = new MethodHandler(
+				methodKey, externalReferenceCode, type);
+
+			Object returnObj = null;
+
+			try {
+				returnObj = TunnelUtil.invoke(httpPrincipal, methodHandler);
+			}
+			catch (Exception exception) {
+				if (exception instanceof
+						com.liferay.portal.kernel.exception.PortalException) {
+
+					throw (com.liferay.portal.kernel.exception.PortalException)
+						exception;
+				}
+
+				throw new com.liferay.portal.kernel.exception.SystemException(
+					exception);
+			}
+
+			return (com.liferay.commerce.term.model.CommerceTermEntry)returnObj;
+		}
+		catch (com.liferay.portal.kernel.exception.SystemException
+					systemException) {
+
+			_log.error(systemException, systemException);
+
+			throw systemException;
+		}
+	}
+
 	public static java.util.List
 		<com.liferay.commerce.term.model.CommerceTermEntry>
 				getPaymentCommerceTermEntries(
@@ -319,7 +362,7 @@ public class CommerceTermEntryServiceHttp {
 			MethodKey methodKey = new MethodKey(
 				CommerceTermEntryServiceUtil.class,
 				"getPaymentCommerceTermEntries",
-				_getPaymentCommerceTermEntriesParameterTypes6);
+				_getPaymentCommerceTermEntriesParameterTypes7);
 
 			MethodHandler methodHandler = new MethodHandler(
 				methodKey, groupId, companyId, commerceOrderTypeId,
@@ -372,7 +415,7 @@ public class CommerceTermEntryServiceHttp {
 		try {
 			MethodKey methodKey = new MethodKey(
 				CommerceTermEntryServiceUtil.class, "updateCommerceTermEntry",
-				_updateCommerceTermEntryParameterTypes7);
+				_updateCommerceTermEntryParameterTypes8);
 
 			MethodHandler methodHandler = new MethodHandler(
 				methodKey, commerceTermEntryId, active, descriptionMap,
@@ -420,7 +463,7 @@ public class CommerceTermEntryServiceHttp {
 			MethodKey methodKey = new MethodKey(
 				CommerceTermEntryServiceUtil.class,
 				"updateCommerceTermEntryExternalReferenceCode",
-				_updateCommerceTermEntryExternalReferenceCodeParameterTypes8);
+				_updateCommerceTermEntryExternalReferenceCodeParameterTypes9);
 
 			MethodHandler methodHandler = new MethodHandler(
 				methodKey, externalReferenceCode, commerceTermEntryId);
@@ -476,10 +519,14 @@ public class CommerceTermEntryServiceHttp {
 	private static final Class<?>[] _getCommerceTermEntryParameterTypes5 =
 		new Class[] {long.class};
 	private static final Class<?>[]
-		_getPaymentCommerceTermEntriesParameterTypes6 = new Class[] {
+		_getOrAddEmptyCommerceTermEntryParameterTypes6 = new Class[] {
+			String.class, String.class
+		};
+	private static final Class<?>[]
+		_getPaymentCommerceTermEntriesParameterTypes7 = new Class[] {
 			long.class, long.class, long.class, long.class
 		};
-	private static final Class<?>[] _updateCommerceTermEntryParameterTypes7 =
+	private static final Class<?>[] _updateCommerceTermEntryParameterTypes8 =
 		new Class[] {
 			long.class, boolean.class, java.util.Map.class, int.class,
 			int.class, int.class, int.class, int.class, int.class, int.class,
@@ -488,8 +535,8 @@ public class CommerceTermEntryServiceHttp {
 			com.liferay.portal.kernel.service.ServiceContext.class
 		};
 	private static final Class<?>[]
-		_updateCommerceTermEntryExternalReferenceCodeParameterTypes8 =
+		_updateCommerceTermEntryExternalReferenceCodeParameterTypes9 =
 			new Class[] {String.class, long.class};
 
 }
-// LIFERAY-SERVICE-BUILDER-HASH:-940133458
+// LIFERAY-SERVICE-BUILDER-HASH:-622328129
