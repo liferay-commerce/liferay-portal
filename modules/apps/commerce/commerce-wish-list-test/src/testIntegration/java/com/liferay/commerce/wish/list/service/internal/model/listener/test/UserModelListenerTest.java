@@ -49,7 +49,7 @@ public class UserModelListenerTest {
 	public void testOnBeforeRemove() throws Exception {
 		CommerceWishList commerceWishList =
 			_commerceWishListLocalService.addCommerceWishList(
-				_user.getUserId(), _group.getGroupId(),
+				null, _user.getUserId(), _group.getGroupId(),
 				RandomTestUtil.randomString(), true);
 
 		_userLocalService.deleteUser(_user);

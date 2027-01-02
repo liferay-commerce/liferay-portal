@@ -4218,6 +4218,133 @@ components:
                     example: black
                     type: string
             type: object
+        WishList:
+            description:
+                Wish list of a user in a site, with its items; admin view used to export and import wish lists by external reference code.
+            properties:
+                creator:
+                    $ref: ../../../../headless/headless-delivery/headless-delivery-impl/rest-openapi.yaml#Creator
+                    description:
+                        User who owns the wish list. Read only; embedded through the `creator` nested field. On import, the batch engine keeps this user as the owner.
+                    readOnly: true
+                dateCreated:
+                    description:
+                        Date and time the wish list was created, in ISO 8601 format. Read only.
+                    example: 2024-01-15T10:30:00Z
+                    format: date-time
+                    readOnly: true
+                    type: string
+                dateModified:
+                    description:
+                        Date and time the wish list was last modified, in ISO 8601 format. Read only.
+                    example: 2024-01-15T10:30:00Z
+                    format: date-time
+                    readOnly: true
+                    type: string
+                defaultWishList:
+                    description:
+                        Whether this is the owner's default wish list in the site. Setting it clears the flag on the owner's other wish lists in the same site.
+                    example: true
+                    type: boolean
+                externalReferenceCode:
+                    description:
+                        Idempotency key for create and update; unique per wish list within the company.
+                    example: AB-34098-789-N
+                    type: string
+                id:
+                    description:
+                        Primary key of the wish list.
+                    example: 30130
+                    format: int64
+                    minimum: 0
+                    readOnly: true
+                    type: integer
+                name:
+                    description:
+                        Name of the wish list; required on create.
+                    example: Birthday
+                    type: string
+                siteExternalReferenceCode:
+                    description:
+                        External reference code of the site the wish list belongs to; takes precedence over `siteId`. An unresolved code fails the request with 404.
+                    example: AB-34098-789-N
+                    type: string
+                siteId:
+                    description:
+                        Identifier of the site the wish list belongs to; used when `siteExternalReferenceCode` is not supplied.
+                    example: 30324
+                    format: int64
+                    minimum: 0
+                    type: integer
+                wishListItems:
+                    description:
+                        Items of the wish list. On create and update, each item is added or updated by product and SKU; items missing from the payload are kept.
+                    items:
+                        $ref: "#/components/schemas/WishListItem"
+                    type: array
+            type: object
+        WishListItem:
+            description:
+                Product or SKU saved in a wish list.
+            properties:
+                catalogCurrencyCode:
+                    description:
+                        ISO 4217 code of the default currency of the catalog hosting the product. A catalog cannot exist without a currency, so the currency must travel with the catalog reference whenever the item is imported before the catalog.
+                    example: USD
+                    type: string
+                catalogCurrencyExternalReferenceCode:
+                    description:
+                        External reference code of the default currency of the catalog hosting the product; resolved after `catalogCurrencyCode` and used to create the currency when neither identifier matches an existing one.
+                    example: AB-34098-789-N
+                    type: string
+                catalogExternalReferenceCode:
+                    description:
+                        External reference code of the catalog hosting the product; used to give the product a home whenever the item is imported before the product.
+                    example: AB-34098-789-N
+                    type: string
+                id:
+                    description:
+                        Primary key of the wish list item.
+                    example: 30130
+                    format: int64
+                    minimum: 0
+                    readOnly: true
+                    type: integer
+                json:
+                    description:
+                        Selected product options of the item, as stored by the storefront.
+                    example: "[]"
+                    type: string
+                productExternalReferenceCode:
+                    description:
+                        External reference code of the product; takes precedence over `productId`.
+                    example: AB-34098-789-N
+                    type: string
+                productId:
+                    description:
+                        Identifier of the product; used when `productExternalReferenceCode` is not supplied.
+                    example: 30130
+                    format: int64
+                    minimum: 0
+                    type: integer
+                productType:
+                    description:
+                        Product type of the product named by `productExternalReferenceCode`. The type cannot be changed after a product is created, so it must travel with the reference whenever the item is imported before the product.
+                    example: simple
+                    type: string
+                skuExternalReferenceCode:
+                    description:
+                        External reference code of the SKU, when the item names a specific SKU; takes precedence over `skuId`.
+                    example: AB-34098-789-N
+                    type: string
+                skuId:
+                    description:
+                        Identifier of the SKU; used when `skuExternalReferenceCode` is not supplied.
+                    example: 30130
+                    format: int64
+                    minimum: 0
+                    type: integer
+            type: object
 info:
     description:
         "Administrative REST API for the Liferay Commerce catalog. It manages every entity that defines what is for sale -- catalogs, currencies, categories, products, SKUs, options and option values, specifications, attachments, diagrams, pins, and the configuration that ties them to channels, accounts, and order types. The API targets back-office administrators and integration tooling; storefront browsing belongs to the headless-commerce-delivery-catalog module instead. Most resources are addressable both by internal ID (`/<id>`) and by external reference code (`/by-externalReferenceCode/<externalReferenceCode>`); POST against the external-reference-code path is upsert. PATCH applies JSON Merge Patch (only the supplied fields are modified), while PUT replaces the resource. For the storefront, customer-facing counterpart see `headless-commerce-delivery-catalog`; for pricing, account, channel, order, and inventory data see the matching `headless-commerce-admin-*` modules. -- Common workflows: Provision a catalog with its base currency -- (1) GET /currencies to confirm the desired CommerceCurrency is provisioned, otherwise POST /currencies (or POST /currencies/by-externalReferenceCode/<externalReferenceCode>) to add it; (2) POST /catalogs with name and commerceCurrencyCode to create the CommerceCatalog every product, SKU, and category will live under; (3) PATCH /catalog/<id> (JSON Merge Patch) to rename it or change the default currency. -- Author a configurable product end-to-end -- (1) POST /options to define a reusable Option master, then POST /options/<id>/optionValues to declare its allowed OptionValues; (2) POST /products with productType, catalogId, and base fields to create the CPDefinition (POST /products/by-externalReferenceCode/<externalReferenceCode> is upsert); (3) POST /products/<id>/productOptions to attach the option to the product, then POST /productOptions/<id>/productOptionValues to whitelist the values that apply; (4) POST /products/<id>/skus per option-value combination to create the purchasable Sku variants; (5) POST /products/<id>/images and /products/<id>/attachments (also the by-base64 and by-url variants) to upload product media. -- Configure shop-by-diagram navigation -- (1) POST /products/<id>/diagrams to upload the diagram image to the parent product; (2) POST /products/<id>/pins per hotspot to anchor coordinates on the diagram; (3) POST /products/<id>/mapped-products to bind each pin to a child product or SKU so the storefront can route from the hotspot to the purchasable variant. -- Publish a product to channels and account groups -- (1) POST /products/<id>/product-channels to expose the product on each CommerceChannel; (2) POST /products/<id>/product-account-groups to restrict visibility to specific AccountGroups; (3) POST /product-configuration-lists, POST /product-configuration-lists/<id>/product-configurations, and POST /product-configuration-lists/<id>/product-configuration-list-channels (and the matching -accounts, -account-groups, and -order-types endpoints) to define a reusable configuration bundle, then PATCH /products/<id>/configuration to attach the list. -- Define reusable product specifications and option categories -- (1) POST /optionCategories to group specifications and options under a category; (2) POST /specifications, optionally followed by POST /specifications/<id>/list-type-definitions to lock the allowed values to a ListTypeDefinition; (3) POST /products/<id>/productSpecifications to attach a specification value to a product. -- Manage SKU virtual delivery and unit-of-measure tiers -- (1) POST /skus/<id>/sku-virtual-settings followed by POST /sku-virtual-settings/<id>/sku-virtual-settings-file-entries to enable digital-good delivery for downloadable SKUs; (2) POST /skus/<id>/sku-unit-of-measures to define tiered units (for example, case or pallet) on top of the base unit, and GET /unit-of-measure-skus to enumerate SKUs by a unit-of-measure key. A Java client JAR is available for use with the group ID 'com.liferay', artifact ID 'com.liferay.headless.commerce.admin.catalog.client', and version '4.0.84'."
@@ -22551,6 +22678,391 @@ paths:
             summary: Gets a list of skus with unit of measure.
             tags:
                 -   Sku
+    /wish-lists:
+        get:
+            description:
+                Returns a page of the wish lists of the current company, searched through the index. List query support -- filterable fields -- dateCreated, dateModified, externalReferenceCode, name; sortable fields -- dateCreated, dateModified, name.
+            operationId: getWishListsPage
+            parameters:
+                -   $ref: "#/components/parameters/filterQueryParam"
+                -   $ref: "#/components/parameters/pageQueryParam"
+                -   $ref: "#/components/parameters/pageSizeQueryParam"
+                -   $ref: "#/components/parameters/searchQueryParam"
+                -   $ref: "#/components/parameters/sortQueryParam"
+            responses:
+                200:
+                    content:
+                        application/json:
+                            schema:
+                                items:
+                                    $ref: "#/components/schemas/WishList"
+                                type: array
+                        application/xml:
+                            schema:
+                                items:
+                                    $ref: "#/components/schemas/WishList"
+                                type: array
+                    description:
+                        Successful operation
+                401:
+                    content:
+                        application/json:
+                            schema:
+                                $ref: "#/components/schemas/Error"
+                        application/xml:
+                            schema:
+                                $ref: "#/components/schemas/Error"
+                    description:
+                        Authentication information is missing or invalid
+                500:
+                    content:
+                        application/json:
+                            schema:
+                                $ref: "#/components/schemas/Error"
+                        application/xml:
+                            schema:
+                                $ref: "#/components/schemas/Error"
+                    description:
+                        Unexpected error
+            summary: Gets a page of wish lists.
+            tags:
+                -   WishList
+        post:
+            description:
+                Creates or updates a wish list. POST is upsert by external reference code -- creates a new wish list when the code is unknown, otherwise updates the existing one. The site is resolved from `siteExternalReferenceCode`, or from `siteId` when the code is not supplied; the owner is the calling user. Nested wish list items are added or updated; items missing from the payload are kept.
+            operationId: postWishList
+            requestBody:
+                content:
+                    application/json:
+                        schema:
+                            $ref: "#/components/schemas/WishList"
+                    application/xml:
+                        schema:
+                            $ref: "#/components/schemas/WishList"
+                required: true
+            responses:
+                201:
+                    content:
+                        application/json:
+                            schema:
+                                $ref: "#/components/schemas/WishList"
+                        application/xml:
+                            schema:
+                                $ref: "#/components/schemas/WishList"
+                    description:
+                        Created
+                401:
+                    content:
+                        application/json:
+                            schema:
+                                $ref: "#/components/schemas/Error"
+                        application/xml:
+                            schema:
+                                $ref: "#/components/schemas/Error"
+                    description:
+                        Authentication information is missing or invalid
+                404:
+                    content:
+                        application/json:
+                            schema:
+                                $ref: "#/components/schemas/Error"
+                        application/xml:
+                            schema:
+                                $ref: "#/components/schemas/Error"
+                    description:
+                        The specified resource was not found
+                500:
+                    content:
+                        application/json:
+                            schema:
+                                $ref: "#/components/schemas/Error"
+                        application/xml:
+                            schema:
+                                $ref: "#/components/schemas/Error"
+                    description:
+                        Unexpected error
+            summary: Creates or updates a wish list.
+            tags:
+                -   WishList
+    /wish-lists/by-externalReferenceCode/{externalReferenceCode}:
+        delete:
+            description:
+                Deletes the wish list identified by external reference code, together with its items. Returns 404 when the external reference code is not found.
+            operationId: deleteWishListByExternalReferenceCode
+            parameters:
+                -   $ref: "#/components/parameters/externalReferenceCodePathParam"
+            responses:
+                204:
+                    content:
+                        application/json: {}
+                        application/xml: {}
+                401:
+                    content:
+                        application/json:
+                            schema:
+                                $ref: "#/components/schemas/Error"
+                        application/xml:
+                            schema:
+                                $ref: "#/components/schemas/Error"
+                    description:
+                        Authentication information is missing or invalid
+                403:
+                    content:
+                        application/json:
+                            schema:
+                                $ref: "#/components/schemas/Error"
+                        application/xml:
+                            schema:
+                                $ref: "#/components/schemas/Error"
+                    description:
+                        The authenticated user lacks permission for the requested action on this wish list.
+                404:
+                    content:
+                        application/json:
+                            schema:
+                                $ref: "#/components/schemas/Error"
+                        application/xml:
+                            schema:
+                                $ref: "#/components/schemas/Error"
+                    description:
+                        The specified resource was not found
+            summary: Deletes a wish list by external reference code.
+            tags:
+                -   WishList
+        get:
+            description:
+                Fetches the wish list identified by external reference code. Returns 404 when the external reference code is not found.
+            operationId: getWishListByExternalReferenceCode
+            parameters:
+                -   $ref: "#/components/parameters/externalReferenceCodePathParam"
+            responses:
+                200:
+                    content:
+                        application/json:
+                            schema:
+                                $ref: "#/components/schemas/WishList"
+                        application/xml:
+                            schema:
+                                $ref: "#/components/schemas/WishList"
+                    description:
+                        Successful operation
+                401:
+                    content:
+                        application/json:
+                            schema:
+                                $ref: "#/components/schemas/Error"
+                        application/xml:
+                            schema:
+                                $ref: "#/components/schemas/Error"
+                    description:
+                        Authentication information is missing or invalid
+                403:
+                    content:
+                        application/json:
+                            schema:
+                                $ref: "#/components/schemas/Error"
+                        application/xml:
+                            schema:
+                                $ref: "#/components/schemas/Error"
+                    description:
+                        The authenticated user lacks permission for the requested action on this wish list.
+                404:
+                    content:
+                        application/json:
+                            schema:
+                                $ref: "#/components/schemas/Error"
+                        application/xml:
+                            schema:
+                                $ref: "#/components/schemas/Error"
+                    description:
+                        The specified resource was not found
+                500:
+                    content:
+                        application/json:
+                            schema:
+                                $ref: "#/components/schemas/Error"
+                        application/xml:
+                            schema:
+                                $ref: "#/components/schemas/Error"
+                    description:
+                        Unexpected error
+            summary: Gets a wish list by external reference code.
+            tags:
+                -   WishList
+        put:
+            description:
+                Creates or updates the wish list identified by external reference code, as POST does with the code taken from the path.
+            operationId: putWishListByExternalReferenceCode
+            parameters:
+                -   $ref: "#/components/parameters/externalReferenceCodePathParam"
+            requestBody:
+                content:
+                    application/json:
+                        schema:
+                            $ref: "#/components/schemas/WishList"
+                    application/xml:
+                        schema:
+                            $ref: "#/components/schemas/WishList"
+                required: true
+            responses:
+                200:
+                    content:
+                        application/json:
+                            schema:
+                                $ref: "#/components/schemas/WishList"
+                        application/xml:
+                            schema:
+                                $ref: "#/components/schemas/WishList"
+                    description:
+                        Successful operation
+                401:
+                    content:
+                        application/json:
+                            schema:
+                                $ref: "#/components/schemas/Error"
+                        application/xml:
+                            schema:
+                                $ref: "#/components/schemas/Error"
+                    description:
+                        Authentication information is missing or invalid
+                403:
+                    content:
+                        application/json:
+                            schema:
+                                $ref: "#/components/schemas/Error"
+                        application/xml:
+                            schema:
+                                $ref: "#/components/schemas/Error"
+                    description:
+                        The authenticated user lacks permission for the requested action on this wish list.
+                404:
+                    content:
+                        application/json:
+                            schema:
+                                $ref: "#/components/schemas/Error"
+                        application/xml:
+                            schema:
+                                $ref: "#/components/schemas/Error"
+                    description:
+                        The specified resource was not found
+                500:
+                    content:
+                        application/json:
+                            schema:
+                                $ref: "#/components/schemas/Error"
+                        application/xml:
+                            schema:
+                                $ref: "#/components/schemas/Error"
+                    description:
+                        Unexpected error
+            summary: Creates or updates a wish list by external reference code.
+            tags:
+                -   WishList
+    /wish-lists/{id}:
+        delete:
+            description:
+                Deletes the wish list identified by ID, together with its items. Returns 404 when the wish list is not found.
+            operationId: deleteWishList
+            parameters:
+                -   $ref: "#/components/parameters/idPathParam"
+            responses:
+                204:
+                    content:
+                        application/json: {}
+                        application/xml: {}
+                401:
+                    content:
+                        application/json:
+                            schema:
+                                $ref: "#/components/schemas/Error"
+                        application/xml:
+                            schema:
+                                $ref: "#/components/schemas/Error"
+                    description:
+                        Authentication information is missing or invalid
+                403:
+                    content:
+                        application/json:
+                            schema:
+                                $ref: "#/components/schemas/Error"
+                        application/xml:
+                            schema:
+                                $ref: "#/components/schemas/Error"
+                    description:
+                        The authenticated user lacks permission for the requested action on this wish list.
+                404:
+                    content:
+                        application/json:
+                            schema:
+                                $ref: "#/components/schemas/Error"
+                        application/xml:
+                            schema:
+                                $ref: "#/components/schemas/Error"
+                    description:
+                        The specified resource was not found
+            summary: Deletes a wish list.
+            tags:
+                -   WishList
+        get:
+            description:
+                Fetches the wish list identified by ID. Returns 404 when the wish list is not found.
+            operationId: getWishList
+            parameters:
+                -   $ref: "#/components/parameters/idPathParam"
+            responses:
+                200:
+                    content:
+                        application/json:
+                            schema:
+                                $ref: "#/components/schemas/WishList"
+                        application/xml:
+                            schema:
+                                $ref: "#/components/schemas/WishList"
+                    description:
+                        Successful operation
+                401:
+                    content:
+                        application/json:
+                            schema:
+                                $ref: "#/components/schemas/Error"
+                        application/xml:
+                            schema:
+                                $ref: "#/components/schemas/Error"
+                    description:
+                        Authentication information is missing or invalid
+                403:
+                    content:
+                        application/json:
+                            schema:
+                                $ref: "#/components/schemas/Error"
+                        application/xml:
+                            schema:
+                                $ref: "#/components/schemas/Error"
+                    description:
+                        The authenticated user lacks permission for the requested action on this wish list.
+                404:
+                    content:
+                        application/json:
+                            schema:
+                                $ref: "#/components/schemas/Error"
+                        application/xml:
+                            schema:
+                                $ref: "#/components/schemas/Error"
+                    description:
+                        The specified resource was not found
+                500:
+                    content:
+                        application/json:
+                            schema:
+                                $ref: "#/components/schemas/Error"
+                        application/xml:
+                            schema:
+                                $ref: "#/components/schemas/Error"
+                    description:
+                        Unexpected error
+            summary: Gets a wish list.
+            tags:
+                -   WishList
 tags:
     -   description:
             File attachments associated with products (images, documents, virtual files). Upload via multipart, base64, or remote URL, and link to the product or SKU as a gallery image, virtual asset, or general attachment.
@@ -22672,3 +23184,6 @@ tags:
     -   description:
             Catalog-wide specifications and their picklists.
         name: Specification
+    -   description:
+            Wish lists of users in a site, exported and imported by external reference code.
+        name: WishList

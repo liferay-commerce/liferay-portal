@@ -48,6 +48,7 @@ import com.liferay.headless.commerce.admin.catalog.internal.resource.v1_0.SkuUni
 import com.liferay.headless.commerce.admin.catalog.internal.resource.v1_0.SkuVirtualSettingsFileEntryResourceImpl;
 import com.liferay.headless.commerce.admin.catalog.internal.resource.v1_0.SkuVirtualSettingsResourceImpl;
 import com.liferay.headless.commerce.admin.catalog.internal.resource.v1_0.SpecificationResourceImpl;
+import com.liferay.headless.commerce.admin.catalog.internal.resource.v1_0.WishListResourceImpl;
 import com.liferay.headless.commerce.admin.catalog.resource.v1_0.AttachmentResource;
 import com.liferay.headless.commerce.admin.catalog.resource.v1_0.CatalogResource;
 import com.liferay.headless.commerce.admin.catalog.resource.v1_0.CategoryResource;
@@ -89,6 +90,7 @@ import com.liferay.headless.commerce.admin.catalog.resource.v1_0.SkuUnitOfMeasur
 import com.liferay.headless.commerce.admin.catalog.resource.v1_0.SkuVirtualSettingsFileEntryResource;
 import com.liferay.headless.commerce.admin.catalog.resource.v1_0.SkuVirtualSettingsResource;
 import com.liferay.headless.commerce.admin.catalog.resource.v1_0.SpecificationResource;
+import com.liferay.headless.commerce.admin.catalog.resource.v1_0.WishListResource;
 import com.liferay.portal.kernel.util.ObjectValuePair;
 import com.liferay.portal.vulcan.graphql.servlet.ServletData;
 
@@ -192,6 +194,8 @@ public class ServletDataImpl implements ServletData {
 			_skuVirtualSettingsFileEntryResourceComponentServiceObjects);
 		Mutation.setSpecificationResourceComponentServiceObjects(
 			_specificationResourceComponentServiceObjects);
+		Mutation.setWishListResourceComponentServiceObjects(
+			_wishListResourceComponentServiceObjects);
 
 		Query.setAttachmentResourceComponentServiceObjects(
 			_attachmentResourceComponentServiceObjects);
@@ -278,6 +282,8 @@ public class ServletDataImpl implements ServletData {
 			_skuVirtualSettingsFileEntryResourceComponentServiceObjects);
 		Query.setSpecificationResourceComponentServiceObjects(
 			_specificationResourceComponentServiceObjects);
+		Query.setWishListResourceComponentServiceObjects(
+			_wishListResourceComponentServiceObjects);
 	}
 
 	public String getApplicationName() {
@@ -1413,6 +1419,37 @@ public class ServletDataImpl implements ServletData {
 						new ObjectValuePair<>(
 							SpecificationResourceImpl.class,
 							"putSpecificationByExternalReferenceCode"));
+					put(
+						"mutation#deleteWishList",
+						new ObjectValuePair<>(
+							WishListResourceImpl.class, "deleteWishList"));
+					put(
+						"mutation#deleteWishListBatch",
+						new ObjectValuePair<>(
+							WishListResourceImpl.class, "deleteWishListBatch"));
+					put(
+						"mutation#deleteWishListByExternalReferenceCode",
+						new ObjectValuePair<>(
+							WishListResourceImpl.class,
+							"deleteWishListByExternalReferenceCode"));
+					put(
+						"mutation#createWishList",
+						new ObjectValuePair<>(
+							WishListResourceImpl.class, "postWishList"));
+					put(
+						"mutation#createWishListBatch",
+						new ObjectValuePair<>(
+							WishListResourceImpl.class, "postWishListBatch"));
+					put(
+						"mutation#createWishListsPageExportBatch",
+						new ObjectValuePair<>(
+							WishListResourceImpl.class,
+							"postWishListsPageExportBatch"));
+					put(
+						"mutation#updateWishListByExternalReferenceCode",
+						new ObjectValuePair<>(
+							WishListResourceImpl.class,
+							"putWishListByExternalReferenceCode"));
 
 					put(
 						"query#attachmentByExternalReferenceCode",
@@ -1982,6 +2019,19 @@ public class ServletDataImpl implements ServletData {
 						new ObjectValuePair<>(
 							SpecificationResourceImpl.class,
 							"getSpecificationsPage"));
+					put(
+						"query#wishList",
+						new ObjectValuePair<>(
+							WishListResourceImpl.class, "getWishList"));
+					put(
+						"query#wishListByExternalReferenceCode",
+						new ObjectValuePair<>(
+							WishListResourceImpl.class,
+							"getWishListByExternalReferenceCode"));
+					put(
+						"query#wishLists",
+						new ObjectValuePair<>(
+							WishListResourceImpl.class, "getWishListsPage"));
 
 					put(
 						"query#Catalog.attachmentByExternalReferenceCode",
@@ -2048,6 +2098,11 @@ public class ServletDataImpl implements ServletData {
 						new ObjectValuePair<>(
 							SpecificationResourceImpl.class,
 							"getSpecificationByExternalReferenceCode"));
+					put(
+						"query#Attachment.wishListByExternalReferenceCode",
+						new ObjectValuePair<>(
+							WishListResourceImpl.class,
+							"getWishListByExternalReferenceCode"));
 					put(
 						"query#Attachment.productByExternalReferenceCodeAttachments",
 						new ObjectValuePair<>(
@@ -2363,6 +2418,10 @@ public class ServletDataImpl implements ServletData {
 		_specificationResourceComponentServiceObjects;
 
 	@Reference(scope = ReferenceScope.PROTOTYPE_REQUIRED)
+	private ComponentServiceObjects<WishListResource>
+		_wishListResourceComponentServiceObjects;
+
+	@Reference(scope = ReferenceScope.PROTOTYPE_REQUIRED)
 	private ComponentServiceObjects<LinkedProductResource>
 		_linkedProductResourceComponentServiceObjects;
 
@@ -2383,4 +2442,4 @@ public class ServletDataImpl implements ServletData {
 		_skuVirtualSettingsResourceComponentServiceObjects;
 
 }
-// LIFERAY-REST-BUILDER-HASH:-668076233
+// LIFERAY-REST-BUILDER-HASH:-1576160279

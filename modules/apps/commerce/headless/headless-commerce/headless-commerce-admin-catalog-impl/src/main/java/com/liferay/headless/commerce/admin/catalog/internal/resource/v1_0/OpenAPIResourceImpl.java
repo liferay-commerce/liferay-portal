@@ -167,9 +167,11 @@ public class OpenAPIResourceImpl {
 
 			add(SpecificationResourceImpl.class);
 
+			add(WishListResourceImpl.class);
+
 			add(OpenAPIResourceImpl.class);
 		}
 	};
 
 }
-// LIFERAY-REST-BUILDER-HASH:596665798
+// LIFERAY-REST-BUILDER-HASH:600645339

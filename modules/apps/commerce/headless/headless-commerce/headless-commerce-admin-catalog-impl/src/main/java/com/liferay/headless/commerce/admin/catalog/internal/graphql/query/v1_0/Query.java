@@ -46,6 +46,7 @@ import com.liferay.headless.commerce.admin.catalog.dto.v1_0.SkuUnitOfMeasure;
 import com.liferay.headless.commerce.admin.catalog.dto.v1_0.SkuVirtualSettings;
 import com.liferay.headless.commerce.admin.catalog.dto.v1_0.SkuVirtualSettingsFileEntry;
 import com.liferay.headless.commerce.admin.catalog.dto.v1_0.Specification;
+import com.liferay.headless.commerce.admin.catalog.dto.v1_0.WishList;
 import com.liferay.headless.commerce.admin.catalog.resource.v1_0.AttachmentResource;
 import com.liferay.headless.commerce.admin.catalog.resource.v1_0.CatalogResource;
 import com.liferay.headless.commerce.admin.catalog.resource.v1_0.CategoryResource;
@@ -87,6 +88,7 @@ import com.liferay.headless.commerce.admin.catalog.resource.v1_0.SkuUnitOfMeasur
 import com.liferay.headless.commerce.admin.catalog.resource.v1_0.SkuVirtualSettingsFileEntryResource;
 import com.liferay.headless.commerce.admin.catalog.resource.v1_0.SkuVirtualSettingsResource;
 import com.liferay.headless.commerce.admin.catalog.resource.v1_0.SpecificationResource;
+import com.liferay.headless.commerce.admin.catalog.resource.v1_0.WishListResource;
 import com.liferay.petra.function.UnsafeConsumer;
 import com.liferay.petra.function.UnsafeFunction;
 import com.liferay.portal.kernel.service.GroupLocalService;
@@ -457,6 +459,14 @@ public class Query {
 
 		_specificationResourceComponentServiceObjects =
 			specificationResourceComponentServiceObjects;
+	}
+
+	public static void setWishListResourceComponentServiceObjects(
+		ComponentServiceObjects<WishListResource>
+			wishListResourceComponentServiceObjects) {
+
+		_wishListResourceComponentServiceObjects =
+			wishListResourceComponentServiceObjects;
 	}
 
 	/**
@@ -3083,6 +3093,68 @@ public class Query {
 						specificationResource, sortsString))));
 	}
 
+	/**
+	 * Invoke this method with the command line:
+	 *
+	 * curl -H 'Content-Type: text/plain; charset=utf-8' -X 'POST' 'http://localhost:8080/o/graphql' -d $'{"query": "query {wishList(id: ___){creator, dateCreated, dateModified, defaultWishList, externalReferenceCode, id, name, siteExternalReferenceCode, siteId, wishListItems}}"}' -u 'test@liferay.com:test'
+	 */
+	@GraphQLField(
+		description = "Fetches the wish list identified by ID. Returns 404 when the wish list is not found."
+	)
+	public WishList wishList(@GraphQLName("id") Long id) throws Exception {
+		return _applyComponentServiceObjects(
+			_wishListResourceComponentServiceObjects,
+			this::_populateResourceContext,
+			wishListResource -> wishListResource.getWishList(id));
+	}
+
+	/**
+	 * Invoke this method with the command line:
+	 *
+	 * curl -H 'Content-Type: text/plain; charset=utf-8' -X 'POST' 'http://localhost:8080/o/graphql' -d $'{"query": "query {wishListByExternalReferenceCode(externalReferenceCode: ___){creator, dateCreated, dateModified, defaultWishList, externalReferenceCode, id, name, siteExternalReferenceCode, siteId, wishListItems}}"}' -u 'test@liferay.com:test'
+	 */
+	@GraphQLField(
+		description = "Fetches the wish list identified by external reference code. Returns 404 when the external reference code is not found."
+	)
+	public WishList wishListByExternalReferenceCode(
+			@GraphQLName("externalReferenceCode") String externalReferenceCode)
+		throws Exception {
+
+		return _applyComponentServiceObjects(
+			_wishListResourceComponentServiceObjects,
+			this::_populateResourceContext,
+			wishListResource ->
+				wishListResource.getWishListByExternalReferenceCode(
+					externalReferenceCode));
+	}
+
+	/**
+	 * Invoke this method with the command line:
+	 *
+	 * curl -H 'Content-Type: text/plain; charset=utf-8' -X 'POST' 'http://localhost:8080/o/graphql' -d $'{"query": "query {wishLists(filter: ___, page: ___, pageSize: ___, search: ___, sorts: ___){items {__}, page, pageSize, totalCount}}"}' -u 'test@liferay.com:test'
+	 */
+	@GraphQLField(
+		description = "Returns a page of the wish lists of the current company, searched through the index. List query support -- filterable fields -- dateCreated, dateModified, externalReferenceCode, name; sortable fields -- dateCreated, dateModified, name."
+	)
+	public WishListPage wishLists(
+			@GraphQLName("search") String search,
+			@GraphQLName("filter") String filterString,
+			@GraphQLName("pageSize") int pageSize,
+			@GraphQLName("page") int page,
+			@GraphQLName("sort") String sortsString)
+		throws Exception {
+
+		return _applyComponentServiceObjects(
+			_wishListResourceComponentServiceObjects,
+			this::_populateResourceContext,
+			wishListResource -> new WishListPage(
+				wishListResource.getWishListsPage(
+					search,
+					_filterBiFunction.apply(wishListResource, filterString),
+					Pagination.of(page, pageSize),
+					_sortsBiFunction.apply(wishListResource, sortsString))));
+	}
+
 	@GraphQLTypeExtension(Catalog.class)
 	public class GetAttachmentByExternalReferenceCodeTypeExtension {
 
@@ -3424,6 +3496,31 @@ public class Query {
 					specificationResource.
 						getSpecificationByExternalReferenceCode(
 							_attachment.getExternalReferenceCode()));
+		}
+
+		private Attachment _attachment;
+
+	}
+
+	@GraphQLTypeExtension(Attachment.class)
+	public class GetWishListByExternalReferenceCodeTypeExtension {
+
+		public GetWishListByExternalReferenceCodeTypeExtension(
+			Attachment attachment) {
+
+			_attachment = attachment;
+		}
+
+		@GraphQLField(
+			description = "Fetches the wish list identified by external reference code. Returns 404 when the external reference code is not found."
+		)
+		public WishList wishListByExternalReferenceCode() throws Exception {
+			return _applyComponentServiceObjects(
+				_wishListResourceComponentServiceObjects,
+				Query.this::_populateResourceContext,
+				wishListResource ->
+					wishListResource.getWishListByExternalReferenceCode(
+						_attachment.getExternalReferenceCode()));
 		}
 
 		private Attachment _attachment;
@@ -5864,6 +5961,39 @@ public class Query {
 
 	}
 
+	@GraphQLName("WishListPage")
+	public class WishListPage {
+
+		public WishListPage(Page wishListPage) {
+			actions = wishListPage.getActions();
+
+			items = wishListPage.getItems();
+			lastPage = wishListPage.getLastPage();
+			page = wishListPage.getPage();
+			pageSize = wishListPage.getPageSize();
+			totalCount = wishListPage.getTotalCount();
+		}
+
+		@GraphQLField
+		protected Map<String, Map<String, String>> actions;
+
+		@GraphQLField
+		protected java.util.Collection<WishList> items;
+
+		@GraphQLField
+		protected long lastPage;
+
+		@GraphQLField
+		protected long page;
+
+		@GraphQLField
+		protected long pageSize;
+
+		@GraphQLField
+		protected long totalCount;
+
+	}
+
 	private <T, R, E1 extends Throwable, E2 extends Throwable> R
 			_applyComponentServiceObjects(
 				ComponentServiceObjects<T> componentServiceObjects,
@@ -6710,6 +6840,23 @@ public class Query {
 		specificationResource.setRoleLocalService(_roleLocalService);
 	}
 
+	private void _populateResourceContext(WishListResource wishListResource)
+		throws Exception {
+
+		wishListResource.setContextAcceptLanguage(_acceptLanguage);
+		wishListResource.setContextCompany(_company);
+		wishListResource.setContextHttpServletRequest(_httpServletRequest);
+		wishListResource.setContextHttpServletResponse(_httpServletResponse);
+		wishListResource.setContextUriInfo(_uriInfo);
+		wishListResource.setContextUser(_user);
+		wishListResource.setGroupLocalService(_groupLocalService);
+		wishListResource.setResourceActionLocalService(
+			_resourceActionLocalService);
+		wishListResource.setResourcePermissionLocalService(
+			_resourcePermissionLocalService);
+		wishListResource.setRoleLocalService(_roleLocalService);
+	}
+
 	private static ComponentServiceObjects<AttachmentResource>
 		_attachmentResourceComponentServiceObjects;
 	private static ComponentServiceObjects<CatalogResource>
@@ -6798,6 +6945,8 @@ public class Query {
 		_skuVirtualSettingsFileEntryResourceComponentServiceObjects;
 	private static ComponentServiceObjects<SpecificationResource>
 		_specificationResourceComponentServiceObjects;
+	private static ComponentServiceObjects<WishListResource>
+		_wishListResourceComponentServiceObjects;
 
 	private AcceptLanguage _acceptLanguage;
 	private com.liferay.portal.kernel.model.Company _company;
@@ -6816,4 +6965,4 @@ public class Query {
 	private com.liferay.portal.kernel.model.User _user;
 
 }
-// LIFERAY-REST-BUILDER-HASH:-1089285647
+// LIFERAY-REST-BUILDER-HASH:-1505489664

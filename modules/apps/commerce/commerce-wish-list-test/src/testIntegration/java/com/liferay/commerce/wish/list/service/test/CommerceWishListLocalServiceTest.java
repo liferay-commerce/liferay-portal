@@ -59,7 +59,7 @@ public class CommerceWishListLocalServiceTest {
 	public void testDeleteCommerceWishList() throws Exception {
 		CommerceWishList commerceWishList =
 			_commerceWishListService.addCommerceWishList(
-				_group.getGroupId(), RandomTestUtil.randomString(), true);
+				null, _group.getGroupId(), RandomTestUtil.randomString(), true);
 
 		_commerceWishListService.deleteCommerceWishList(
 			commerceWishList.getCommerceWishListId());
@@ -69,7 +69,7 @@ public class CommerceWishListLocalServiceTest {
 	public void testDeleteCommerceWishLists() throws Exception {
 		CommerceWishList commerceWishList =
 			_commerceWishListLocalService.addCommerceWishList(
-				_user.getUserId(), _group.getGroupId(),
+				null, _user.getUserId(), _group.getGroupId(),
 				RandomTestUtil.randomString(), true);
 
 		commerceWishList.setCreateDate(

@@ -52,11 +52,12 @@ public class CommerceWishListLocalServiceWrapper
 	@Override
 	public com.liferay.commerce.wish.list.model.CommerceWishList
 			addCommerceWishList(
-				long userId, long groupId, String name, boolean defaultWishList)
+				String externalReferenceCode, long userId, long groupId,
+				String name, boolean defaultWishList)
 		throws com.liferay.portal.kernel.exception.PortalException {
 
 		return _commerceWishListLocalService.addCommerceWishList(
-			userId, groupId, name, defaultWishList);
+			externalReferenceCode, userId, groupId, name, defaultWishList);
 	}
 
 	/**
@@ -573,4 +574,4 @@ public class CommerceWishListLocalServiceWrapper
 	private CommerceWishListLocalService _commerceWishListLocalService;
 
 }
-// LIFERAY-SERVICE-BUILDER-HASH:-556819140
+// LIFERAY-SERVICE-BUILDER-HASH:1890642381

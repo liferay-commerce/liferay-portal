@@ -31,11 +31,12 @@ public class CommerceWishListServiceWrapper
 	@Override
 	public com.liferay.commerce.wish.list.model.CommerceWishList
 			addCommerceWishList(
-				long groupId, String name, boolean defaultWishList)
+				String externalReferenceCode, long groupId, String name,
+				boolean defaultWishList)
 		throws com.liferay.portal.kernel.exception.PortalException {
 
 		return _commerceWishListService.addCommerceWishList(
-			groupId, name, defaultWishList);
+			externalReferenceCode, groupId, name, defaultWishList);
 	}
 
 	@Override
@@ -56,6 +57,17 @@ public class CommerceWishListServiceWrapper
 
 		return _commerceWishListService.fetchCommerceWishList(
 			groupId, defaultWishList, orderByComparator);
+	}
+
+	@Override
+	public com.liferay.commerce.wish.list.model.CommerceWishList
+			fetchCommerceWishListByExternalReferenceCode(
+				String externalReferenceCode, long companyId)
+		throws com.liferay.portal.kernel.exception.PortalException {
+
+		return _commerceWishListService.
+			fetchCommerceWishListByExternalReferenceCode(
+				externalReferenceCode, companyId);
 	}
 
 	@Override
@@ -129,4 +141,4 @@ public class CommerceWishListServiceWrapper
 	private CommerceWishListService _commerceWishListService;
 
 }
-// LIFERAY-SERVICE-BUILDER-HASH:-2130863845
+// LIFERAY-SERVICE-BUILDER-HASH:-1743243790

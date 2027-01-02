@@ -61,11 +61,11 @@ public class EditCommerceWishListMVCActionCommandTest {
 
 		CommerceWishList commerceWishList1 =
 			_commerceWishListLocalService.addCommerceWishList(
-				user.getUserId(), group.getGroupId(), name1, false);
+				null, user.getUserId(), group.getGroupId(), name1, false);
 
 		CommerceWishList commerceWishList2 =
 			_commerceWishListLocalService.addCommerceWishList(
-				user.getUserId(), group.getGroupId(),
+				null, user.getUserId(), group.getGroupId(),
 				RandomTestUtil.randomString(), false);
 
 		ServiceContext serviceContext = new ServiceContext();

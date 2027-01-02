@@ -43,8 +43,8 @@ public class CommerceWishListServiceHttp {
 
 	public static com.liferay.commerce.wish.list.model.CommerceWishList
 			addCommerceWishList(
-				HttpPrincipal httpPrincipal, long groupId, String name,
-				boolean defaultWishList)
+				HttpPrincipal httpPrincipal, String externalReferenceCode,
+				long groupId, String name, boolean defaultWishList)
 		throws com.liferay.portal.kernel.exception.PortalException {
 
 		try {
@@ -53,7 +53,8 @@ public class CommerceWishListServiceHttp {
 				_addCommerceWishListParameterTypes0);
 
 			MethodHandler methodHandler = new MethodHandler(
-				methodKey, groupId, name, defaultWishList);
+				methodKey, externalReferenceCode, groupId, name,
+				defaultWishList);
 
 			Object returnObj = null;
 
@@ -167,6 +168,50 @@ public class CommerceWishListServiceHttp {
 	}
 
 	public static com.liferay.commerce.wish.list.model.CommerceWishList
+			fetchCommerceWishListByExternalReferenceCode(
+				HttpPrincipal httpPrincipal, String externalReferenceCode,
+				long companyId)
+		throws com.liferay.portal.kernel.exception.PortalException {
+
+		try {
+			MethodKey methodKey = new MethodKey(
+				CommerceWishListServiceUtil.class,
+				"fetchCommerceWishListByExternalReferenceCode",
+				_fetchCommerceWishListByExternalReferenceCodeParameterTypes3);
+
+			MethodHandler methodHandler = new MethodHandler(
+				methodKey, externalReferenceCode, companyId);
+
+			Object returnObj = null;
+
+			try {
+				returnObj = TunnelUtil.invoke(httpPrincipal, methodHandler);
+			}
+			catch (Exception exception) {
+				if (exception instanceof
+						com.liferay.portal.kernel.exception.PortalException) {
+
+					throw (com.liferay.portal.kernel.exception.PortalException)
+						exception;
+				}
+
+				throw new com.liferay.portal.kernel.exception.SystemException(
+					exception);
+			}
+
+			return (com.liferay.commerce.wish.list.model.CommerceWishList)
+				returnObj;
+		}
+		catch (com.liferay.portal.kernel.exception.SystemException
+					systemException) {
+
+			_log.error(systemException, systemException);
+
+			throw systemException;
+		}
+	}
+
+	public static com.liferay.commerce.wish.list.model.CommerceWishList
 			getCommerceWishList(
 				HttpPrincipal httpPrincipal, long commerceWishListId)
 		throws com.liferay.portal.kernel.exception.PortalException {
@@ -174,7 +219,7 @@ public class CommerceWishListServiceHttp {
 		try {
 			MethodKey methodKey = new MethodKey(
 				CommerceWishListServiceUtil.class, "getCommerceWishList",
-				_getCommerceWishListParameterTypes3);
+				_getCommerceWishListParameterTypes4);
 
 			MethodHandler methodHandler = new MethodHandler(
 				methodKey, commerceWishListId);
@@ -221,7 +266,7 @@ public class CommerceWishListServiceHttp {
 		try {
 			MethodKey methodKey = new MethodKey(
 				CommerceWishListServiceUtil.class, "getCommerceWishLists",
-				_getCommerceWishListsParameterTypes4);
+				_getCommerceWishListsParameterTypes5);
 
 			MethodHandler methodHandler = new MethodHandler(
 				methodKey, groupId, start, end, orderByComparator);
@@ -263,7 +308,7 @@ public class CommerceWishListServiceHttp {
 		try {
 			MethodKey methodKey = new MethodKey(
 				CommerceWishListServiceUtil.class, "getCommerceWishListsCount",
-				_getCommerceWishListsCountParameterTypes5);
+				_getCommerceWishListsCountParameterTypes6);
 
 			MethodHandler methodHandler = new MethodHandler(methodKey, groupId);
 
@@ -303,7 +348,7 @@ public class CommerceWishListServiceHttp {
 		try {
 			MethodKey methodKey = new MethodKey(
 				CommerceWishListServiceUtil.class, "getDefaultCommerceWishList",
-				_getDefaultCommerceWishListParameterTypes6);
+				_getDefaultCommerceWishListParameterTypes7);
 
 			MethodHandler methodHandler = new MethodHandler(methodKey, groupId);
 
@@ -345,7 +390,7 @@ public class CommerceWishListServiceHttp {
 		try {
 			MethodKey methodKey = new MethodKey(
 				CommerceWishListServiceUtil.class, "updateCommerceWishList",
-				_updateCommerceWishListParameterTypes7);
+				_updateCommerceWishListParameterTypes8);
 
 			MethodHandler methodHandler = new MethodHandler(
 				methodKey, commerceWishListId, name, defaultWishList);
@@ -383,7 +428,7 @@ public class CommerceWishListServiceHttp {
 		CommerceWishListServiceHttp.class);
 
 	private static final Class<?>[] _addCommerceWishListParameterTypes0 =
-		new Class[] {long.class, String.class, boolean.class};
+		new Class[] {String.class, long.class, String.class, boolean.class};
 	private static final Class<?>[] _deleteCommerceWishListParameterTypes1 =
 		new Class[] {long.class};
 	private static final Class<?>[] _fetchCommerceWishListParameterTypes2 =
@@ -391,19 +436,22 @@ public class CommerceWishListServiceHttp {
 			long.class, boolean.class,
 			com.liferay.portal.kernel.util.OrderByComparator.class
 		};
-	private static final Class<?>[] _getCommerceWishListParameterTypes3 =
+	private static final Class<?>[]
+		_fetchCommerceWishListByExternalReferenceCodeParameterTypes3 =
+			new Class[] {String.class, long.class};
+	private static final Class<?>[] _getCommerceWishListParameterTypes4 =
 		new Class[] {long.class};
-	private static final Class<?>[] _getCommerceWishListsParameterTypes4 =
+	private static final Class<?>[] _getCommerceWishListsParameterTypes5 =
 		new Class[] {
 			long.class, int.class, int.class,
 			com.liferay.portal.kernel.util.OrderByComparator.class
 		};
-	private static final Class<?>[] _getCommerceWishListsCountParameterTypes5 =
+	private static final Class<?>[] _getCommerceWishListsCountParameterTypes6 =
 		new Class[] {long.class};
-	private static final Class<?>[] _getDefaultCommerceWishListParameterTypes6 =
+	private static final Class<?>[] _getDefaultCommerceWishListParameterTypes7 =
 		new Class[] {long.class};
-	private static final Class<?>[] _updateCommerceWishListParameterTypes7 =
+	private static final Class<?>[] _updateCommerceWishListParameterTypes8 =
 		new Class[] {long.class, String.class, boolean.class};
 
 }
-// LIFERAY-SERVICE-BUILDER-HASH:-1002373596
+// LIFERAY-SERVICE-BUILDER-HASH:-2099284239

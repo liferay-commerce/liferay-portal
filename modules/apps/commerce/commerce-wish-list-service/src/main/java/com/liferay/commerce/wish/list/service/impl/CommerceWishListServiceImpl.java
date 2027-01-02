@@ -35,14 +35,15 @@ public class CommerceWishListServiceImpl
 
 	@Override
 	public CommerceWishList addCommerceWishList(
-			long groupId, String name, boolean defaultWishList)
+			String externalReferenceCode, long groupId, String name,
+			boolean defaultWishList)
 		throws PortalException {
 
 		_checkPortletResourcePermission(
 			groupId, CommerceWishListActionKeys.ADD_COMMERCE_WISH_LIST);
 
 		return commerceWishListLocalService.addCommerceWishList(
-			getUserId(), groupId, name, defaultWishList);
+			externalReferenceCode, getUserId(), groupId, name, defaultWishList);
 	}
 
 	@Override
@@ -64,6 +65,23 @@ public class CommerceWishListServiceImpl
 		CommerceWishList commerceWishList =
 			commerceWishListPersistence.fetchByG_U_D_First(
 				groupId, getUserId(), defaultWishList, orderByComparator);
+
+		if (commerceWishList != null) {
+			_commerceWishListModelResourcePermission.check(
+				getPermissionChecker(), commerceWishList, ActionKeys.VIEW);
+		}
+
+		return commerceWishList;
+	}
+
+	@Override
+	public CommerceWishList fetchCommerceWishListByExternalReferenceCode(
+			String externalReferenceCode, long companyId)
+		throws PortalException {
+
+		CommerceWishList commerceWishList =
+			commerceWishListPersistence.fetchByERC_C(
+				externalReferenceCode, companyId);
 
 		if (commerceWishList != null) {
 			_commerceWishListModelResourcePermission.check(

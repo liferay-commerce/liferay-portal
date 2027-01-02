@@ -86,7 +86,7 @@ public class CommerceWishListResource {
 
 			if (commerceWishList == null) {
 				commerceWishList = _commerceWishListService.addCommerceWishList(
-					groupId,
+					null, groupId,
 					_language.get(serviceContext.getLocale(), "default"), true);
 			}
 
