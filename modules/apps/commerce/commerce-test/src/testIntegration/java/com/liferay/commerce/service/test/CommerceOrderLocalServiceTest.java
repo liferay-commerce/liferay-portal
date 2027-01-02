@@ -656,6 +656,7 @@ public class CommerceOrderLocalServiceTest {
 	}
 
 	@Test
+	@TestInfo("LPD-123441")
 	public void testGetCommerceOrders() throws Exception {
 		_accountEntry = CommerceAccountTestUtil.addBusinessAccountEntry(
 			_user.getUserId(), RandomTestUtil.randomString(),
@@ -692,8 +693,19 @@ public class CommerceOrderLocalServiceTest {
 				_user.getCompanyId(), _commerceChannel.getGroupId(),
 				new long[] {_accountEntry.getAccountEntryId()}, null,
 				new int[] {CommerceOrderConstants.ORDER_STATUS_OPEN}, false,
-				QueryUtil.ALL_POS, QueryUtil.ALL_POS,
-				new Sort(Field.CREATE_DATE, Sort.LONG_TYPE, false));
+				QueryUtil.ALL_POS, QueryUtil.ALL_POS, null);
+
+		Assert.assertEquals(
+			commerceOrders.toString(), commerceOrder2, commerceOrders.get(0));
+		Assert.assertEquals(
+			commerceOrders.toString(), commerceOrder1, commerceOrders.get(1));
+
+		commerceOrders = _commerceOrderLocalService.getCommerceOrders(
+			_user.getCompanyId(), _commerceChannel.getGroupId(),
+			new long[] {_accountEntry.getAccountEntryId()}, null,
+			new int[] {CommerceOrderConstants.ORDER_STATUS_OPEN}, false,
+			QueryUtil.ALL_POS, QueryUtil.ALL_POS,
+			new Sort(Field.CREATE_DATE, Sort.LONG_TYPE, false));
 
 		Assert.assertEquals(
 			commerceOrders.toString(), commerceOrder1, commerceOrders.get(0));
