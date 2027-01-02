@@ -76,15 +76,17 @@ public class CommerceNotificationQueueEntryLocalServiceUtil {
 
 	public static CommerceNotificationQueueEntry
 			addCommerceNotificationQueueEntry(
-				long userId, long groupId, String className, long classPK,
+				String externalReferenceCode, long userId, long groupId,
+				String className, long classPK,
 				long commerceNotificationTemplateId, String from,
 				String fromName, String to, String toName, String cc,
 				String bcc, String subject, String body, double priority)
 		throws PortalException {
 
 		return getService().addCommerceNotificationQueueEntry(
-			userId, groupId, className, classPK, commerceNotificationTemplateId,
-			from, fromName, to, toName, cc, bcc, subject, body, priority);
+			externalReferenceCode, userId, groupId, className, classPK,
+			commerceNotificationTemplateId, from, fromName, to, toName, cc, bcc,
+			subject, body, priority);
 	}
 
 	/**
@@ -422,6 +424,21 @@ public class CommerceNotificationQueueEntryLocalServiceUtil {
 			commerceNotificationQueueEntry);
 	}
 
+	public static CommerceNotificationQueueEntry
+			updateCommerceNotificationQueueEntry(
+				long commerceNotificationQueueEntryId,
+				long commerceNotificationTemplateId, String from,
+				String fromName, String to, String toName, String cc,
+				String bcc, String subject, String body, double priority,
+				boolean sent, java.util.Date sentDate)
+		throws PortalException {
+
+		return getService().updateCommerceNotificationQueueEntry(
+			commerceNotificationQueueEntryId, commerceNotificationTemplateId,
+			from, fromName, to, toName, cc, bcc, subject, body, priority, sent,
+			sentDate);
+	}
+
 	public static CommerceNotificationQueueEntry updateSent(
 			long commerceNotificationQueueEntryId, boolean sent)
 		throws PortalException {
@@ -439,4 +456,4 @@ public class CommerceNotificationQueueEntryLocalServiceUtil {
 			CommerceNotificationQueueEntryLocalService.class);
 
 }
-// LIFERAY-SERVICE-BUILDER-HASH:1073511902
+// LIFERAY-SERVICE-BUILDER-HASH:-1669556531

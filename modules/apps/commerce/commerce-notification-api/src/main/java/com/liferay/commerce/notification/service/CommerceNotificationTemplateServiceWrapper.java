@@ -35,7 +35,8 @@ public class CommerceNotificationTemplateServiceWrapper
 	@Override
 	public com.liferay.commerce.notification.model.CommerceNotificationTemplate
 			addCommerceNotificationTemplate(
-				long groupId, String name, String description, String from,
+				String externalReferenceCode, long groupId, String name,
+				String description, String from,
 				java.util.Map<java.util.Locale, String> fromNameMap, String to,
 				String cc, String bcc, String type, boolean enabled,
 				java.util.Map<java.util.Locale, String> subjectMap,
@@ -45,8 +46,9 @@ public class CommerceNotificationTemplateServiceWrapper
 
 		return _commerceNotificationTemplateService.
 			addCommerceNotificationTemplate(
-				groupId, name, description, from, fromNameMap, to, cc, bcc,
-				type, enabled, subjectMap, bodyMap, serviceContext);
+				externalReferenceCode, groupId, name, description, from,
+				fromNameMap, to, cc, bcc, type, enabled, subjectMap, bodyMap,
+				serviceContext);
 	}
 
 	/**
@@ -204,4 +206,4 @@ public class CommerceNotificationTemplateServiceWrapper
 		_commerceNotificationTemplateService;
 
 }
-// LIFERAY-SERVICE-BUILDER-HASH:-726500446
+// LIFERAY-SERVICE-BUILDER-HASH:-660762215

@@ -15,6 +15,8 @@ import com.liferay.headless.commerce.admin.channel.internal.resource.v1_0.Channe
 import com.liferay.headless.commerce.admin.channel.internal.resource.v1_0.ChannelSiteResourceImpl;
 import com.liferay.headless.commerce.admin.channel.internal.resource.v1_0.DefaultCategoryDisplayPageResourceImpl;
 import com.liferay.headless.commerce.admin.channel.internal.resource.v1_0.DefaultProductDisplayPageResourceImpl;
+import com.liferay.headless.commerce.admin.channel.internal.resource.v1_0.NotificationQueueEntryResourceImpl;
+import com.liferay.headless.commerce.admin.channel.internal.resource.v1_0.NotificationTemplateResourceImpl;
 import com.liferay.headless.commerce.admin.channel.internal.resource.v1_0.OrderTypeResourceImpl;
 import com.liferay.headless.commerce.admin.channel.internal.resource.v1_0.PaymentMethodGroupRelOrderTypeResourceImpl;
 import com.liferay.headless.commerce.admin.channel.internal.resource.v1_0.PaymentMethodGroupRelTermResourceImpl;
@@ -32,6 +34,8 @@ import com.liferay.headless.commerce.admin.channel.resource.v1_0.ChannelResource
 import com.liferay.headless.commerce.admin.channel.resource.v1_0.ChannelSiteResource;
 import com.liferay.headless.commerce.admin.channel.resource.v1_0.DefaultCategoryDisplayPageResource;
 import com.liferay.headless.commerce.admin.channel.resource.v1_0.DefaultProductDisplayPageResource;
+import com.liferay.headless.commerce.admin.channel.resource.v1_0.NotificationQueueEntryResource;
+import com.liferay.headless.commerce.admin.channel.resource.v1_0.NotificationTemplateResource;
 import com.liferay.headless.commerce.admin.channel.resource.v1_0.OrderTypeResource;
 import com.liferay.headless.commerce.admin.channel.resource.v1_0.PaymentMethodGroupRelOrderTypeResource;
 import com.liferay.headless.commerce.admin.channel.resource.v1_0.PaymentMethodGroupRelTermResource;
@@ -78,6 +82,10 @@ public class ServletDataImpl implements ServletData {
 			_defaultCategoryDisplayPageResourceComponentServiceObjects);
 		Mutation.setDefaultProductDisplayPageResourceComponentServiceObjects(
 			_defaultProductDisplayPageResourceComponentServiceObjects);
+		Mutation.setNotificationQueueEntryResourceComponentServiceObjects(
+			_notificationQueueEntryResourceComponentServiceObjects);
+		Mutation.setNotificationTemplateResourceComponentServiceObjects(
+			_notificationTemplateResourceComponentServiceObjects);
 		Mutation.
 			setPaymentMethodGroupRelOrderTypeResourceComponentServiceObjects(
 				_paymentMethodGroupRelOrderTypeResourceComponentServiceObjects);
@@ -110,6 +118,10 @@ public class ServletDataImpl implements ServletData {
 			_defaultCategoryDisplayPageResourceComponentServiceObjects);
 		Query.setDefaultProductDisplayPageResourceComponentServiceObjects(
 			_defaultProductDisplayPageResourceComponentServiceObjects);
+		Query.setNotificationQueueEntryResourceComponentServiceObjects(
+			_notificationQueueEntryResourceComponentServiceObjects);
+		Query.setNotificationTemplateResourceComponentServiceObjects(
+			_notificationTemplateResourceComponentServiceObjects);
 		Query.setOrderTypeResourceComponentServiceObjects(
 			_orderTypeResourceComponentServiceObjects);
 		Query.setPaymentMethodGroupRelOrderTypeResourceComponentServiceObjects(
@@ -322,6 +334,81 @@ public class ServletDataImpl implements ServletData {
 						new ObjectValuePair<>(
 							DefaultProductDisplayPageResourceImpl.class,
 							"postChannelIdDefaultProductDisplayPage"));
+					put(
+						"mutation#deleteNotificationQueueEntry",
+						new ObjectValuePair<>(
+							NotificationQueueEntryResourceImpl.class,
+							"deleteNotificationQueueEntry"));
+					put(
+						"mutation#deleteNotificationQueueEntryBatch",
+						new ObjectValuePair<>(
+							NotificationQueueEntryResourceImpl.class,
+							"deleteNotificationQueueEntryBatch"));
+					put(
+						"mutation#deleteNotificationQueueEntryByExternalReferenceCode",
+						new ObjectValuePair<>(
+							NotificationQueueEntryResourceImpl.class,
+							"deleteNotificationQueueEntryByExternalReferenceCode"));
+					put(
+						"mutation#createNotificationQueueEntriesPageExportBatch",
+						new ObjectValuePair<>(
+							NotificationQueueEntryResourceImpl.class,
+							"postNotificationQueueEntriesPageExportBatch"));
+					put(
+						"mutation#createNotificationQueueEntry",
+						new ObjectValuePair<>(
+							NotificationQueueEntryResourceImpl.class,
+							"postNotificationQueueEntry"));
+					put(
+						"mutation#createNotificationQueueEntryBatch",
+						new ObjectValuePair<>(
+							NotificationQueueEntryResourceImpl.class,
+							"postNotificationQueueEntryBatch"));
+					put(
+						"mutation#updateNotificationQueueEntryByExternalReferenceCode",
+						new ObjectValuePair<>(
+							NotificationQueueEntryResourceImpl.class,
+							"putNotificationQueueEntryByExternalReferenceCode"));
+					put(
+						"mutation#deleteNotificationTemplate",
+						new ObjectValuePair<>(
+							NotificationTemplateResourceImpl.class,
+							"deleteNotificationTemplate"));
+					put(
+						"mutation#deleteNotificationTemplateBatch",
+						new ObjectValuePair<>(
+							NotificationTemplateResourceImpl.class,
+							"deleteNotificationTemplateBatch"));
+					put(
+						"mutation#deleteNotificationTemplateByExternalReferenceCode",
+						new ObjectValuePair<>(
+							NotificationTemplateResourceImpl.class,
+							"deleteNotificationTemplateByExternalReferenceCode"));
+					put(
+						"mutation#createNotificationTemplate",
+						new ObjectValuePair<>(
+							NotificationTemplateResourceImpl.class,
+							"postNotificationTemplate"));
+					put(
+						"mutation#createNotificationTemplateBatch",
+						new ObjectValuePair<>(
+							NotificationTemplateResourceImpl.class,
+							"postNotificationTemplateBatch"));
+					put(
+						"mutation#createNotificationTemplatesPageExportBatch",
+						new ObjectValuePair<>(
+							NotificationTemplateResourceImpl.class,
+							"postNotificationTemplatesPageExportBatch"));
+					put(
+						"mutation#updateNotificationTemplateByExternalReferenceCode",
+						new ObjectValuePair<>(
+							NotificationTemplateResourceImpl.class,
+							"putNotificationTemplateByExternalReferenceCode"));
+					put(
+						"mutation#updateNotificationTemplatePermissionsPage",
+						new ObjectValuePair<>(
+							NotificationTemplateResourceImpl.class,
+							"putNotificationTemplatePermissionsPage"));
 					put(
 						"mutation#deletePaymentMethodGroupRelOrderType",
 						new ObjectValuePair<>(
@@ -555,6 +642,41 @@ public class ServletDataImpl implements ServletData {
 							DefaultProductDisplayPageResourceImpl.class,
 							"getChannelIdDefaultProductDisplayPage"));
 					put(
+						"query#notificationQueueEntries",
+						new ObjectValuePair<>(
+							NotificationQueueEntryResourceImpl.class,
+							"getNotificationQueueEntriesPage"));
+					put(
+						"query#notificationQueueEntry",
+						new ObjectValuePair<>(
+							NotificationQueueEntryResourceImpl.class,
+							"getNotificationQueueEntry"));
+					put(
+						"query#notificationQueueEntryByExternalReferenceCode",
+						new ObjectValuePair<>(
+							NotificationQueueEntryResourceImpl.class,
+							"getNotificationQueueEntryByExternalReferenceCode"));
+					put(
+						"query#notificationTemplate",
+						new ObjectValuePair<>(
+							NotificationTemplateResourceImpl.class,
+							"getNotificationTemplate"));
+					put(
+						"query#notificationTemplateByExternalReferenceCode",
+						new ObjectValuePair<>(
+							NotificationTemplateResourceImpl.class,
+							"getNotificationTemplateByExternalReferenceCode"));
+					put(
+						"query#notificationTemplatePermissions",
+						new ObjectValuePair<>(
+							NotificationTemplateResourceImpl.class,
+							"getNotificationTemplatePermissionsPage"));
+					put(
+						"query#notificationTemplates",
+						new ObjectValuePair<>(
+							NotificationTemplateResourceImpl.class,
+							"getNotificationTemplatesPage"));
+					put(
 						"query#paymentMethodGroupRelOrderTypeOrderType",
 						new ObjectValuePair<>(
 							OrderTypeResourceImpl.class,
@@ -645,11 +767,11 @@ public class ServletDataImpl implements ServletData {
 							"getShippingFixedOptionTermTerm"));
 
 					put(
-						"query#ChannelAccount.channel",
+						"query#NotificationTemplate.channel",
 						new ObjectValuePair<>(
 							ChannelResourceImpl.class, "getChannel"));
 					put(
-						"query#ShippingMethod.channelByExternalReferenceCode",
+						"query#NotificationQueueEntry.channelByExternalReferenceCode",
 						new ObjectValuePair<>(
 							ChannelResourceImpl.class,
 							"getChannelByExternalReferenceCode"));
@@ -658,6 +780,16 @@ public class ServletDataImpl implements ServletData {
 						new ObjectValuePair<>(
 							ChannelSiteResourceImpl.class,
 							"getChannelAvailableSitesPage"));
+					put(
+						"query#Channel.notificationQueueEntryByExternalReferenceCode",
+						new ObjectValuePair<>(
+							NotificationQueueEntryResourceImpl.class,
+							"getNotificationQueueEntryByExternalReferenceCode"));
+					put(
+						"query#Channel.notificationTemplateByExternalReferenceCode",
+						new ObjectValuePair<>(
+							NotificationTemplateResourceImpl.class,
+							"getNotificationTemplateByExternalReferenceCode"));
 					put(
 						"query#Channel.shippingMethods",
 						new ObjectValuePair<>(
@@ -741,6 +873,14 @@ public class ServletDataImpl implements ServletData {
 		_defaultProductDisplayPageResourceComponentServiceObjects;
 
 	@Reference(scope = ReferenceScope.PROTOTYPE_REQUIRED)
+	private ComponentServiceObjects<NotificationQueueEntryResource>
+		_notificationQueueEntryResourceComponentServiceObjects;
+
+	@Reference(scope = ReferenceScope.PROTOTYPE_REQUIRED)
+	private ComponentServiceObjects<NotificationTemplateResource>
+		_notificationTemplateResourceComponentServiceObjects;
+
+	@Reference(scope = ReferenceScope.PROTOTYPE_REQUIRED)
 	private ComponentServiceObjects<PaymentMethodGroupRelOrderTypeResource>
 		_paymentMethodGroupRelOrderTypeResourceComponentServiceObjects;
 
@@ -785,4 +925,4 @@ public class ServletDataImpl implements ServletData {
 		_termResourceComponentServiceObjects;
 
 }
-// LIFERAY-REST-BUILDER-HASH:1118305110
+// LIFERAY-REST-BUILDER-HASH:-956038073

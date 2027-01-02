@@ -16,6 +16,7 @@ import com.liferay.portal.kernel.transaction.Propagation;
 import com.liferay.portal.kernel.transaction.Transactional;
 import com.liferay.portal.kernel.util.OrderByComparator;
 
+import java.util.Date;
 import java.util.List;
 
 import org.osgi.annotation.versioning.ProviderType;
@@ -45,8 +46,21 @@ public interface CommerceNotificationQueueEntryService extends BaseService {
 	 *
 	 * Never modify this interface directly. Add custom service methods to <code>com.liferay.commerce.notification.service.impl.CommerceNotificationQueueEntryServiceImpl</code> and rerun ServiceBuilder to automatically copy the method declarations to this interface. Consume the commerce notification queue entry remote service via injection or a <code>org.osgi.util.tracker.ServiceTracker</code>. Use {@link CommerceNotificationQueueEntryServiceUtil} if injection and service tracking are not available.
 	 */
+	public CommerceNotificationQueueEntry addCommerceNotificationQueueEntry(
+			String externalReferenceCode, long groupId, String className,
+			long classPK, long commerceNotificationTemplateId, String from,
+			String fromName, String to, String toName, String cc, String bcc,
+			String subject, String body, double priority)
+		throws PortalException;
+
 	public void deleteCommerceNotificationQueueEntry(
 			long commerceNotificationQueueEntryId)
+		throws PortalException;
+
+	@Transactional(propagation = Propagation.SUPPORTS, readOnly = true)
+	public CommerceNotificationQueueEntry
+			fetchCommerceNotificationQueueEntryByExternalReferenceCode(
+				String externalReferenceCode, long companyId)
 		throws PortalException;
 
 	@Transactional(propagation = Propagation.SUPPORTS, readOnly = true)
@@ -61,6 +75,11 @@ public interface CommerceNotificationQueueEntryService extends BaseService {
 	public int getCommerceNotificationQueueEntriesCount(long groupId)
 		throws PortalException;
 
+	@Transactional(propagation = Propagation.SUPPORTS, readOnly = true)
+	public CommerceNotificationQueueEntry getCommerceNotificationQueueEntry(
+			long commerceNotificationQueueEntryId)
+		throws PortalException;
+
 	/**
 	 * Returns the OSGi service identifier.
 	 *
@@ -72,5 +91,12 @@ public interface CommerceNotificationQueueEntryService extends BaseService {
 			long commerceNotificationQueueEntryId)
 		throws PortalException;
 
+	public CommerceNotificationQueueEntry updateCommerceNotificationQueueEntry(
+			long commerceNotificationQueueEntryId,
+			long commerceNotificationTemplateId, String from, String fromName,
+			String to, String toName, String cc, String bcc, String subject,
+			String body, double priority, boolean sent, Date sentDate)
+		throws PortalException;
+
 }
-// LIFERAY-SERVICE-BUILDER-HASH:1190284375
+// LIFERAY-SERVICE-BUILDER-HASH:-1671819261

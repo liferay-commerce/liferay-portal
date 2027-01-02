@@ -35,7 +35,8 @@ public class CommerceNotificationTemplateServiceUtil {
 	 * Never modify this class directly. Add custom service methods to <code>com.liferay.commerce.notification.service.impl.CommerceNotificationTemplateServiceImpl</code> and rerun ServiceBuilder to regenerate this class.
 	 */
 	public static CommerceNotificationTemplate addCommerceNotificationTemplate(
-			long groupId, String name, String description, String from,
+			String externalReferenceCode, long groupId, String name,
+			String description, String from,
 			Map<java.util.Locale, String> fromNameMap, String to, String cc,
 			String bcc, String type, boolean enabled,
 			Map<java.util.Locale, String> subjectMap,
@@ -44,8 +45,9 @@ public class CommerceNotificationTemplateServiceUtil {
 		throws PortalException {
 
 		return getService().addCommerceNotificationTemplate(
-			groupId, name, description, from, fromNameMap, to, cc, bcc, type,
-			enabled, subjectMap, bodyMap, serviceContext);
+			externalReferenceCode, groupId, name, description, from,
+			fromNameMap, to, cc, bcc, type, enabled, subjectMap, bodyMap,
+			serviceContext);
 	}
 
 	/**
@@ -173,4 +175,4 @@ public class CommerceNotificationTemplateServiceUtil {
 			CommerceNotificationTemplateService.class);
 
 }
-// LIFERAY-SERVICE-BUILDER-HASH:1940770614
+// LIFERAY-SERVICE-BUILDER-HASH:-1057111439

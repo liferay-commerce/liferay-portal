@@ -46,8 +46,8 @@ public class CommerceNotificationTemplateServiceHttp {
 	public static
 		com.liferay.commerce.notification.model.CommerceNotificationTemplate
 				addCommerceNotificationTemplate(
-					HttpPrincipal httpPrincipal, long groupId, String name,
-					String description, String from,
+					HttpPrincipal httpPrincipal, String externalReferenceCode,
+					long groupId, String name, String description, String from,
 					java.util.Map<java.util.Locale, String> fromNameMap,
 					String to, String cc, String bcc, String type,
 					boolean enabled,
@@ -64,8 +64,9 @@ public class CommerceNotificationTemplateServiceHttp {
 				_addCommerceNotificationTemplateParameterTypes0);
 
 			MethodHandler methodHandler = new MethodHandler(
-				methodKey, groupId, name, description, from, fromNameMap, to,
-				cc, bcc, type, enabled, subjectMap, bodyMap, serviceContext);
+				methodKey, externalReferenceCode, groupId, name, description,
+				from, fromNameMap, to, cc, bcc, type, enabled, subjectMap,
+				bodyMap, serviceContext);
 
 			Object returnObj = null;
 
@@ -560,7 +561,7 @@ public class CommerceNotificationTemplateServiceHttp {
 
 	private static final Class<?>[]
 		_addCommerceNotificationTemplateParameterTypes0 = new Class[] {
-			long.class, String.class, String.class, String.class,
+			String.class, long.class, String.class, String.class, String.class,
 			java.util.Map.class, String.class, String.class, String.class,
 			String.class, boolean.class, java.util.Map.class,
 			java.util.Map.class,
@@ -615,4 +616,4 @@ public class CommerceNotificationTemplateServiceHttp {
 		};
 
 }
-// LIFERAY-SERVICE-BUILDER-HASH:-859926665
+// LIFERAY-SERVICE-BUILDER-HASH:248290888

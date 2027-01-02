@@ -149,8 +149,8 @@ public class ViewCommerceNotificationQueueEntryMVCRenderCommandTest {
 
 		return _commerceNotificationQueueEntryLocalService.
 			addCommerceNotificationQueueEntry(
-				TestPropsValues.getUserId(), groupId, className, classPK, 0,
-				RandomTestUtil.randomString() + "@liferay.com",
+				null, TestPropsValues.getUserId(), groupId, className, classPK,
+				0, RandomTestUtil.randomString() + "@liferay.com",
 				RandomTestUtil.randomString(),
 				RandomTestUtil.randomString() + "@liferay.com",
 				RandomTestUtil.randomString(), null, null,

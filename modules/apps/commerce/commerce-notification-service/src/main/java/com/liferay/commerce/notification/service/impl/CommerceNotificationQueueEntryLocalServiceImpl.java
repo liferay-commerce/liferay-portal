@@ -26,8 +26,8 @@ import com.liferay.portal.kernel.repository.model.FileEntry;
 import com.liferay.portal.kernel.search.Indexable;
 import com.liferay.portal.kernel.search.IndexableType;
 import com.liferay.portal.kernel.service.ClassNameLocalService;
+import com.liferay.portal.kernel.service.SystemEventLocalService;
 import com.liferay.portal.kernel.service.UserLocalService;
-import com.liferay.portal.kernel.systemevent.SystemEvent;
 import com.liferay.portal.kernel.util.OrderByComparator;
 import com.liferay.portal.kernel.util.StringUtil;
 
@@ -64,7 +64,7 @@ public class CommerceNotificationQueueEntryLocalServiceImpl
 
 		return commerceNotificationQueueEntryLocalService.
 			addCommerceNotificationQueueEntry(
-				userId, groupId, StringPool.BLANK, 0L,
+				null, userId, groupId, StringPool.BLANK, 0,
 				commerceNotificationTemplateId, from, fromName, to, toName, cc,
 				bcc, subject, body, priority);
 	}
@@ -72,10 +72,10 @@ public class CommerceNotificationQueueEntryLocalServiceImpl
 	@Indexable(type = IndexableType.REINDEX)
 	@Override
 	public CommerceNotificationQueueEntry addCommerceNotificationQueueEntry(
-			long userId, long groupId, String className, long classPK,
-			long commerceNotificationTemplateId, String from, String fromName,
-			String to, String toName, String cc, String bcc, String subject,
-			String body, double priority)
+			String externalReferenceCode, long userId, long groupId,
+			String className, long classPK, long commerceNotificationTemplateId,
+			String from, String fromName, String to, String toName, String cc,
+			String bcc, String subject, String body, double priority)
 		throws PortalException {
 
 		User user = _userLocalService.getUser(userId);
@@ -86,6 +86,8 @@ public class CommerceNotificationQueueEntryLocalServiceImpl
 			commerceNotificationQueueEntryPersistence.create(
 				commerceNotificationQueueEntryId);
 
+		commerceNotificationQueueEntry.setExternalReferenceCode(
+			externalReferenceCode);
 		commerceNotificationQueueEntry.setGroupId(groupId);
 		commerceNotificationQueueEntry.setCompanyId(user.getCompanyId());
 		commerceNotificationQueueEntry.setUserId(user.getUserId());
@@ -110,7 +112,6 @@ public class CommerceNotificationQueueEntryLocalServiceImpl
 
 	@Indexable(type = IndexableType.DELETE)
 	@Override
-	@SystemEvent(type = SystemEventConstants.TYPE_DELETE)
 	public CommerceNotificationQueueEntry deleteCommerceNotificationQueue(
 			CommerceNotificationQueueEntry commerceNotificationQueueEntry)
 		throws PortalException {
@@ -126,6 +127,16 @@ public class CommerceNotificationQueueEntryLocalServiceImpl
 
 		commerceNotificationQueueEntryPersistence.remove(
 			commerceNotificationQueueEntry);
+
+		// System event
+
+		_systemEventLocalService.addSystemEvent(
+			commerceNotificationQueueEntry.getCompanyId(),
+			commerceNotificationQueueEntry.getExternalReferenceCode(),
+			CommerceNotificationQueueEntry.class.getName(),
+			commerceNotificationQueueEntry.
+				getCommerceNotificationQueueEntryId(),
+			null, null, SystemEventConstants.TYPE_DELETE, StringPool.BLANK);
 
 		return commerceNotificationQueueEntry;
 	}
@@ -287,6 +298,37 @@ public class CommerceNotificationQueueEntryLocalServiceImpl
 
 	@Indexable(type = IndexableType.REINDEX)
 	@Override
+	public CommerceNotificationQueueEntry updateCommerceNotificationQueueEntry(
+			long commerceNotificationQueueEntryId,
+			long commerceNotificationTemplateId, String from, String fromName,
+			String to, String toName, String cc, String bcc, String subject,
+			String body, double priority, boolean sent, Date sentDate)
+		throws PortalException {
+
+		CommerceNotificationQueueEntry commerceNotificationQueueEntry =
+			commerceNotificationQueueEntryPersistence.findByPrimaryKey(
+				commerceNotificationQueueEntryId);
+
+		commerceNotificationQueueEntry.setCommerceNotificationTemplateId(
+			commerceNotificationTemplateId);
+		commerceNotificationQueueEntry.setFrom(from);
+		commerceNotificationQueueEntry.setFromName(fromName);
+		commerceNotificationQueueEntry.setTo(to);
+		commerceNotificationQueueEntry.setToName(toName);
+		commerceNotificationQueueEntry.setCc(cc);
+		commerceNotificationQueueEntry.setBcc(bcc);
+		commerceNotificationQueueEntry.setSubject(subject);
+		commerceNotificationQueueEntry.setBody(body);
+		commerceNotificationQueueEntry.setPriority(priority);
+		commerceNotificationQueueEntry.setSent(sent);
+		commerceNotificationQueueEntry.setSentDate(sentDate);
+
+		return commerceNotificationQueueEntryPersistence.update(
+			commerceNotificationQueueEntry);
+	}
+
+	@Indexable(type = IndexableType.REINDEX)
+	@Override
 	public CommerceNotificationQueueEntry updateSent(
 			long commerceNotificationQueueEntryId, boolean sent)
 		throws PortalException {
@@ -337,6 +379,9 @@ public class CommerceNotificationQueueEntryLocalServiceImpl
 
 	@Reference
 	private MailService _mailService;
+
+	@Reference
+	private SystemEventLocalService _systemEventLocalService;
 
 	@Reference
 	private UserLocalService _userLocalService;

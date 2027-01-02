@@ -12,6 +12,9 @@ package com.liferay.commerce.notification.constants;
 @Deprecated
 public class CommerceNotificationActionKeys {
 
+	public static final String ADD_COMMERCE_NOTIFICATION_QUEUE_ENTRY =
+		"ADD_COMMERCE_NOTIFICATION_QUEUE_ENTRY";
+
 	public static final String ADD_COMMERCE_NOTIFICATION_TEMPLATE =
 		"ADD_COMMERCE_NOTIFICATION_TEMPLATE";
 

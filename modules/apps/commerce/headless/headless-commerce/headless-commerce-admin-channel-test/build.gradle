@@ -11,6 +11,7 @@ dependencies {
 	testIntegrationImplementation project(":apps:commerce:commerce-api")
 	testIntegrationImplementation project(":apps:commerce:commerce-currency-api")
 	testIntegrationImplementation project(":apps:commerce:commerce-currency-test-util")
+	testIntegrationImplementation project(":apps:commerce:commerce-notification-api")
 	testIntegrationImplementation project(":apps:commerce:commerce-payment-api")
 	testIntegrationImplementation project(":apps:commerce:commerce-payment-test-util")
 	testIntegrationImplementation project(":apps:commerce:commerce-product-api")

@@ -42,10 +42,11 @@ public class CommerceNotificationTemplateServiceImpl
 
 	@Override
 	public CommerceNotificationTemplate addCommerceNotificationTemplate(
-			long groupId, String name, String description, String from,
-			Map<Locale, String> fromNameMap, String to, String cc, String bcc,
-			String type, boolean enabled, Map<Locale, String> subjectMap,
-			Map<Locale, String> bodyMap, ServiceContext serviceContext)
+			String externalReferenceCode, long groupId, String name,
+			String description, String from, Map<Locale, String> fromNameMap,
+			String to, String cc, String bcc, String type, boolean enabled,
+			Map<Locale, String> subjectMap, Map<Locale, String> bodyMap,
+			ServiceContext serviceContext)
 		throws PortalException {
 
 		_portletResourcePermission.check(
@@ -54,9 +55,9 @@ public class CommerceNotificationTemplateServiceImpl
 
 		return commerceNotificationTemplateLocalService.
 			addCommerceNotificationTemplate(
-				null, getUserId(), groupId, name, description, from,
-				fromNameMap, to, cc, bcc, type, enabled, subjectMap, bodyMap,
-				serviceContext);
+				externalReferenceCode, getUserId(), groupId, name, description,
+				from, fromNameMap, to, cc, bcc, type, enabled, subjectMap,
+				bodyMap, serviceContext);
 	}
 
 	/**
@@ -73,7 +74,7 @@ public class CommerceNotificationTemplateServiceImpl
 
 		return commerceNotificationTemplateService.
 			addCommerceNotificationTemplate(
-				serviceContext.getScopeGroupId(), name, description, from,
+				null, serviceContext.getScopeGroupId(), name, description, from,
 				fromNameMap, to, cc, bcc, type, enabled, subjectMap, bodyMap,
 				serviceContext);
 	}

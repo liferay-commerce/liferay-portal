@@ -33,6 +33,24 @@ public class CommerceNotificationQueueEntryServiceWrapper
 	}
 
 	@Override
+	public
+		com.liferay.commerce.notification.model.CommerceNotificationQueueEntry
+				addCommerceNotificationQueueEntry(
+					String externalReferenceCode, long groupId,
+					String className, long classPK,
+					long commerceNotificationTemplateId, String from,
+					String fromName, String to, String toName, String cc,
+					String bcc, String subject, String body, double priority)
+			throws com.liferay.portal.kernel.exception.PortalException {
+
+		return _commerceNotificationQueueEntryService.
+			addCommerceNotificationQueueEntry(
+				externalReferenceCode, groupId, className, classPK,
+				commerceNotificationTemplateId, from, fromName, to, toName, cc,
+				bcc, subject, body, priority);
+	}
+
+	@Override
 	public void deleteCommerceNotificationQueueEntry(
 			long commerceNotificationQueueEntryId)
 		throws com.liferay.portal.kernel.exception.PortalException {
@@ -40,6 +58,18 @@ public class CommerceNotificationQueueEntryServiceWrapper
 		_commerceNotificationQueueEntryService.
 			deleteCommerceNotificationQueueEntry(
 				commerceNotificationQueueEntryId);
+	}
+
+	@Override
+	public
+		com.liferay.commerce.notification.model.CommerceNotificationQueueEntry
+				fetchCommerceNotificationQueueEntryByExternalReferenceCode(
+					String externalReferenceCode, long companyId)
+			throws com.liferay.portal.kernel.exception.PortalException {
+
+		return _commerceNotificationQueueEntryService.
+			fetchCommerceNotificationQueueEntryByExternalReferenceCode(
+				externalReferenceCode, companyId);
 	}
 
 	@Override
@@ -63,6 +93,17 @@ public class CommerceNotificationQueueEntryServiceWrapper
 
 		return _commerceNotificationQueueEntryService.
 			getCommerceNotificationQueueEntriesCount(groupId);
+	}
+
+	@Override
+	public
+		com.liferay.commerce.notification.model.CommerceNotificationQueueEntry
+				getCommerceNotificationQueueEntry(
+					long commerceNotificationQueueEntryId)
+			throws com.liferay.portal.kernel.exception.PortalException {
+
+		return _commerceNotificationQueueEntryService.
+			getCommerceNotificationQueueEntry(commerceNotificationQueueEntryId);
 	}
 
 	/**
@@ -89,6 +130,24 @@ public class CommerceNotificationQueueEntryServiceWrapper
 	}
 
 	@Override
+	public
+		com.liferay.commerce.notification.model.CommerceNotificationQueueEntry
+				updateCommerceNotificationQueueEntry(
+					long commerceNotificationQueueEntryId,
+					long commerceNotificationTemplateId, String from,
+					String fromName, String to, String toName, String cc,
+					String bcc, String subject, String body, double priority,
+					boolean sent, java.util.Date sentDate)
+			throws com.liferay.portal.kernel.exception.PortalException {
+
+		return _commerceNotificationQueueEntryService.
+			updateCommerceNotificationQueueEntry(
+				commerceNotificationQueueEntryId,
+				commerceNotificationTemplateId, from, fromName, to, toName, cc,
+				bcc, subject, body, priority, sent, sentDate);
+	}
+
+	@Override
 	public CommerceNotificationQueueEntryService getWrappedService() {
 		return _commerceNotificationQueueEntryService;
 	}
@@ -106,4 +165,4 @@ public class CommerceNotificationQueueEntryServiceWrapper
 		_commerceNotificationQueueEntryService;
 
 }
-// LIFERAY-SERVICE-BUILDER-HASH:641525915
+// LIFERAY-SERVICE-BUILDER-HASH:-1830451770

@@ -14,6 +14,7 @@ import com.liferay.portal.kernel.exception.PortalException;
 import com.liferay.portal.kernel.security.permission.resource.PortletResourcePermission;
 import com.liferay.portal.kernel.util.OrderByComparator;
 
+import java.util.Date;
 import java.util.List;
 
 import org.osgi.service.component.annotations.Component;
@@ -35,6 +36,26 @@ public class CommerceNotificationQueueEntryServiceImpl
 	extends CommerceNotificationQueueEntryServiceBaseImpl {
 
 	@Override
+	public CommerceNotificationQueueEntry addCommerceNotificationQueueEntry(
+			String externalReferenceCode, long groupId, String className,
+			long classPK, long commerceNotificationTemplateId, String from,
+			String fromName, String to, String toName, String cc, String bcc,
+			String subject, String body, double priority)
+		throws PortalException {
+
+		_portletResourcePermission.check(
+			getPermissionChecker(), groupId,
+			CommerceNotificationActionKeys.
+				ADD_COMMERCE_NOTIFICATION_QUEUE_ENTRY);
+
+		return commerceNotificationQueueEntryLocalService.
+			addCommerceNotificationQueueEntry(
+				externalReferenceCode, getUserId(), groupId, className, classPK,
+				commerceNotificationTemplateId, from, fromName, to, toName, cc,
+				bcc, subject, body, priority);
+	}
+
+	@Override
 	public void deleteCommerceNotificationQueueEntry(
 			long commerceNotificationQueueEntryId)
 		throws PortalException {
@@ -50,6 +71,27 @@ public class CommerceNotificationQueueEntryServiceImpl
 
 		commerceNotificationQueueEntryLocalService.
 			deleteCommerceNotificationQueue(commerceNotificationQueueEntry);
+	}
+
+	@Override
+	public CommerceNotificationQueueEntry
+			fetchCommerceNotificationQueueEntryByExternalReferenceCode(
+				String externalReferenceCode, long companyId)
+		throws PortalException {
+
+		CommerceNotificationQueueEntry commerceNotificationQueueEntry =
+			commerceNotificationQueueEntryPersistence.fetchByERC_C(
+				externalReferenceCode, companyId);
+
+		if (commerceNotificationQueueEntry != null) {
+			_portletResourcePermission.check(
+				getPermissionChecker(),
+				commerceNotificationQueueEntry.getGroupId(),
+				CommerceNotificationActionKeys.
+					VIEW_COMMERCE_NOTIFICATION_QUEUE_ENTRIES);
+		}
+
+		return commerceNotificationQueueEntry;
 	}
 
 	@Override
@@ -83,6 +125,23 @@ public class CommerceNotificationQueueEntryServiceImpl
 	}
 
 	@Override
+	public CommerceNotificationQueueEntry getCommerceNotificationQueueEntry(
+			long commerceNotificationQueueEntryId)
+		throws PortalException {
+
+		CommerceNotificationQueueEntry commerceNotificationQueueEntry =
+			commerceNotificationQueueEntryPersistence.findByPrimaryKey(
+				commerceNotificationQueueEntryId);
+
+		_portletResourcePermission.check(
+			getPermissionChecker(), commerceNotificationQueueEntry.getGroupId(),
+			CommerceNotificationActionKeys.
+				VIEW_COMMERCE_NOTIFICATION_QUEUE_ENTRIES);
+
+		return commerceNotificationQueueEntry;
+	}
+
+	@Override
 	public CommerceNotificationQueueEntry resendCommerceNotificationQueueEntry(
 			long commerceNotificationQueueEntryId)
 		throws PortalException {
@@ -99,6 +158,30 @@ public class CommerceNotificationQueueEntryServiceImpl
 		return commerceNotificationQueueEntryLocalService.
 			resendCommerceNotificationQueueEntry(
 				commerceNotificationQueueEntryId);
+	}
+
+	@Override
+	public CommerceNotificationQueueEntry updateCommerceNotificationQueueEntry(
+			long commerceNotificationQueueEntryId,
+			long commerceNotificationTemplateId, String from, String fromName,
+			String to, String toName, String cc, String bcc, String subject,
+			String body, double priority, boolean sent, Date sentDate)
+		throws PortalException {
+
+		CommerceNotificationQueueEntry commerceNotificationQueueEntry =
+			commerceNotificationQueueEntryPersistence.findByPrimaryKey(
+				commerceNotificationQueueEntryId);
+
+		_portletResourcePermission.check(
+			getPermissionChecker(), commerceNotificationQueueEntry.getGroupId(),
+			CommerceNotificationActionKeys.
+				ADD_COMMERCE_NOTIFICATION_QUEUE_ENTRY);
+
+		return commerceNotificationQueueEntryLocalService.
+			updateCommerceNotificationQueueEntry(
+				commerceNotificationQueueEntryId,
+				commerceNotificationTemplateId, from, fromName, to, toName, cc,
+				bcc, subject, body, priority, sent, sentDate);
 	}
 
 	@Reference(

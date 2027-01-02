@@ -107,6 +107,20 @@ components:
             schema:
                 type: string
             style: form
+        notificationTemplateIdPathParam:
+            in: path
+            description:
+                Identifier of a notification template. Addresses a single email template that a channel sends for a notification type.
+            explode: false
+            name: notificationTemplateId
+            required: true
+            schema:
+                description:
+                    The resource Id
+                example: 30130
+                format: int64
+                minimum: 0
+                type: integer
         pageQueryParam:
             in: query
             description:
@@ -701,6 +715,282 @@ components:
                 -   errorDescription
                 -   message
                 -   status
+            type: object
+        NotificationQueueEntry:
+            description:
+                Email a channel has queued or sent for a notification template; admin view used to export and import the notification queue by external reference code.
+            properties:
+                bcc:
+                    description:
+                        Blind carbon copy recipients of the email, separated by commas.
+                    example: audit@example.com
+                    type: string
+                body:
+                    description:
+                        Body of the email, with the template placeholders already resolved.
+                    example: Your order 41412 has been placed.
+                    type: string
+                cc:
+                    description:
+                        Carbon copy recipients of the email, separated by commas.
+                    example: sales@example.com
+                    type: string
+                channelExternalReferenceCode:
+                    description:
+                        External reference code of the channel that queued the email; takes precedence over `channelId`. Required on create, together with `channelId` as the alternative.
+                    example: AB-34098-789-N
+                    type: string
+                channelId:
+                    description:
+                        Identifier of the channel that queued the email; used when `channelExternalReferenceCode` is not supplied.
+                    example: 30130
+                    format: int64
+                    minimum: 0
+                    type: integer
+                classExternalReferenceCode:
+                    description:
+                        External reference code of the entity the email is about, resolved within `className`. An unresolved code fails the request with 404.
+                    example: AB-34098-789-N
+                    type: string
+                className:
+                    description:
+                        Class name of the entity the email is about, such as `com.liferay.commerce.model.CommerceOrder`. Only orders can be referenced on create; empty when the email is about no entity.
+                    example: com.liferay.commerce.model.CommerceOrder
+                    type: string
+                creator:
+                    $ref: ../../../../headless/headless-delivery/headless-delivery-impl/rest-openapi.yaml#Creator
+                    description:
+                        User the entry belongs to. Read only; embedded through the `creator` nested field. On import, the batch engine keeps this user.
+                    readOnly: true
+                dateCreated:
+                    description:
+                        Date and time the entry was created, in ISO 8601 format. Read only.
+                    example: 2024-01-15T10:30:00Z
+                    format: date-time
+                    readOnly: true
+                    type: string
+                dateModified:
+                    description:
+                        Date and time the entry was last modified, in ISO 8601 format. Read only.
+                    example: 2024-01-15T10:30:00Z
+                    format: date-time
+                    readOnly: true
+                    type: string
+                externalReferenceCode:
+                    description:
+                        Idempotency key for create and update; unique per notification queue entry within the company.
+                    example: AB-34098-789-N
+                    type: string
+                from:
+                    description:
+                        Sender email address.
+                    example: store@example.com
+                    type: string
+                fromName:
+                    description:
+                        Sender display name.
+                    example: Example Store
+                    type: string
+                id:
+                    description:
+                        Primary key of the notification queue entry.
+                    example: 30130
+                    format: int64
+                    minimum: 0
+                    readOnly: true
+                    type: integer
+                notificationTemplateExternalReferenceCode:
+                    description:
+                        External reference code of the notification template the email was rendered from; takes precedence over `notificationTemplateId`. An unresolved code fails the request with 404.
+                    example: AB-34098-789-N
+                    type: string
+                notificationTemplateId:
+                    description:
+                        Identifier of the notification template the email was rendered from; used when `notificationTemplateExternalReferenceCode` is not supplied. Empty when the template was deleted.
+                    example: 30130
+                    format: int64
+                    minimum: 0
+                    type: integer
+                priority:
+                    description:
+                        Sending priority of the entry.
+                    example: 0
+                    format: double
+                    type: number
+                sent:
+                    description:
+                        Whether the email has been sent. Entries that are not sent are sent by the notification queue scheduler.
+                    example: true
+                    type: boolean
+                sentDate:
+                    description:
+                        Date and time the email was sent, in ISO 8601 format.
+                    example: 2024-01-15T10:30:00Z
+                    format: date-time
+                    type: string
+                subject:
+                    description:
+                        Subject of the email, with the template placeholders already resolved.
+                    example: Order placed
+                    type: string
+                to:
+                    description:
+                        Recipient email address.
+                    example: buyer@example.com
+                    type: string
+                toName:
+                    description:
+                        Recipient display name.
+                    example: Jane Buyer
+                    type: string
+            type: object
+        NotificationTemplate:
+            description:
+                Email template a channel sends for a notification type; admin view used to export and import notification templates by external reference code.
+            properties:
+                bcc:
+                    description:
+                        Blind carbon copy recipients, separated by commas.
+                    example: audit@example.com
+                    type: string
+                body:
+                    additionalProperties:
+                        type: string
+                    description:
+                        Localized body of the email. Map keys are locale codes; values may contain the placeholders of the notification type.
+                    example:
+                        en_US: Your order [%ORDER_ID%] has been placed.
+                    type: object
+                cc:
+                    description:
+                        Carbon copy recipients, separated by commas.
+                    example: sales@example.com
+                    type: string
+                channelExternalReferenceCode:
+                    description:
+                        External reference code of the channel the template belongs to; takes precedence over `channelId`. Required on create, together with `channelId` as the alternative.
+                    example: AB-34098-789-N
+                    type: string
+                channelId:
+                    description:
+                        Identifier of the channel the template belongs to; used when `channelExternalReferenceCode` is not supplied.
+                    example: 30130
+                    format: int64
+                    minimum: 0
+                    type: integer
+                creator:
+                    $ref: ../../../../headless/headless-delivery/headless-delivery-impl/rest-openapi.yaml#Creator
+                    description:
+                        User who created the notification template. Read only; embedded through the `creator` nested field. On import, the batch engine keeps this user as the creator.
+                    readOnly: true
+                dateCreated:
+                    description:
+                        Date and time the template was created, in ISO 8601 format. Read only.
+                    example: 2024-01-15T10:30:00Z
+                    format: date-time
+                    readOnly: true
+                    type: string
+                dateModified:
+                    description:
+                        Date and time the template was last modified, in ISO 8601 format. Read only.
+                    example: 2024-01-15T10:30:00Z
+                    format: date-time
+                    readOnly: true
+                    type: string
+                description:
+                    description:
+                        Description of the template.
+                    example: Sent to the buyer when an order is placed.
+                    type: string
+                enabled:
+                    description:
+                        Whether the channel sends the template.
+                    example: true
+                    type: boolean
+                externalReferenceCode:
+                    description:
+                        Idempotency key for create and update; unique per notification template within the company.
+                    example: AB-34098-789-N
+                    type: string
+                from:
+                    description:
+                        Sender email address; required on create.
+                    example: store@example.com
+                    type: string
+                fromName:
+                    additionalProperties:
+                        type: string
+                    description:
+                        Localized sender display name. Map keys are locale codes.
+                    example:
+                        en_US: Example Store
+                    type: object
+                id:
+                    description:
+                        Primary key of the notification template.
+                    example: 30130
+                    format: int64
+                    minimum: 0
+                    readOnly: true
+                    type: integer
+                name:
+                    description:
+                        Name of the template; required on create.
+                    example: Order placed
+                    type: string
+                notificationTemplateAccountGroups:
+                    description:
+                        Account groups the template is restricted to. On create and update, each account group is added when missing; account groups missing from the payload are kept.
+                    items:
+                        $ref: "#/components/schemas/NotificationTemplateAccountGroup"
+                    type: array
+                permissions:
+                    items:
+                        type: permission
+                    type: array
+                subject:
+                    additionalProperties:
+                        type: string
+                    description:
+                        Localized subject of the email. Map keys are locale codes; values may contain the placeholders of the notification type.
+                    example:
+                        en_US: Order [%ORDER_ID%] placed
+                    type: object
+                to:
+                    description:
+                        Recipients of the email, as placeholders or email addresses separated by commas.
+                    example: "[%ORDER_CREATOR%]"
+                    type: string
+                type:
+                    description:
+                        Key of the notification type the template is sent for; required on create. Must name a notification type registered in the target portal.
+                    example: order-placed
+                    type: string
+            type: object
+        NotificationTemplateAccountGroup:
+            description:
+                Account group a notification template is restricted to.
+            properties:
+                accountGroupExternalReferenceCode:
+                    description:
+                        External reference code of the account group; takes precedence over `accountGroupId`. An unresolved code fails the request with 404.
+                    example: AB-34098-789-N
+                    type: string
+                accountGroupId:
+                    description:
+                        Identifier of the account group; used when `accountGroupExternalReferenceCode` is not supplied.
+                    example: 30130
+                    format: int64
+                    minimum: 0
+                    type: integer
+                id:
+                    description:
+                        Primary key of the link between the template and the account group.
+                    example: 30130
+                    format: int64
+                    minimum: 0
+                    readOnly: true
+                    type: integer
             type: object
         OrderType:
             description:
@@ -4960,6 +5250,769 @@ paths:
             summary: Creates or updates a Channel Product Display Page.
             tags:
                 -   ProductDisplayPage
+    /notification-queue-entries:
+        get:
+            description:
+                Returns a page of the notification queue entries of the current company, searched through the index. Callers who are not company administrators only see the entries of the channels where they can view the notification queue. List query support -- filterable fields -- dateCreated, dateModified, externalReferenceCode; sortable fields -- dateCreated, dateModified.
+            operationId: getNotificationQueueEntriesPage
+            parameters:
+                -   $ref: "#/components/parameters/filterQueryParam"
+                -   $ref: "#/components/parameters/pageQueryParam"
+                -   $ref: "#/components/parameters/pageSizeQueryParam"
+                -   $ref: "#/components/parameters/searchQueryParam"
+                -   $ref: "#/components/parameters/sortQueryParam"
+            responses:
+                200:
+                    content:
+                        application/json:
+                            schema:
+                                items:
+                                    $ref: "#/components/schemas/NotificationQueueEntry"
+                                type: array
+                        application/xml:
+                            schema:
+                                items:
+                                    $ref: "#/components/schemas/NotificationQueueEntry"
+                                type: array
+                    description:
+                        Successful operation
+                401:
+                    content:
+                        application/json:
+                            schema:
+                                $ref: "#/components/schemas/Error"
+                        application/xml:
+                            schema:
+                                $ref: "#/components/schemas/Error"
+                    description:
+                        Authentication information is missing or invalid
+                500:
+                    content:
+                        application/json:
+                            schema:
+                                $ref: "#/components/schemas/Error"
+                        application/xml:
+                            schema:
+                                $ref: "#/components/schemas/Error"
+                    description:
+                        Unexpected error
+            summary: Gets a page of notification queue entries.
+            tags:
+                -   NotificationQueueEntry
+        post:
+            description:
+                Creates or updates a notification queue entry. POST is upsert by external reference code -- creates a new entry when the code is unknown, otherwise updates the existing one. The channel is resolved from `channelExternalReferenceCode`, or from `channelId` when the code is not supplied; the template from `notificationTemplateExternalReferenceCode`, or from `notificationTemplateId`. The `sent` flag and `sentDate` are stored as supplied, so an entry imported as sent is not sent again.
+            operationId: postNotificationQueueEntry
+            requestBody:
+                content:
+                    application/json:
+                        schema:
+                            $ref: "#/components/schemas/NotificationQueueEntry"
+                    application/xml:
+                        schema:
+                            $ref: "#/components/schemas/NotificationQueueEntry"
+                required: true
+            responses:
+                201:
+                    content:
+                        application/json:
+                            schema:
+                                $ref: "#/components/schemas/NotificationQueueEntry"
+                        application/xml:
+                            schema:
+                                $ref: "#/components/schemas/NotificationQueueEntry"
+                    description:
+                        Created
+                401:
+                    content:
+                        application/json:
+                            schema:
+                                $ref: "#/components/schemas/Error"
+                        application/xml:
+                            schema:
+                                $ref: "#/components/schemas/Error"
+                    description:
+                        Authentication information is missing or invalid
+                404:
+                    content:
+                        application/json:
+                            schema:
+                                $ref: "#/components/schemas/Error"
+                        application/xml:
+                            schema:
+                                $ref: "#/components/schemas/Error"
+                    description:
+                        The specified resource was not found
+                500:
+                    content:
+                        application/json:
+                            schema:
+                                $ref: "#/components/schemas/Error"
+                        application/xml:
+                            schema:
+                                $ref: "#/components/schemas/Error"
+                    description:
+                        Unexpected error
+            summary: Creates or updates a notification queue entry.
+            tags:
+                -   NotificationQueueEntry
+    /notification-queue-entries/by-externalReferenceCode/{externalReferenceCode}:
+        delete:
+            description:
+                Deletes the notification queue entry identified by external reference code. Returns 404 when the external reference code is not found.
+            operationId: deleteNotificationQueueEntryByExternalReferenceCode
+            parameters:
+                -   $ref: "#/components/parameters/externalReferenceCodePathParam"
+            responses:
+                204:
+                    content:
+                        application/json: {}
+                        application/xml: {}
+                401:
+                    content:
+                        application/json:
+                            schema:
+                                $ref: "#/components/schemas/Error"
+                        application/xml:
+                            schema:
+                                $ref: "#/components/schemas/Error"
+                    description:
+                        Authentication information is missing or invalid
+                404:
+                    content:
+                        application/json:
+                            schema:
+                                $ref: "#/components/schemas/Error"
+                        application/xml:
+                            schema:
+                                $ref: "#/components/schemas/Error"
+                    description:
+                        The specified resource was not found
+                500:
+                    content:
+                        application/json:
+                            schema:
+                                $ref: "#/components/schemas/Error"
+                        application/xml:
+                            schema:
+                                $ref: "#/components/schemas/Error"
+                    description:
+                        Unexpected error
+            summary: Deletes a notification queue entry by external reference code.
+            tags:
+                -   NotificationQueueEntry
+        get:
+            description:
+                Returns the notification queue entry identified by external reference code. Returns 404 when the external reference code is not found.
+            operationId: getNotificationQueueEntryByExternalReferenceCode
+            parameters:
+                -   $ref: "#/components/parameters/externalReferenceCodePathParam"
+                -   $ref: "#/components/parameters/nestedFieldsQueryParam"
+            responses:
+                200:
+                    content:
+                        application/json:
+                            schema:
+                                $ref: "#/components/schemas/NotificationQueueEntry"
+                        application/xml:
+                            schema:
+                                $ref: "#/components/schemas/NotificationQueueEntry"
+                    description:
+                        Successful operation
+                401:
+                    content:
+                        application/json:
+                            schema:
+                                $ref: "#/components/schemas/Error"
+                        application/xml:
+                            schema:
+                                $ref: "#/components/schemas/Error"
+                    description:
+                        Authentication information is missing or invalid
+                404:
+                    content:
+                        application/json:
+                            schema:
+                                $ref: "#/components/schemas/Error"
+                        application/xml:
+                            schema:
+                                $ref: "#/components/schemas/Error"
+                    description:
+                        The specified resource was not found
+                500:
+                    content:
+                        application/json:
+                            schema:
+                                $ref: "#/components/schemas/Error"
+                        application/xml:
+                            schema:
+                                $ref: "#/components/schemas/Error"
+                    description:
+                        Unexpected error
+            summary: Gets a notification queue entry by external reference code.
+            tags:
+                -   NotificationQueueEntry
+        put:
+            description:
+                Creates or updates the notification queue entry identified by external reference code, as POST does with the code taken from the path.
+            operationId: putNotificationQueueEntryByExternalReferenceCode
+            parameters:
+                -   $ref: "#/components/parameters/externalReferenceCodePathParam"
+            requestBody:
+                content:
+                    application/json:
+                        schema:
+                            $ref: "#/components/schemas/NotificationQueueEntry"
+                    application/xml:
+                        schema:
+                            $ref: "#/components/schemas/NotificationQueueEntry"
+                required: true
+            responses:
+                200:
+                    content:
+                        application/json:
+                            schema:
+                                $ref: "#/components/schemas/NotificationQueueEntry"
+                        application/xml:
+                            schema:
+                                $ref: "#/components/schemas/NotificationQueueEntry"
+                    description:
+                        Successful operation
+                401:
+                    content:
+                        application/json:
+                            schema:
+                                $ref: "#/components/schemas/Error"
+                        application/xml:
+                            schema:
+                                $ref: "#/components/schemas/Error"
+                    description:
+                        Authentication information is missing or invalid
+                404:
+                    content:
+                        application/json:
+                            schema:
+                                $ref: "#/components/schemas/Error"
+                        application/xml:
+                            schema:
+                                $ref: "#/components/schemas/Error"
+                    description:
+                        The specified resource was not found
+                500:
+                    content:
+                        application/json:
+                            schema:
+                                $ref: "#/components/schemas/Error"
+                        application/xml:
+                            schema:
+                                $ref: "#/components/schemas/Error"
+                    description:
+                        Unexpected error
+            summary: Creates or updates a notification queue entry by external reference code.
+            tags:
+                -   NotificationQueueEntry
+    /notification-queue-entries/{id}:
+        delete:
+            description:
+                Deletes the notification queue entry identified by ID. Returns 404 when the ID is not found.
+            operationId: deleteNotificationQueueEntry
+            parameters:
+                -   $ref: "#/components/parameters/idPathParam"
+            responses:
+                204:
+                    content:
+                        application/json: {}
+                        application/xml: {}
+                401:
+                    content:
+                        application/json:
+                            schema:
+                                $ref: "#/components/schemas/Error"
+                        application/xml:
+                            schema:
+                                $ref: "#/components/schemas/Error"
+                    description:
+                        Authentication information is missing or invalid
+                404:
+                    content:
+                        application/json:
+                            schema:
+                                $ref: "#/components/schemas/Error"
+                        application/xml:
+                            schema:
+                                $ref: "#/components/schemas/Error"
+                    description:
+                        The specified resource was not found
+                500:
+                    content:
+                        application/json:
+                            schema:
+                                $ref: "#/components/schemas/Error"
+                        application/xml:
+                            schema:
+                                $ref: "#/components/schemas/Error"
+                    description:
+                        Unexpected error
+            summary: Deletes a notification queue entry by ID.
+            tags:
+                -   NotificationQueueEntry
+        get:
+            description:
+                Returns the notification queue entry identified by ID. Returns 404 when the ID is not found.
+            operationId: getNotificationQueueEntry
+            parameters:
+                -   $ref: "#/components/parameters/idPathParam"
+                -   $ref: "#/components/parameters/nestedFieldsQueryParam"
+            responses:
+                200:
+                    content:
+                        application/json:
+                            schema:
+                                $ref: "#/components/schemas/NotificationQueueEntry"
+                        application/xml:
+                            schema:
+                                $ref: "#/components/schemas/NotificationQueueEntry"
+                    description:
+                        Successful operation
+                401:
+                    content:
+                        application/json:
+                            schema:
+                                $ref: "#/components/schemas/Error"
+                        application/xml:
+                            schema:
+                                $ref: "#/components/schemas/Error"
+                    description:
+                        Authentication information is missing or invalid
+                404:
+                    content:
+                        application/json:
+                            schema:
+                                $ref: "#/components/schemas/Error"
+                        application/xml:
+                            schema:
+                                $ref: "#/components/schemas/Error"
+                    description:
+                        The specified resource was not found
+                500:
+                    content:
+                        application/json:
+                            schema:
+                                $ref: "#/components/schemas/Error"
+                        application/xml:
+                            schema:
+                                $ref: "#/components/schemas/Error"
+                    description:
+                        Unexpected error
+            summary: Gets a notification queue entry by ID.
+            tags:
+                -   NotificationQueueEntry
+    /notification-templates:
+        get:
+            description:
+                Returns a page of the notification templates of the current company that the caller can view, searched through the index. List query support -- filterable fields -- dateCreated, dateModified, externalReferenceCode, name; sortable fields -- dateCreated, dateModified, name.
+            operationId: getNotificationTemplatesPage
+            parameters:
+                -   $ref: "#/components/parameters/filterQueryParam"
+                -   $ref: "#/components/parameters/pageQueryParam"
+                -   $ref: "#/components/parameters/pageSizeQueryParam"
+                -   $ref: "#/components/parameters/searchQueryParam"
+                -   $ref: "#/components/parameters/sortQueryParam"
+            responses:
+                200:
+                    content:
+                        application/json:
+                            schema:
+                                items:
+                                    $ref: "#/components/schemas/NotificationTemplate"
+                                type: array
+                        application/xml:
+                            schema:
+                                items:
+                                    $ref: "#/components/schemas/NotificationTemplate"
+                                type: array
+                    description:
+                        Successful operation
+                401:
+                    content:
+                        application/json:
+                            schema:
+                                $ref: "#/components/schemas/Error"
+                        application/xml:
+                            schema:
+                                $ref: "#/components/schemas/Error"
+                    description:
+                        Authentication information is missing or invalid
+                500:
+                    content:
+                        application/json:
+                            schema:
+                                $ref: "#/components/schemas/Error"
+                        application/xml:
+                            schema:
+                                $ref: "#/components/schemas/Error"
+                    description:
+                        Unexpected error
+            summary: Gets a page of notification templates.
+            tags:
+                -   NotificationTemplate
+        post:
+            description:
+                Creates or updates a notification template. POST is upsert by external reference code -- creates a new template when the code is unknown, otherwise updates the existing one. The channel is resolved from `channelExternalReferenceCode`, or from `channelId` when the code is not supplied. Nested account groups are added; account groups missing from the payload are kept.
+            operationId: postNotificationTemplate
+            requestBody:
+                content:
+                    application/json:
+                        schema:
+                            $ref: "#/components/schemas/NotificationTemplate"
+                    application/xml:
+                        schema:
+                            $ref: "#/components/schemas/NotificationTemplate"
+                required: true
+            responses:
+                201:
+                    content:
+                        application/json:
+                            schema:
+                                $ref: "#/components/schemas/NotificationTemplate"
+                        application/xml:
+                            schema:
+                                $ref: "#/components/schemas/NotificationTemplate"
+                    description:
+                        Created
+                401:
+                    content:
+                        application/json:
+                            schema:
+                                $ref: "#/components/schemas/Error"
+                        application/xml:
+                            schema:
+                                $ref: "#/components/schemas/Error"
+                    description:
+                        Authentication information is missing or invalid
+                404:
+                    content:
+                        application/json:
+                            schema:
+                                $ref: "#/components/schemas/Error"
+                        application/xml:
+                            schema:
+                                $ref: "#/components/schemas/Error"
+                    description:
+                        The specified resource was not found
+                500:
+                    content:
+                        application/json:
+                            schema:
+                                $ref: "#/components/schemas/Error"
+                        application/xml:
+                            schema:
+                                $ref: "#/components/schemas/Error"
+                    description:
+                        Unexpected error
+            summary: Creates or updates a notification template.
+            tags:
+                -   NotificationTemplate
+    /notification-templates/by-externalReferenceCode/{externalReferenceCode}:
+        delete:
+            description:
+                Deletes the notification template identified by external reference code. Returns 404 when the external reference code is not found.
+            operationId: deleteNotificationTemplateByExternalReferenceCode
+            parameters:
+                -   $ref: "#/components/parameters/externalReferenceCodePathParam"
+            responses:
+                204:
+                    content:
+                        application/json: {}
+                        application/xml: {}
+                401:
+                    content:
+                        application/json:
+                            schema:
+                                $ref: "#/components/schemas/Error"
+                        application/xml:
+                            schema:
+                                $ref: "#/components/schemas/Error"
+                    description:
+                        Authentication information is missing or invalid
+                404:
+                    content:
+                        application/json:
+                            schema:
+                                $ref: "#/components/schemas/Error"
+                        application/xml:
+                            schema:
+                                $ref: "#/components/schemas/Error"
+                    description:
+                        The specified resource was not found
+                500:
+                    content:
+                        application/json:
+                            schema:
+                                $ref: "#/components/schemas/Error"
+                        application/xml:
+                            schema:
+                                $ref: "#/components/schemas/Error"
+                    description:
+                        Unexpected error
+            summary: Deletes a notification template by external reference code.
+            tags:
+                -   NotificationTemplate
+        get:
+            description:
+                Returns the notification template identified by external reference code. Returns 404 when the external reference code is not found.
+            operationId: getNotificationTemplateByExternalReferenceCode
+            parameters:
+                -   $ref: "#/components/parameters/externalReferenceCodePathParam"
+                -   $ref: "#/components/parameters/nestedFieldsQueryParam"
+            responses:
+                200:
+                    content:
+                        application/json:
+                            schema:
+                                $ref: "#/components/schemas/NotificationTemplate"
+                        application/xml:
+                            schema:
+                                $ref: "#/components/schemas/NotificationTemplate"
+                    description:
+                        Successful operation
+                401:
+                    content:
+                        application/json:
+                            schema:
+                                $ref: "#/components/schemas/Error"
+                        application/xml:
+                            schema:
+                                $ref: "#/components/schemas/Error"
+                    description:
+                        Authentication information is missing or invalid
+                404:
+                    content:
+                        application/json:
+                            schema:
+                                $ref: "#/components/schemas/Error"
+                        application/xml:
+                            schema:
+                                $ref: "#/components/schemas/Error"
+                    description:
+                        The specified resource was not found
+                500:
+                    content:
+                        application/json:
+                            schema:
+                                $ref: "#/components/schemas/Error"
+                        application/xml:
+                            schema:
+                                $ref: "#/components/schemas/Error"
+                    description:
+                        Unexpected error
+            summary: Gets a notification template by external reference code.
+            tags:
+                -   NotificationTemplate
+        put:
+            description:
+                Creates or updates the notification template identified by external reference code, as POST does with the code taken from the path.
+            operationId: putNotificationTemplateByExternalReferenceCode
+            parameters:
+                -   $ref: "#/components/parameters/externalReferenceCodePathParam"
+            requestBody:
+                content:
+                    application/json:
+                        schema:
+                            $ref: "#/components/schemas/NotificationTemplate"
+                    application/xml:
+                        schema:
+                            $ref: "#/components/schemas/NotificationTemplate"
+                required: true
+            responses:
+                200:
+                    content:
+                        application/json:
+                            schema:
+                                $ref: "#/components/schemas/NotificationTemplate"
+                        application/xml:
+                            schema:
+                                $ref: "#/components/schemas/NotificationTemplate"
+                    description:
+                        Successful operation
+                401:
+                    content:
+                        application/json:
+                            schema:
+                                $ref: "#/components/schemas/Error"
+                        application/xml:
+                            schema:
+                                $ref: "#/components/schemas/Error"
+                    description:
+                        Authentication information is missing or invalid
+                404:
+                    content:
+                        application/json:
+                            schema:
+                                $ref: "#/components/schemas/Error"
+                        application/xml:
+                            schema:
+                                $ref: "#/components/schemas/Error"
+                    description:
+                        The specified resource was not found
+                500:
+                    content:
+                        application/json:
+                            schema:
+                                $ref: "#/components/schemas/Error"
+                        application/xml:
+                            schema:
+                                $ref: "#/components/schemas/Error"
+                    description:
+                        Unexpected error
+            summary: Creates or updates a notification template by external reference code.
+            tags:
+                -   NotificationTemplate
+    /notification-templates/{id}:
+        delete:
+            description:
+                Deletes the notification template identified by ID. Returns 404 when the ID is not found.
+            operationId: deleteNotificationTemplate
+            parameters:
+                -   $ref: "#/components/parameters/idPathParam"
+            responses:
+                204:
+                    content:
+                        application/json: {}
+                        application/xml: {}
+                401:
+                    content:
+                        application/json:
+                            schema:
+                                $ref: "#/components/schemas/Error"
+                        application/xml:
+                            schema:
+                                $ref: "#/components/schemas/Error"
+                    description:
+                        Authentication information is missing or invalid
+                404:
+                    content:
+                        application/json:
+                            schema:
+                                $ref: "#/components/schemas/Error"
+                        application/xml:
+                            schema:
+                                $ref: "#/components/schemas/Error"
+                    description:
+                        The specified resource was not found
+                500:
+                    content:
+                        application/json:
+                            schema:
+                                $ref: "#/components/schemas/Error"
+                        application/xml:
+                            schema:
+                                $ref: "#/components/schemas/Error"
+                    description:
+                        Unexpected error
+            summary: Deletes a notification template by ID.
+            tags:
+                -   NotificationTemplate
+        get:
+            description:
+                Returns the notification template identified by ID. Returns 404 when the ID is not found.
+            operationId: getNotificationTemplate
+            parameters:
+                -   $ref: "#/components/parameters/idPathParam"
+                -   $ref: "#/components/parameters/nestedFieldsQueryParam"
+            responses:
+                200:
+                    content:
+                        application/json:
+                            schema:
+                                $ref: "#/components/schemas/NotificationTemplate"
+                        application/xml:
+                            schema:
+                                $ref: "#/components/schemas/NotificationTemplate"
+                    description:
+                        Successful operation
+                401:
+                    content:
+                        application/json:
+                            schema:
+                                $ref: "#/components/schemas/Error"
+                        application/xml:
+                            schema:
+                                $ref: "#/components/schemas/Error"
+                    description:
+                        Authentication information is missing or invalid
+                404:
+                    content:
+                        application/json:
+                            schema:
+                                $ref: "#/components/schemas/Error"
+                        application/xml:
+                            schema:
+                                $ref: "#/components/schemas/Error"
+                    description:
+                        The specified resource was not found
+                500:
+                    content:
+                        application/json:
+                            schema:
+                                $ref: "#/components/schemas/Error"
+                        application/xml:
+                            schema:
+                                $ref: "#/components/schemas/Error"
+                    description:
+                        Unexpected error
+            summary: Gets a notification template by ID.
+            tags:
+                -   NotificationTemplate
+    /notification-templates/{notificationTemplateId}/permissions:
+        get:
+            description:
+                Lists the role permissions granted on the notification template identified by ID. Requires the PERMISSIONS action on the notification template.
+            operationId: getNotificationTemplatePermissionsPage
+            parameters:
+                -   $ref: "#/components/parameters/notificationTemplateIdPathParam"
+                -   in: query
+                    name: fields
+                    schema:
+                        type: string
+                -   in: query
+                    name: restrictFields
+                    schema:
+                        type: string
+                -   in: query
+                    name: roleNames
+                    schema:
+                        type: string
+            responses:
+                204:
+                    content:
+                        application/json: {}
+                        application/xml: {}
+                    description:
+                        The role permissions of the notification template.
+            summary: Lists the permissions of a notification template by ID.
+            tags:
+                -   NotificationTemplate
+        put:
+            description:
+                Replaces the role permissions granted on the notification template identified by ID. Roles missing from the request lose their individual permissions. Requires the PERMISSIONS action on the notification template.
+            operationId: putNotificationTemplatePermissionsPage
+            parameters:
+                -   $ref: "#/components/parameters/notificationTemplateIdPathParam"
+            requestBody:
+                content:
+                    application/json: {}
+                    application/xml: {}
+            responses:
+                204:
+                    content:
+                        application/json: {}
+                        application/xml: {}
+                    description:
+                        The updated role permissions of the notification template.
+            summary: Replaces the permissions of a notification template by ID.
+            tags:
+                -   NotificationTemplate
     /payment-method-group-rel-order-types/{paymentMethodGroupRelOrderTypeId}:
         delete:
             description:
@@ -6903,6 +7956,12 @@ tags:
     -   description:
             Channel-level default display page used for products when no explicit ProductDisplayPage mapping exists.
         name: DefaultProductDisplayPage
+    -   description:
+            Emails a channel has queued or sent for its notification templates, exported and imported by external reference code.
+        name: NotificationQueueEntry
+    -   description:
+            Email templates a channel sends for a notification type, exported and imported by external reference code.
+        name: NotificationTemplate
     -   description:
             Order classifications that downstream Order entities reference to govern processing behaviour.
         name: OrderType

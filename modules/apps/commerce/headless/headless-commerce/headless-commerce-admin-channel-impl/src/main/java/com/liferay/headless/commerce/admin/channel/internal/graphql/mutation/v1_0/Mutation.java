@@ -11,6 +11,8 @@ import com.liferay.headless.commerce.admin.channel.dto.v1_0.Channel;
 import com.liferay.headless.commerce.admin.channel.dto.v1_0.ChannelAccount;
 import com.liferay.headless.commerce.admin.channel.dto.v1_0.DefaultCategoryDisplayPage;
 import com.liferay.headless.commerce.admin.channel.dto.v1_0.DefaultProductDisplayPage;
+import com.liferay.headless.commerce.admin.channel.dto.v1_0.NotificationQueueEntry;
+import com.liferay.headless.commerce.admin.channel.dto.v1_0.NotificationTemplate;
 import com.liferay.headless.commerce.admin.channel.dto.v1_0.PaymentMethodGroupRelOrderType;
 import com.liferay.headless.commerce.admin.channel.dto.v1_0.PaymentMethodGroupRelTerm;
 import com.liferay.headless.commerce.admin.channel.dto.v1_0.ProductDisplayPage;
@@ -24,6 +26,8 @@ import com.liferay.headless.commerce.admin.channel.resource.v1_0.ChannelAccountR
 import com.liferay.headless.commerce.admin.channel.resource.v1_0.ChannelResource;
 import com.liferay.headless.commerce.admin.channel.resource.v1_0.DefaultCategoryDisplayPageResource;
 import com.liferay.headless.commerce.admin.channel.resource.v1_0.DefaultProductDisplayPageResource;
+import com.liferay.headless.commerce.admin.channel.resource.v1_0.NotificationQueueEntryResource;
+import com.liferay.headless.commerce.admin.channel.resource.v1_0.NotificationTemplateResource;
 import com.liferay.headless.commerce.admin.channel.resource.v1_0.PaymentMethodGroupRelOrderTypeResource;
 import com.liferay.headless.commerce.admin.channel.resource.v1_0.PaymentMethodGroupRelTermResource;
 import com.liferay.headless.commerce.admin.channel.resource.v1_0.ProductDisplayPageResource;
@@ -109,6 +113,22 @@ public class Mutation {
 
 		_defaultProductDisplayPageResourceComponentServiceObjects =
 			defaultProductDisplayPageResourceComponentServiceObjects;
+	}
+
+	public static void setNotificationQueueEntryResourceComponentServiceObjects(
+		ComponentServiceObjects<NotificationQueueEntryResource>
+			notificationQueueEntryResourceComponentServiceObjects) {
+
+		_notificationQueueEntryResourceComponentServiceObjects =
+			notificationQueueEntryResourceComponentServiceObjects;
+	}
+
+	public static void setNotificationTemplateResourceComponentServiceObjects(
+		ComponentServiceObjects<NotificationTemplateResource>
+			notificationTemplateResourceComponentServiceObjects) {
+
+		_notificationTemplateResourceComponentServiceObjects =
+			notificationTemplateResourceComponentServiceObjects;
 	}
 
 	public static void
@@ -719,6 +739,274 @@ public class Mutation {
 				defaultProductDisplayPageResource.
 					postChannelIdDefaultProductDisplayPage(
 						id, defaultProductDisplayPage));
+	}
+
+	@GraphQLField(
+		description = "Deletes the notification queue entry identified by ID. Returns 404 when the ID is not found."
+	)
+	public boolean deleteNotificationQueueEntry(@GraphQLName("id") Long id)
+		throws Exception {
+
+		_applyVoidComponentServiceObjects(
+			_notificationQueueEntryResourceComponentServiceObjects,
+			this::_populateResourceContext,
+			notificationQueueEntryResource ->
+				notificationQueueEntryResource.deleteNotificationQueueEntry(
+					id));
+
+		return true;
+	}
+
+	@GraphQLField
+	public Response deleteNotificationQueueEntryBatch(
+			@GraphQLName("callbackURL") String callbackURL,
+			@GraphQLName("object") Object object)
+		throws Exception {
+
+		return _applyComponentServiceObjects(
+			_notificationQueueEntryResourceComponentServiceObjects,
+			this::_populateResourceContext,
+			notificationQueueEntryResource ->
+				notificationQueueEntryResource.
+					deleteNotificationQueueEntryBatch(callbackURL, object));
+	}
+
+	@GraphQLField(
+		description = "Deletes the notification queue entry identified by external reference code. Returns 404 when the external reference code is not found."
+	)
+	public boolean deleteNotificationQueueEntryByExternalReferenceCode(
+			@GraphQLName("externalReferenceCode") String externalReferenceCode)
+		throws Exception {
+
+		_applyVoidComponentServiceObjects(
+			_notificationQueueEntryResourceComponentServiceObjects,
+			this::_populateResourceContext,
+			notificationQueueEntryResource ->
+				notificationQueueEntryResource.
+					deleteNotificationQueueEntryByExternalReferenceCode(
+						externalReferenceCode));
+
+		return true;
+	}
+
+	@GraphQLField
+	public Response createNotificationQueueEntriesPageExportBatch(
+			@GraphQLName("search") String search,
+			@GraphQLName("filter") String filterString,
+			@GraphQLName("sort") String sortsString,
+			@GraphQLName("callbackURL") String callbackURL,
+			@GraphQLName("contentType") String contentType,
+			@GraphQLName("fieldNames") String fieldNames)
+		throws Exception {
+
+		return _applyComponentServiceObjects(
+			_notificationQueueEntryResourceComponentServiceObjects,
+			this::_populateResourceContext,
+			notificationQueueEntryResource ->
+				notificationQueueEntryResource.
+					postNotificationQueueEntriesPageExportBatch(
+						search,
+						_filterBiFunction.apply(
+							notificationQueueEntryResource, filterString),
+						_sortsBiFunction.apply(
+							notificationQueueEntryResource, sortsString),
+						callbackURL, contentType, fieldNames));
+	}
+
+	@GraphQLField(
+		description = "Creates or updates a notification queue entry. POST is upsert by external reference code -- creates a new entry when the code is unknown, otherwise updates the existing one. The channel is resolved from `channelExternalReferenceCode`, or from `channelId` when the code is not supplied; the template from `notificationTemplateExternalReferenceCode`, or from `notificationTemplateId`. The `sent` flag and `sentDate` are stored as supplied, so an entry imported as sent is not sent again."
+	)
+	public NotificationQueueEntry createNotificationQueueEntry(
+			@GraphQLName("notificationQueueEntry") NotificationQueueEntry
+				notificationQueueEntry)
+		throws Exception {
+
+		return _applyComponentServiceObjects(
+			_notificationQueueEntryResourceComponentServiceObjects,
+			this::_populateResourceContext,
+			notificationQueueEntryResource ->
+				notificationQueueEntryResource.postNotificationQueueEntry(
+					notificationQueueEntry));
+	}
+
+	@GraphQLField
+	public Response createNotificationQueueEntryBatch(
+			@GraphQLName("callbackURL") String callbackURL,
+			@GraphQLName("object") Object object)
+		throws Exception {
+
+		return _applyComponentServiceObjects(
+			_notificationQueueEntryResourceComponentServiceObjects,
+			this::_populateResourceContext,
+			notificationQueueEntryResource ->
+				notificationQueueEntryResource.postNotificationQueueEntryBatch(
+					callbackURL, object));
+	}
+
+	@GraphQLField(
+		description = "Creates or updates the notification queue entry identified by external reference code, as POST does with the code taken from the path."
+	)
+	public NotificationQueueEntry
+			updateNotificationQueueEntryByExternalReferenceCode(
+				@GraphQLName("externalReferenceCode") String
+					externalReferenceCode,
+				@GraphQLName("notificationQueueEntry") NotificationQueueEntry
+					notificationQueueEntry)
+		throws Exception {
+
+		return _applyComponentServiceObjects(
+			_notificationQueueEntryResourceComponentServiceObjects,
+			this::_populateResourceContext,
+			notificationQueueEntryResource ->
+				notificationQueueEntryResource.
+					putNotificationQueueEntryByExternalReferenceCode(
+						externalReferenceCode, notificationQueueEntry));
+	}
+
+	@GraphQLField(
+		description = "Deletes the notification template identified by ID. Returns 404 when the ID is not found."
+	)
+	public boolean deleteNotificationTemplate(@GraphQLName("id") Long id)
+		throws Exception {
+
+		_applyVoidComponentServiceObjects(
+			_notificationTemplateResourceComponentServiceObjects,
+			this::_populateResourceContext,
+			notificationTemplateResource ->
+				notificationTemplateResource.deleteNotificationTemplate(id));
+
+		return true;
+	}
+
+	@GraphQLField
+	public Response deleteNotificationTemplateBatch(
+			@GraphQLName("callbackURL") String callbackURL,
+			@GraphQLName("object") Object object)
+		throws Exception {
+
+		return _applyComponentServiceObjects(
+			_notificationTemplateResourceComponentServiceObjects,
+			this::_populateResourceContext,
+			notificationTemplateResource ->
+				notificationTemplateResource.deleteNotificationTemplateBatch(
+					callbackURL, object));
+	}
+
+	@GraphQLField(
+		description = "Deletes the notification template identified by external reference code. Returns 404 when the external reference code is not found."
+	)
+	public boolean deleteNotificationTemplateByExternalReferenceCode(
+			@GraphQLName("externalReferenceCode") String externalReferenceCode)
+		throws Exception {
+
+		_applyVoidComponentServiceObjects(
+			_notificationTemplateResourceComponentServiceObjects,
+			this::_populateResourceContext,
+			notificationTemplateResource ->
+				notificationTemplateResource.
+					deleteNotificationTemplateByExternalReferenceCode(
+						externalReferenceCode));
+
+		return true;
+	}
+
+	@GraphQLField(
+		description = "Creates or updates a notification template. POST is upsert by external reference code -- creates a new template when the code is unknown, otherwise updates the existing one. The channel is resolved from `channelExternalReferenceCode`, or from `channelId` when the code is not supplied. Nested account groups are added; account groups missing from the payload are kept."
+	)
+	public NotificationTemplate createNotificationTemplate(
+			@GraphQLName("notificationTemplate") NotificationTemplate
+				notificationTemplate)
+		throws Exception {
+
+		return _applyComponentServiceObjects(
+			_notificationTemplateResourceComponentServiceObjects,
+			this::_populateResourceContext,
+			notificationTemplateResource ->
+				notificationTemplateResource.postNotificationTemplate(
+					notificationTemplate));
+	}
+
+	@GraphQLField
+	public Response createNotificationTemplateBatch(
+			@GraphQLName("callbackURL") String callbackURL,
+			@GraphQLName("object") Object object)
+		throws Exception {
+
+		return _applyComponentServiceObjects(
+			_notificationTemplateResourceComponentServiceObjects,
+			this::_populateResourceContext,
+			notificationTemplateResource ->
+				notificationTemplateResource.postNotificationTemplateBatch(
+					callbackURL, object));
+	}
+
+	@GraphQLField
+	public Response createNotificationTemplatesPageExportBatch(
+			@GraphQLName("search") String search,
+			@GraphQLName("filter") String filterString,
+			@GraphQLName("sort") String sortsString,
+			@GraphQLName("callbackURL") String callbackURL,
+			@GraphQLName("contentType") String contentType,
+			@GraphQLName("fieldNames") String fieldNames)
+		throws Exception {
+
+		return _applyComponentServiceObjects(
+			_notificationTemplateResourceComponentServiceObjects,
+			this::_populateResourceContext,
+			notificationTemplateResource ->
+				notificationTemplateResource.
+					postNotificationTemplatesPageExportBatch(
+						search,
+						_filterBiFunction.apply(
+							notificationTemplateResource, filterString),
+						_sortsBiFunction.apply(
+							notificationTemplateResource, sortsString),
+						callbackURL, contentType, fieldNames));
+	}
+
+	@GraphQLField(
+		description = "Creates or updates the notification template identified by external reference code, as POST does with the code taken from the path."
+	)
+	public NotificationTemplate
+			updateNotificationTemplateByExternalReferenceCode(
+				@GraphQLName("externalReferenceCode") String
+					externalReferenceCode,
+				@GraphQLName("notificationTemplate") NotificationTemplate
+					notificationTemplate)
+		throws Exception {
+
+		return _applyComponentServiceObjects(
+			_notificationTemplateResourceComponentServiceObjects,
+			this::_populateResourceContext,
+			notificationTemplateResource ->
+				notificationTemplateResource.
+					putNotificationTemplateByExternalReferenceCode(
+						externalReferenceCode, notificationTemplate));
+	}
+
+	@GraphQLField(
+		description = "Replaces the role permissions granted on the notification template identified by ID. Roles missing from the request lose their individual permissions. Requires the PERMISSIONS action on the notification template."
+	)
+	public java.util.Collection<com.liferay.portal.vulcan.permission.Permission>
+			updateNotificationTemplatePermissionsPage(
+				@GraphQLName("notificationTemplateId") Long
+					notificationTemplateId,
+				@GraphQLName("permissions")
+					com.liferay.portal.vulcan.permission.Permission[]
+						permissions)
+		throws Exception {
+
+		return _applyComponentServiceObjects(
+			_notificationTemplateResourceComponentServiceObjects,
+			this::_populateResourceContext,
+			notificationTemplateResource -> {
+				Page paginationPage =
+					notificationTemplateResource.
+						putNotificationTemplatePermissionsPage(
+							notificationTemplateId, permissions);
+
+				return paginationPage.getItems();
+			});
 	}
 
 	@GraphQLField(
@@ -1361,6 +1649,51 @@ public class Mutation {
 	}
 
 	private void _populateResourceContext(
+			NotificationQueueEntryResource notificationQueueEntryResource)
+		throws Exception {
+
+		notificationQueueEntryResource.setContextAcceptLanguage(
+			_acceptLanguage);
+		notificationQueueEntryResource.setContextCompany(_company);
+		notificationQueueEntryResource.setContextHttpServletRequest(
+			_httpServletRequest);
+		notificationQueueEntryResource.setContextHttpServletResponse(
+			_httpServletResponse);
+		notificationQueueEntryResource.setContextUriInfo(_uriInfo);
+		notificationQueueEntryResource.setContextUser(_user);
+		notificationQueueEntryResource.setGroupLocalService(_groupLocalService);
+		notificationQueueEntryResource.setRoleLocalService(_roleLocalService);
+
+		notificationQueueEntryResource.setVulcanBatchEngineExportTaskResource(
+			_vulcanBatchEngineExportTaskResource);
+
+		notificationQueueEntryResource.setVulcanBatchEngineImportTaskResource(
+			_vulcanBatchEngineImportTaskResource);
+	}
+
+	private void _populateResourceContext(
+			NotificationTemplateResource notificationTemplateResource)
+		throws Exception {
+
+		notificationTemplateResource.setContextAcceptLanguage(_acceptLanguage);
+		notificationTemplateResource.setContextCompany(_company);
+		notificationTemplateResource.setContextHttpServletRequest(
+			_httpServletRequest);
+		notificationTemplateResource.setContextHttpServletResponse(
+			_httpServletResponse);
+		notificationTemplateResource.setContextUriInfo(_uriInfo);
+		notificationTemplateResource.setContextUser(_user);
+		notificationTemplateResource.setGroupLocalService(_groupLocalService);
+		notificationTemplateResource.setRoleLocalService(_roleLocalService);
+
+		notificationTemplateResource.setVulcanBatchEngineExportTaskResource(
+			_vulcanBatchEngineExportTaskResource);
+
+		notificationTemplateResource.setVulcanBatchEngineImportTaskResource(
+			_vulcanBatchEngineImportTaskResource);
+	}
+
+	private void _populateResourceContext(
 			PaymentMethodGroupRelOrderTypeResource
 				paymentMethodGroupRelOrderTypeResource)
 		throws Exception {
@@ -1543,6 +1876,10 @@ public class Mutation {
 		_defaultCategoryDisplayPageResourceComponentServiceObjects;
 	private static ComponentServiceObjects<DefaultProductDisplayPageResource>
 		_defaultProductDisplayPageResourceComponentServiceObjects;
+	private static ComponentServiceObjects<NotificationQueueEntryResource>
+		_notificationQueueEntryResourceComponentServiceObjects;
+	private static ComponentServiceObjects<NotificationTemplateResource>
+		_notificationTemplateResourceComponentServiceObjects;
 	private static ComponentServiceObjects
 		<PaymentMethodGroupRelOrderTypeResource>
 			_paymentMethodGroupRelOrderTypeResourceComponentServiceObjects;
@@ -1578,4 +1915,4 @@ public class Mutation {
 		_vulcanBatchEngineImportTaskResource;
 
 }
-// LIFERAY-REST-BUILDER-HASH:-896408592
+// LIFERAY-REST-BUILDER-HASH:1494308026
